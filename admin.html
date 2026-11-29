@@ -136,7 +136,13 @@
     }
     .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 
-    /* ===== تحسين لوحة التحكم على الجوال (تحويل الجداول إلى بطاقات) ===== */
+    /* عناصر الشريط السفلي مخفية على الكمبيوتر */
+    .sheet-head,
+    #mobileSheetBackdrop {
+      display: none;
+    }
+
+    /* ===== تحسين لوحة التحكم على الجوال (بطاقات مضغوطة + شريط تحكم سفلي ثابت) ===== */
     @media (max-width: 768px) {
       header { padding: 12px 14px; }
       header h2 { font-size: 16px; }
@@ -158,60 +164,191 @@
       .toolbar-group button,
       .toolbar a { flex: 1; text-align: center; justify-content: center; padding: 9px 10px; }
 
-      /* تحويل الجداول الثلاثة (المستخدمون، الشهادات، المحذوفات) إلى بطاقات */
+      /* تحويل الجداول إلى بطاقات مضغوطة */
       .table-wrap { overflow-x: visible; }
-      table, tbody, tr, td { display: block; width: 100%; }
+      table, tbody { display: block; width: 100%; }
       thead { display: none; }
 
       tbody tr {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
         background: #fff;
         border: 1px solid #d8e0ea;
         border-radius: 12px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         overflow: hidden;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
       }
 
-      tbody td {
+      tbody tr.sheet-open {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(27, 77, 62, 0.22);
+      }
+
+      tbody td:not([colspan]) {
         display: flex;
-        justify-content: space-between;
+        flex-direction: column;
         align-items: center;
-        gap: 10px;
-        padding: 8px 14px;
+        justify-content: center;
+        gap: 2px;
+        padding: 7px 6px;
         border-bottom: 1px solid #f1f5f9;
+        border-left: 1px solid #f1f5f9;
         white-space: normal;
         word-break: break-word;
-        text-align: left;
+        text-align: center;
+        font-size: 13px;
       }
 
-      tbody td::before {
+      tbody td:not([colspan])::before {
         font-weight: 700;
         color: var(--muted);
-        font-size: 13px;
-        text-align: right;
-        flex-shrink: 0;
+        font-size: 11px;
       }
 
-      /* رأس البطاقة: الاسم دائماً في الأعلى */
-      tbody td:first-child {
+      /* رأس البطاقة: الاسم يميناً والرتبة/الحالة يساراً في سطر واحد */
+      tbody td:first-child:not([colspan]) {
+        grid-column: 1 / 5;
+        grid-row: 1;
+        flex-direction: row;
+        justify-content: flex-start;
         background: #f8fafc;
         border-bottom: 1px solid var(--border);
-        padding: 11px 14px;
-        font-size: 15px;
+        border-left: none;
+        padding: 10px 12px;
+        font-size: 14.5px;
+        font-weight: 800;
         color: var(--primary);
-        justify-content: flex-start;
         text-align: right;
       }
-      tbody td:first-child::before { content: none; }
+      tbody td:first-child:not([colspan])::before { content: none; }
 
-      /* أسفل البطاقة: أزرار التحكم مرتّبة بصفّين */
-      tbody td:last-child {
-        border-bottom: none;
-        padding: 10px 14px 12px;
+      /* توزيع خانات جدول المستخدمين */
+      #usersTableBody td:nth-child(4) {
+        grid-column: 5 / 7; grid-row: 1;
+        flex-direction: row; justify-content: flex-end;
+        background: #f8fafc; border-bottom: 1px solid var(--border); border-left: none;
+        padding: 8px 10px;
+      }
+      #usersTableBody td:nth-child(4)::before { content: none; }
+      #usersTableBody td:nth-child(2) { grid-column: 1 / 4; grid-row: 2; }
+      #usersTableBody td:nth-child(3) { grid-column: 4 / 7; grid-row: 2; border-left: none; }
+      #usersTableBody td:nth-child(5) { grid-column: 1 / 3; grid-row: 3; border-bottom: none; }
+      #usersTableBody td:nth-child(6) { grid-column: 3 / 5; grid-row: 3; border-bottom: none; }
+      #usersTableBody td:nth-child(7) { grid-column: 5 / 7; grid-row: 3; border-bottom: none; border-left: none; }
+
+      #usersTableBody td:nth-child(2)::before { content: "الهاتف"; }
+      #usersTableBody td:nth-child(3)::before { content: "الجنسية"; }
+      #usersTableBody td:nth-child(5)::before { content: "التدريبات"; }
+      #usersTableBody td:nth-child(6)::before { content: "الاختبار"; }
+      #usersTableBody td:nth-child(7)::before { content: "الحالة"; }
+
+      /* توزيع خانات جدول طلبات الشهادات */
+      #certsTableBody td:nth-child(3) {
+        grid-column: 5 / 7; grid-row: 1;
+        flex-direction: row; justify-content: flex-end;
+        background: #f8fafc; border-bottom: 1px solid var(--border); border-left: none;
+        padding: 8px 10px;
+      }
+      #certsTableBody td:nth-child(3)::before { content: none; }
+      #certsTableBody td:nth-child(2) { grid-column: 1 / 3; grid-row: 2; }
+      #certsTableBody td:nth-child(4) { grid-column: 3 / 5; grid-row: 2; }
+      #certsTableBody td:nth-child(5) { grid-column: 5 / 7; grid-row: 2; border-left: none; }
+      #certsTableBody td:nth-child(6) {
+        grid-column: 1 / -1; grid-row: 3;
+        flex-direction: row; justify-content: space-between;
+        padding: 7px 12px; border-bottom: none; border-left: none;
+      }
+
+      #certsTableBody td:nth-child(2)::before { content: "الاختبار"; }
+      #certsTableBody td:nth-child(4)::before { content: "التسلسلي"; }
+      #certsTableBody td:nth-child(5)::before { content: "التاريخ"; }
+      #certsTableBody td:nth-child(6)::before { content: "ملاحظة الإدارة"; }
+
+      /* توزيع خانات جدول سلة المحذوفات */
+      #trashTableBody td:nth-child(4) {
+        grid-column: 5 / 7; grid-row: 1;
+        flex-direction: row; justify-content: flex-end;
+        background: #f8fafc; border-bottom: 1px solid var(--border); border-left: none;
+        padding: 8px 10px;
+      }
+      #trashTableBody td:nth-child(4)::before { content: none; }
+      #trashTableBody td:nth-child(2) { grid-column: 1 / 3; grid-row: 2; border-bottom: none; }
+      #trashTableBody td:nth-child(3) { grid-column: 3 / 5; grid-row: 2; border-bottom: none; }
+      #trashTableBody td:nth-child(5) { grid-column: 5 / 7; grid-row: 2; border-bottom: none; border-left: none; }
+
+      #trashTableBody td:nth-child(2)::before { content: "الهاتف"; }
+      #trashTableBody td:nth-child(3)::before { content: "الجنسية"; }
+      #trashTableBody td:nth-child(5)::before { content: "تاريخ الحذف"; }
+
+      /* إخفاء عمود التحكم افتراضياً داخل البطاقات */
+      tbody td:last-child:not([colspan]) {
+        display: none;
+      }
+      tbody td:last-child:not([colspan])::before {
+        content: none;
+      }
+
+      /* إظهار عمود التحكم كشريط سفلي ثابت عند الضغط على البطاقة */
+      tbody tr.sheet-open td:last-child:not([colspan]) {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 901;
+        background: #ffffff;
+        border: none;
+        border-top: 2px solid var(--primary);
+        border-radius: 18px 18px 0 0;
+        padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+        box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.2);
         flex-direction: column;
         align-items: stretch;
+        gap: 12px;
+        animation: sheetSlideUp 0.18s ease-out;
+      }
+
+      @keyframes sheetSlideUp {
+        from { transform: translateY(100%); }
+        to   { transform: translateY(0); }
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sheet-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--primary);
         text-align: right;
-        gap: 8px;
+      }
+
+      .sheet-close {
+        border: none;
+        background: #f1f5f9;
+        color: #334155;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      #mobileSheetBackdrop.show {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        z-index: 900;
       }
 
       .actions {
@@ -223,41 +360,20 @@
       .actions .role-select {
         grid-column: 1 / -1;
         width: 100%;
-        padding: 8px 10px;
-        font-size: 13px;
+        padding: 10px 12px;
+        font-size: 14px;
       }
       .actions .btn-sm {
         width: 100%;
-        padding: 8px 10px;
-        font-size: 13px;
+        padding: 10px 12px;
+        font-size: 14px;
         text-align: center;
       }
 
-      /* عناوين الحقول لكل جدول */
-      #usersTableBody td:nth-child(2)::before { content: "الهاتف"; }
-      #usersTableBody td:nth-child(3)::before { content: "الجنسية"; }
-      #usersTableBody td:nth-child(4)::before { content: "الرتبة"; }
-      #usersTableBody td:nth-child(5)::before { content: "التدريبات"; }
-      #usersTableBody td:nth-child(6)::before { content: "الاختبار"; }
-      #usersTableBody td:nth-child(7)::before { content: "الحالة"; }
-      #usersTableBody td:nth-child(8)::before { content: "التحكم"; }
-
-      #certsTableBody td:nth-child(2)::before { content: "درجة الاختبار"; }
-      #certsTableBody td:nth-child(3)::before { content: "الحالة"; }
-      #certsTableBody td:nth-child(4)::before { content: "الرقم التسلسلي"; }
-      #certsTableBody td:nth-child(5)::before { content: "تاريخ الطلب"; }
-      #certsTableBody td:nth-child(6)::before { content: "ملاحظة الإدارة"; }
-      #certsTableBody td:nth-child(7)::before { content: "القرار"; }
-
-      #trashTableBody td:nth-child(2)::before { content: "الهاتف"; }
-      #trashTableBody td:nth-child(3)::before { content: "الجنسية"; }
-      #trashTableBody td:nth-child(4)::before { content: "الرتبة"; }
-      #trashTableBody td:nth-child(5)::before { content: "تاريخ الحذف"; }
-      #trashTableBody td:nth-child(6)::before { content: "التحكم"; }
-
       /* صف الحالة الفارغة (لا توجد بيانات) */
       tbody td[colspan] {
-        display: block;
+        display: block !important;
+        grid-column: 1 / -1;
         background: transparent;
         border: none;
         padding: 18px 10px;
@@ -1311,6 +1427,83 @@
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
     }
+  </script>
+  <script>
+    /* شريط التحكم السفلي الثابت على الجوال */
+    (function initMobileActionSheet() {
+      const backdrop = document.createElement("div");
+      backdrop.id = "mobileSheetBackdrop";
+      document.body.appendChild(backdrop);
+
+      function closeSheet() {
+        document.querySelectorAll("tbody tr.sheet-open").forEach(r => r.classList.remove("sheet-open"));
+        backdrop.classList.remove("show");
+      }
+
+      backdrop.addEventListener("click", closeSheet);
+
+      document.addEventListener("click", (e) => {
+        if (window.innerWidth > 768) return;
+
+        if (e.target.closest(".sheet-close")) {
+          e.stopPropagation();
+          closeSheet();
+          return;
+        }
+
+        const insideSheet = e.target.closest("tr.sheet-open td:last-child");
+        if (insideSheet) {
+          if (e.target.closest("button, a")) {
+            setTimeout(closeSheet, 0);
+          }
+          return;
+        }
+
+        const tr = e.target.closest("#usersTableBody tr, #certsTableBody tr, #trashTableBody tr");
+        if (!tr || tr.querySelector("td[colspan]")) return;
+
+        const actionTd = tr.querySelector("td:last-child");
+        if (!actionTd || !actionTd.querySelector("button, select, a")) return;
+
+        if (tr.classList.contains("sheet-open")) {
+          closeSheet();
+          return;
+        }
+
+        closeSheet();
+
+        const nameText = (tr.querySelector("td:first-child")?.textContent || "").trim();
+        let head = actionTd.querySelector(".sheet-head");
+        if (!head) {
+          head = document.createElement("div");
+          head.className = "sheet-head";
+          head.innerHTML = `<span class="sheet-title"></span><button type="button" class="sheet-close" aria-label="إغلاق">✕</button>`;
+          actionTd.prepend(head);
+        }
+        head.querySelector(".sheet-title").textContent = nameText ? `التحكم: ${nameText}` : "خيارات التحكم";
+
+        tr.classList.add("sheet-open");
+        backdrop.classList.add("show");
+      });
+
+      document.addEventListener("change", (e) => {
+        if (e.target.closest("tr.sheet-open td:last-child select")) {
+          setTimeout(closeSheet, 0);
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 768) closeSheet();
+      });
+
+      ["usersTableBody", "certsTableBody", "trashTableBody"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        new MutationObserver(() => {
+          if (!document.querySelector("tbody tr.sheet-open")) backdrop.classList.remove("show");
+        }).observe(el, { childList: true });
+      });
+    })();
   </script>
 </body>
 </html>
