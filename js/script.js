@@ -1234,57 +1234,6 @@ document.addEventListener("click", e => {
   else setGate(false);
 })();
 
-/* ==========================================================================
-   ٨. إضافة الوحدات التلقائية (٪ ، درهم ، م٢ ، ك) في جداول قسمة التركات
-   ========================================================================== */
-   (function initAutoUnits() {
-    const mapUnit = txt => {
-      if (txt.includes("النسبة")) return "٪";
-      if (txt.includes("المساحة")) return "م٢";
-      if (txt.includes("الوزن")) return "ك";
-      return "";
-    };
-
-  document.querySelectorAll("table").forEach(table => {
-    const firstRow = table.querySelector("tr");
-    if (!firstRow) return;
-
-    const colUnits = {};
-    let hasUnits = false;
-    Array.from(firstRow.children).forEach((cell, idx) => {
-      const u = mapUnit(cell.textContent || "");
-      if (u) { colUnits[idx] = u; hasUnits = true; }
-    });
-    if (!hasUnits) return;
-
-    Array.from(table.querySelectorAll("tr")).slice(2).forEach(tr => {
-      Array.from(tr.children).forEach((td, idx) => {
-        const unit = colUnits[idx];
-        const inp = td.querySelector("input");
-        if (!unit || !inp || td.querySelector(".u-wrap")) return;
-
-        const wrap = document.createElement("div");
-        wrap.className = "u-wrap";
-        const sfx = document.createElement("span");
-        sfx.className = "u-sfx";
-        sfx.textContent = unit;
-
-        inp.parentNode.insertBefore(wrap, inp);
-        wrap.append(inp, sfx);
-
-        const sync = () => {
-          const v = inp.value.trim();
-          wrap.classList.toggle("filled", v !== "");
-          inp.style.width = v !== "" ? (v.length + 0.6) + "ch" : "100%";
-        };
-        wrap.addEventListener("click", () => inp.focus());
-        inp.addEventListener("input", sync);
-        sync();
-      });
-    });
-  });
-})();
-
 
 /* انتقال زر التالي في كيبورد الجوال (أندرويد/آيفون) من آخر خانة رقمية إلى أول فرض في الشباك التالي */
 (function () {
