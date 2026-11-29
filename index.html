@@ -679,7 +679,7 @@
       <!-- ٤. المزامنة وتسجيل الخروج -->
       <div id="acc-actions-card" class="acc-card" style="margin-top:14px; display:none;">
         <button type="button" id="accSyncBtn" class="action-btn cert" onclick="syncAccountNow()">
-          ↻ تحديث ومزامنة التقدم
+          ↻ تحديث  التقدم
         </button>
         <button type="button" class="action-btn danger" onclick="logoutAccount()">
           تسجيل الخروج
@@ -1026,7 +1026,7 @@
       btn.textContent = "جارٍ التحديث...";
       const ok = await window.MirasStudent.sync();
       btn.disabled = false;
-      btn.textContent = "↻ تحديث ومزامنة التقدم";
+      btn.textContent = "↻ تحديث  التقدم";
       showToast(ok ? "✓ تم تحديث ومزامنة تقدمك بنجاح" : "❌ تعذّر الاتصال بالسحابة");
     }
 
