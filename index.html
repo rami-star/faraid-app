@@ -300,6 +300,74 @@
       cursor: pointer;
     }
 
+    .acc-note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    .acc-email-row {
+      background: #f8faff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: #475569;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .acc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .acc-field label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #17375e;
+    }
+
+    .acc-field input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #d8e0f0;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      outline: none;
+      background: #fff;
+    }
+
+    .acc-field input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-save-full {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-save-full:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
     /* شبكة الإحصائيات */
     .stats-grid {
       display: grid;
@@ -539,16 +607,43 @@
       <div class="unit-list" id="unitList"></div>
     </div>
 
+    
     <!-- ================= شاشة حسابي ================= -->
     <div id="accountView">
-      <!-- ١. تعديل اسم الطالب -->
-      <div class="acc-card">
-        <div class="acc-card-title">اسم المستخدم:</div>
-        <div class="name-edit-row">
-          <input type="text" id="nameInput" placeholder="أدخل اسمك الكامل...">
-          <button class="btn-save" onclick="saveStudentName()">حفظ</button>
-        </div>
+      <!-- بطاقة الزائر (تظهر عند عدم تسجيل الدخول) -->
+      <div id="acc-guest-card" class="acc-card" style="text-align:center;">
+        <div class="acc-card-title">حساب الطالب</div>
+        <p class="acc-note">سجّل دخولك لحفظ تقدّمك في التدريبات ومزامنته بين أجهزتك وفتح اختبار الشهادة.</p>
+        <button type="button" class="btn-save-full" onclick="window.MirasStudent && window.MirasStudent.openAuthModal('login')">
+          تسجيل الدخول / حساب جديد
+        </button>
       </div>
+
+      <!-- ١. بيانات الطالب الكاملة (الاسم، الجنسية، الجوال) -->
+      <div id="acc-profile-card" class="acc-card" style="display:none;">
+        <div class="acc-card-title">بياناتي</div>
+        <p class="acc-note">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
+        <div class="acc-email-row" id="accEmailRow" style="display:none;">
+          <span>البريد المسجّل:</span>
+          <strong id="accEmailVal" dir="ltr"></strong>
+        </div>
+        <form id="accProfileForm" onsubmit="saveAccountProfile(event)">
+          <div class="acc-field">
+            <label for="accFullName">الاسم الكامل *</label>
+            <input type="text" id="accFullName" required placeholder="مثال: عبد الله بن محمد السالم">
+          </div>
+          <div class="acc-field">
+            <label for="accNationality">الجنسية *</label>
+            <input type="text" id="accNationality" required placeholder="مثال: سعودي">
+          </div>
+          <div class="acc-field">
+            <label for="accPhone">رقم الجوال *</label>
+            <input type="tel" id="accPhone" required dir="ltr" style="text-align:right;" placeholder="05xxxxxxxx">
+          </div>
+          <button type="submit" id="accSaveBtn" class="btn-save-full">حفظ البيانات</button>
+        </form>
+      </div>
+
       <!-- ٢. ملخص الإحصائيات الدقيقة -->
       <div class="stats-grid">
         <div class="stat-box">
@@ -564,7 +659,7 @@
           <div class="stat-lbl">نسبة الإنجاز</div>
         </div>
       </div>
-      
+
       <div class="card" style="text-align:center; padding:18px; margin-top:14px; background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.05);">
         <h3 style="margin:0 0 10px; color:#17375e; font-size:17px;">اختبار الشهادة الختامي</h3>
         <p id="exam-lock-msg" style="margin:0 0 14px; color:#c62828; font-size:14px; font-weight:700; line-height:1.6;">
@@ -581,6 +676,15 @@
         <div id="cert-status-body" style="font-size:14px; line-height:1.7;"></div>
       </div>
 
+      <!-- ٤. المزامنة وتسجيل الخروج -->
+      <div id="acc-actions-card" class="acc-card" style="margin-top:14px; display:none;">
+        <button type="button" id="accSyncBtn" class="action-btn cert" onclick="syncAccountNow()">
+          ↻ تحديث ومزامنة التقدم
+        </button>
+        <button type="button" class="action-btn danger" onclick="logoutAccount()">
+          تسجيل الخروج
+        </button>
+      </div>
     </div>
   </div>
 
@@ -828,7 +932,7 @@
         mainView.style.display = "none";
         accountView.style.display = "block";
         topLbl.textContent = "حسابي وإحصائيات التعلم";
-        document.getElementById("nameInput").value = localStorage.getItem("faraid_user") || "";
+        renderAccountView();
         computeProgress();
         renderCertStatus();
       } else {
@@ -848,24 +952,88 @@
       }
     }
 
-    // ١. حفظ اسم الطالب
-    // ١. حفظ اسم الطالب (محلياً وفي Supabase)
-    async function saveStudentName() {
-      const val = document.getElementById("nameInput").value.trim();
-      if (!val) return;
-      localStorage.setItem("faraid_user", val);
-      const wName = document.getElementById("welcome-name");
-      if (wName) wName.textContent = val.split(/\s+/)[0];
+    // تعبئة وإظهار شاشة «حسابي» بحسب حالة الدخول
+    function renderAccountView() {
+      const guestCard = document.getElementById("acc-guest-card");
+      const profileCard = document.getElementById("acc-profile-card");
+      const actionsCard = document.getElementById("acc-actions-card");
+      const emailRow = document.getElementById("accEmailRow");
+      const emailVal = document.getElementById("accEmailVal");
+      if (!guestCard || !profileCard || !actionsCard) return;
 
-      if (window.sb && window.MirasStudent && window.MirasStudent.isLoggedIn()) {
-        const st = window.MirasStudent.get();
-        const { error } = await window.sb.from("profiles").update({ full_name: val }).eq("id", st.id);
-        if (error) {
-          showToast("❌ تعذّر حفظ الاسم في الحساب");
-          return;
-        }
+      const loggedIn = !!(window.MirasStudent && window.MirasStudent.isLoggedIn());
+      if (!loggedIn) {
+        guestCard.style.display = "block";
+        profileCard.style.display = "none";
+        actionsCard.style.display = "none";
+        return;
       }
-      showToast("✓ تم حفظ الاسم بنجاح");
+
+      const st = window.MirasStudent.get();
+      guestCard.style.display = "none";
+      profileCard.style.display = "block";
+      actionsCard.style.display = "block";
+
+      document.getElementById("accFullName").value = st.full_name || "";
+      document.getElementById("accNationality").value = st.nationality || "";
+      document.getElementById("accPhone").value = st.phone || "";
+
+      if (st.email) {
+        emailRow.style.display = "flex";
+        emailVal.textContent = st.email;
+      } else {
+        emailRow.style.display = "none";
+      }
+    }
+
+    // ١. حفظ جميع بيانات الطالب (محلياً وفي Supabase)
+    async function saveAccountProfile(e) {
+      e.preventDefault();
+      if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) {
+        showToast("يرجى تسجيل الدخول أولاً");
+        return;
+      }
+      const full_name = document.getElementById("accFullName").value.trim();
+      const nationality = document.getElementById("accNationality").value.trim();
+      const phone = document.getElementById("accPhone").value.trim();
+      if (!full_name || !nationality || !phone) return;
+
+      const btn = document.getElementById("accSaveBtn");
+      btn.disabled = true;
+      btn.textContent = "جارٍ الحفظ...";
+
+      const res = await window.MirasStudent.updateProfile({ full_name, nationality, phone });
+      btn.disabled = false;
+      btn.textContent = "حفظ البيانات";
+
+      if (!res.ok) {
+        showToast("❌ " + (res.error || "تعذّر حفظ البيانات"));
+        return;
+      }
+      showToast("✓ تم حفظ البيانات بنجاح");
+    }
+
+    // مزامنة يدوية من تبويب «حسابي»
+    async function syncAccountNow() {
+      if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) return;
+      const st = window.MirasStudent.get();
+      if (st && ["owner", "super_admin"].includes(st.role)) {
+        showToast("المزامنة مخصصة لحسابات الطلاب فقط");
+        return;
+      }
+      const btn = document.getElementById("accSyncBtn");
+      btn.disabled = true;
+      btn.textContent = "جارٍ التحديث...";
+      const ok = await window.MirasStudent.sync();
+      btn.disabled = false;
+      btn.textContent = "↻ تحديث ومزامنة التقدم";
+      showToast(ok ? "✓ تم تحديث ومزامنة تقدمك بنجاح" : "❌ تعذّر الاتصال بالسحابة");
+    }
+
+    // تسجيل الخروج من تبويب «حسابي»
+    async function logoutAccount() {
+      if (!confirm("هل تريد تسجيل الخروج من حسابك؟")) return;
+      if (window.MirasStudent) await window.MirasStudent.logout();
     }
 
     // عرض حالة الشهادة في تبويب «حسابي»
@@ -904,9 +1072,9 @@
       }
     }
 
-    // تحديث الواجهة فور جاهزية جلسة Supabase ومزامنة التقدم السحابي
     window.addEventListener("miras:auth-changed", () => {
       renderUnits(document.getElementById("searchInput").value.trim());
+      renderAccountView();
       renderCertStatus();
     });
     // ٢. مشاركة تقرير الإنجاز عبر واتساب
@@ -1013,7 +1181,7 @@
   </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-client.js?v=5"></script>
-<script src="js/student.js?v=5"></script>
+<script src="js/student.js?v=6"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));

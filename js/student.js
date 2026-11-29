@@ -12,7 +12,6 @@
     registration_open: true
   };
 
-  const arNum = s => String(s).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   const nv = s => parseInt(String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -89,6 +88,28 @@
     }
   }
 
+  // مسح التقدم المحلي فقط عند الخروج أو تبديل الحساب (دون المساس ببصمة لوحة الإدارة)
+  function clearLocalProgress() {
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (
+        k.startsWith("miras_done_") ||
+        k.startsWith("miras_prog_") ||
+        k.startsWith("miras_draft_") ||
+        k.startsWith("faraid_ch_done_") ||
+        k.startsWith("ch_done_") ||
+        k === "miras_book_completed" ||
+        k === "miras_quiz_bab1_v1" ||
+        k === "faraid_user"
+      ) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
+  }
+
   /* ==================== حقن التنسيقات ==================== */
   if (!document.getElementById("st-inline-css")) {
     const style = document.createElement("style");
@@ -98,11 +119,8 @@
       #st-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:960px;margin:8px auto 6px;padding:10px 14px;background:#f0f5fc;border:1px solid #b8c9e8;border-radius:12px;font-size:13.5px;color:#17375e;direction:rtl;font-family:"Tajawal","Segoe UI",sans-serif}
       #st-bar .st-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
       #st-bar .st-name{font-weight:800}
-      #st-bar .st-prog{background:#e2efda;color:#1b5e20;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:700}
       #st-bar .st-actions{display:flex;gap:6px;flex-wrap:wrap}
-      #st-bar .st-actions button{padding:5px 11px;border:1px solid #2f5597;background:#fff;color:#17375e;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
-      #st-bar .st-actions button.st-primary{background:#1d56d8;color:#fff;border-color:#1d56d8}
-      #st-bar .st-actions button.st-danger{color:#c0392b;border-color:#e6b0aa}
+      #st-bar .st-actions button{padding:6px 12px;border:1px solid #1d56d8;background:#1d56d8;color:#fff;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
       #st-overlay{position:fixed;inset:0;z-index:10000;background:rgba(15,28,46,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Tajawal","Segoe UI",sans-serif}
       .st-modal{width:min(94vw,420px);max-height:92vh;overflow-y:auto;background:#fff;border-radius:16px;padding:22px 22px 18px;box-shadow:0 16px 40px rgba(0,0,0,.28);direction:rtl;text-align:right}
       .st-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -168,6 +186,8 @@
     // منع الحسابات الموقوفة أو المؤرشفة في سلة المحذوفات
     if (!profile.is_active || profile.deleted_at) {
       await window.sb.auth.signOut();
+      clearLocalProgress();
+      localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
       alert("عذراً، هذا الحساب موقوف حالياً. يرجى التواصل مع الإدارة.");
@@ -175,6 +195,13 @@
     }
 
     currentProfile = profile;
+
+    // عزل التقدم المحلي عند تبديل الحساب على نفس الجهاز
+    const lastUid = localStorage.getItem("miras_last_uid");
+    if (lastUid && lastUid !== currentUser.id) {
+      clearLocalProgress();
+    }
+    localStorage.setItem("miras_last_uid", currentUser.id);
 
     // جلب التقدم المحفوظ في السحابة ودمجه محلياً
     try {
@@ -189,11 +216,40 @@
     } catch (_) {}
   }
 
+  /* ==================== تحديث بيانات الطالب ==================== */
+  async function updateProfile({ full_name, nationality, phone }) {
+    if (!window.sb || !currentUser || !currentProfile) {
+      return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
+    }
+    const clean = {
+      full_name: String(full_name || "").trim(),
+      nationality: String(nationality || "").trim(),
+      phone: String(phone || "").trim()
+    };
+    if (!clean.full_name || !clean.nationality || !clean.phone) {
+      return { ok: false, error: "يرجى تعبئة جميع الحقول المطلوبة." };
+    }
+
+    const { data, error } = await window.sb
+      .from("profiles")
+      .update(clean)
+      .eq("id", currentUser.id)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { ok: false, error: error ? error.message : "تعذّر تحديث البيانات في قاعدة البيانات." };
+    }
+
+    currentProfile = data;
+    onAuthUpdated();
+    return { ok: true, profile: data };
+  }
+
   /* ==================== المزامنة مع Supabase ==================== */
   async function syncProgress(extra = {}) {
     if (!window.sb || !currentUser || !currentProfile) return false;
     if (["owner", "super_admin"].includes(currentProfile.role)) return false;
-    
 
     const doneCount = countCompletedChapters();
     const trainingPercent = Math.round((doneCount / 25) * 100);
@@ -215,7 +271,6 @@
       const { error } = await window.sb
         .from("student_progress")
         .upsert(payload, { onConflict: "user_id" });
-      if (!error) renderStudentBar();
       return !error;
     } catch (_) {
       return false;
@@ -262,7 +317,7 @@
     return { ok: true, cert: data };
   }
 
-  /* ==================== واجهة الشريط العلوي والإعلان ==================== */
+  /* ==================== واجهة الإعلان وشريط الزائر ==================== */
   function isHomePage() {
     return !!document.getElementById("mainView") || /(?:^|\/)(?:index\.html)?$/i.test(location.pathname);
   }
@@ -286,17 +341,20 @@
     const home = isHomePage();
     let bar = document.getElementById("st-bar");
 
-    // تحديث اسم الترحيب في الرئيسية وحقل حسابي
+    // تحديث اسم الترحيب في الرئيسية
     const wName = document.getElementById("welcome-name");
     const stNameWrap = document.getElementById("studentName");
-    const nameInp = document.getElementById("nameInput");
 
     if (currentProfile) {
       const firstName = (currentProfile.full_name || "طالبنا").split(/\s+/)[0];
       if (wName) wName.textContent = firstName;
       else if (stNameWrap) stNameWrap.textContent = firstName + "!";
-      if (nameInp) nameInp.value = currentProfile.full_name || "";
       localStorage.setItem("faraid_user", currentProfile.full_name || "");
+      // المستخدم المسجّل يدير بياناته والمزامنة والخروج من تبويب «حسابي»
+      if (bar) bar.remove();
+      return;
+    } else {
+      if (wName) wName.textContent = "طالبنا";
     }
 
     if (!home) {
@@ -304,6 +362,7 @@
       return;
     }
 
+    // شريط دخول خفيف يظهر للزائر فقط في الرئيسية
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "st-bar";
@@ -312,40 +371,15 @@
       else document.body.prepend(bar);
     }
 
-    if (!currentProfile) {
-      bar.innerHTML = `
-        <div class="st-info">
-          <span class="st-name">👋 تتصفح كزائر</span>
-        </div>
-        <div class="st-actions">
-          <button type="button" class="st-primary" id="st-login-btn">تسجيل الدخول / حساب جديد</button>
-        </div>
-      `;
-      bar.querySelector("#st-login-btn").onclick = () => openAuthModal("login");
-      return;
-    }
-
-    const done = countCompletedChapters();
     bar.innerHTML = `
       <div class="st-info">
-        <span class="st-name">👤 ${esc(currentProfile.full_name)}</span>
-        <span class="st-prog">الأبواب المنجزة: <b>${arNum(done)} / ٢٥</b></span>
+        <span class="st-name">👋 تتصفح كزائر</span>
       </div>
       <div class="st-actions">
-        <button type="button" id="st-sync-btn">تحديث ↻</button>
-        <button type="button" id="st-edit-btn">بياناتي</button>
-        <button type="button" class="st-danger" id="st-logout-btn">خروج</button>
+        <button type="button" id="st-login-btn">تسجيل الدخول / حساب جديد</button>
       </div>
     `;
-
-    bar.querySelector("#st-edit-btn").onclick = () => openProfileModal(false);
-    bar.querySelector("#st-logout-btn").onclick = () => logout();
-    bar.querySelector("#st-sync-btn").onclick = async function () {
-      this.textContent = "جارٍ التحديث...";
-      const ok = await syncProgress();
-      this.textContent = ok ? "تمت التحديث ✓" : "تعذّر الاتصال";
-      setTimeout(() => { this.textContent = "تحديث ↻"; }, 1800);
-    };
+    bar.querySelector("#st-login-btn").onclick = () => openAuthModal("login");
   }
 
   /* ==================== نافذة تسجيل الدخول / إنشاء الحساب ==================== */
@@ -465,6 +499,7 @@
         await loadUserAndProfile();
         overlay.remove();
         onAuthUpdated();
+        if (currentProfile) syncProgress();
       } else {
         const full_name = String(fd.get("full_name") || "").trim();
         const nationality = String(fd.get("nationality") || "").trim();
@@ -490,6 +525,7 @@
           await loadUserAndProfile();
           overlay.remove();
           onAuthUpdated();
+          if (currentProfile) syncProgress();
         } else {
           msgEl.className = "st-msg ok";
           msgEl.textContent = "✓ تم إنشاء الحساب! يرجى فتح بريدك الإلكتروني والضغط على رابط التفعيل ثم تسجيل الدخول.";
@@ -498,7 +534,7 @@
     };
   }
 
-  /* ==================== نافذة إكمال / تعديل بيانات الطالب ==================== */
+  /* ==================== نافذة إكمال البيانات (لدخول جوجل لأول مرة) ==================== */
   function openProfileModal(force = false) {
     if (!currentProfile) {
       openAuthModal("login");
@@ -539,41 +575,35 @@
     overlay.querySelector("#st-profile-form").onsubmit = async e => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const full_name = String(fd.get("full_name") || "").trim();
-      const nationality = String(fd.get("nationality") || "").trim();
-      const phone = String(fd.get("phone") || "").trim();
-      if (!full_name || !nationality || !phone) return;
-
       const btn = overlay.querySelector("#st-prof-submit");
       const msg = overlay.querySelector("#st-prof-msg");
       btn.disabled = true;
       btn.textContent = "جارٍ الحفظ...";
 
-      const { error } = await window.sb
-        .from("profiles")
-        .update({ full_name, nationality, phone })
-        .eq("id", currentUser.id);
+      const res = await updateProfile({
+        full_name: fd.get("full_name"),
+        nationality: fd.get("nationality"),
+        phone: fd.get("phone")
+      });
 
       btn.disabled = false;
       btn.textContent = "حفظ البيانات";
 
-      if (error) {
+      if (!res.ok) {
         msg.className = "st-msg err";
-        msg.textContent = "تعذّر حفظ البيانات: " + error.message;
+        msg.textContent = "تعذّر حفظ البيانات: " + res.error;
         return;
       }
 
-      currentProfile.full_name = full_name;
-      currentProfile.nationality = nationality;
-      currentProfile.phone = phone;
       overlay.remove();
-      onAuthUpdated();
     };
   }
 
   async function logout() {
     if (!window.sb) return;
     await window.sb.auth.signOut();
+    clearLocalProgress();
+    localStorage.removeItem("miras_last_uid");
     currentUser = null;
     currentProfile = null;
     location.reload();
@@ -610,6 +640,7 @@
     openAuthModal,
     openModal: () => currentProfile ? openProfileModal(false) : openAuthModal("login"),
     openProfileModal,
+    updateProfile,
     logout,
     sync: syncProgress,
     getCertificate,
@@ -631,6 +662,9 @@
   }
 
   window.addEventListener("pageshow", () => {
-    if (isHomePage()) renderStudentBar();
+    if (isHomePage()) {
+      renderStudentBar();
+      if (currentProfile) syncProgress();
+    }
   });
 })();

@@ -1,7 +1,7 @@
 /* progress.js — مؤشر التقدم الذكي + قفل التدريبات للزوار + المزامنة مع Supabase */
 (function () {
   "use strict";
-  if (typeof EXD === "undefined") return;
+  if (typeof EXD === "undefined" && !document.getElementById("qz-chk-btn")) return;
 
   // መዕጸዊ 
   var ENABLE_SEQUENTIAL_LOCK = false;
@@ -228,8 +228,8 @@
     if (window.MirasStudent) {
       if (typeof window.MirasStudent.isStaff === "function") {
         isStaff = !!window.MirasStudent.isStaff();
-      } else if (typeof window.MirasStudent.getProfile === "function") {
-        var prof = window.MirasStudent.getProfile();
+      } else if (typeof window.MirasStudent.get === "function") {
+        var prof = window.MirasStudent.get();
         isStaff = !!(prof && ["owner", "super_admin", "moderator"].indexOf(prof.role) !== -1);
       }
     }
