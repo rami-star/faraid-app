@@ -1237,14 +1237,13 @@ document.addEventListener("click", e => {
 /* ==========================================================================
    ٨. إضافة الوحدات التلقائية (٪ ، درهم ، م٢ ، ك) في جداول قسمة التركات
    ========================================================================== */
-(function initAutoUnits() {
-  const mapUnit = txt => {
-    if (txt.includes("النسبة")) return "٪";
-    if (txt.includes("المال")) return "درهم";
-    if (txt.includes("المساحة")) return "م٢";
-    if (txt.includes("الوزن")) return "ك";
-    return "";
-  };
+   (function initAutoUnits() {
+    const mapUnit = txt => {
+      if (txt.includes("النسبة")) return "٪";
+      if (txt.includes("المساحة")) return "م٢";
+      if (txt.includes("الوزن")) return "ك";
+      return "";
+    };
 
   document.querySelectorAll("table").forEach(table => {
     const firstRow = table.querySelector("tr");
