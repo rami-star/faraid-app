@@ -286,15 +286,36 @@
     </div>
   </div>
 
+  <!-- ١.٥ شاشة قفل البصمة -->
+  <div id="bioLockView" class="login-wrap hidden">
+    <div class="login-box" style="text-align:center;">
+      <div style="font-size:44px; margin-bottom:8px;">🔐</div>
+      <h1>لوحة التحكم مقفلة</h1>
+      <p>تحقّق ببصمة الإصبع أو الوجه لفتح اللوحة</p>
+      <button id="bioUnlockBtn" type="button" class="btn-primary" style="width:100%; margin-bottom:10px;">
+        🔓 فتح بالبصمة
+      </button>
+      <button id="bioUsePasswordBtn" type="button" class="btn-outline" style="width:100%;">
+        الدخول بكلمة المرور بدلاً من ذلك
+      </button>
+      <div id="bioLockError" class="error-msg"></div>
+    </div>
+  </div>
+
   <!-- ٢. لوحة التحكم -->
   <div id="dashboardView" class="hidden">
     <header>
       <h2>لوحة التحكم الإدارية — تطبيق الفرائض</h2>
       <div class="user-info">
-        <span id="currentUserName"></span>
-        <span id="currentUserRole" class="badge"></span>
-        <button id="refreshBtn" class="btn-outline btn-sm">تحديث</button>
-        <button id="logoutBtn" class="btn-danger btn-sm">خروج</button>
+        
+        <div class="user-info">
+            <span id="currentUserName"></span>
+            <span id="currentUserRole" class="badge"></span>
+            <button id="bioToggleBtn" class="btn-outline btn-sm hidden">🔒 تفعيل البصمة</button>
+            <button id="refreshBtn" class="btn-outline btn-sm">تحديث</button>
+            <button id="logoutBtn" class="btn-danger btn-sm">خروج</button>
+          </div>
+        
       </div>
     </header>
 
@@ -581,11 +602,192 @@
     }
 
     // تهيئة الصفحة عند التحميل
-    async function init() {
-      const { data: { session } } = await window.sb.auth.getSession();
-      if (session) await verifyAndEnter(session.user.id);
+    // ===== قفل البصمة عبر WebAuthn =====
+    const BIO_LOCK_DELAY_MS = 30 * 1000; // يقفل بعد 30 ثانية في الخلفية (اجعله 0 للقفل الفوري)
+    const bioKey = (uid) => `faraid_admin_bio_${uid}`;
+    const bufToB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const b64ToBuf = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+    let pendingBioUserId = null;
+    let isLockedFromBackground = false;
+    let isBioPromptOpen = false;
+    let bioHiddenAt = 0;
+
+    async function isBiometricSupported() {
+      if (!window.isSecureContext || !window.PublicKeyCredential) return false;
+      try {
+        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      } catch (_) {
+        return false;
+      }
     }
 
+    async function updateBioButton() {
+      const btn = document.getElementById("bioToggleBtn");
+      if (!btn || !currentProfile) return;
+      const supported = await isBiometricSupported();
+      if (!supported) {
+        btn.classList.add("hidden");
+        return;
+      }
+      const enabled = Boolean(localStorage.getItem(bioKey(currentProfile.id)));
+      btn.classList.remove("hidden");
+      btn.textContent = enabled ? "✓ البصمة مفعّلة" : "🔒 تفعيل البصمة";
+    }
+
+    async function registerBiometric() {
+      if (!currentProfile) return;
+      isBioPromptOpen = true;
+      try {
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            rp: { name: "لوحة تحكم تطبيق الفرائض", id: location.hostname },
+            user: {
+              id: new TextEncoder().encode(currentProfile.id),
+              name: currentProfile.full_name || "admin",
+              displayName: currentProfile.full_name || "الإدارة"
+            },
+            pubKeyCredParams: [
+              { type: "public-key", alg: -7 },
+              { type: "public-key", alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: "platform",
+              userVerification: "required",
+              residentKey: "preferred"
+            },
+            timeout: 60000,
+            attestation: "none"
+          }
+        });
+        localStorage.setItem(bioKey(currentProfile.id), bufToB64(cred.rawId));
+        await updateBioButton();
+        alert("✓ تم تفعيل قفل البصمة على هذا الجهاز بنجاح.");
+      } catch (err) {
+        if (err && err.name !== "NotAllowedError") {
+          alert("تعذّر تفعيل البصمة على هذا الجهاز.");
+        }
+      } finally {
+        isBioPromptOpen = false;
+      }
+    }
+
+    async function unlockWithBiometric(autoTriggered = false) {
+      const errBox = document.getElementById("bioLockError");
+      const btn = document.getElementById("bioUnlockBtn");
+      const uid = isLockedFromBackground ? currentProfile?.id : pendingBioUserId;
+      const savedCredId = uid ? localStorage.getItem(bioKey(uid)) : null;
+
+      if (!uid || !savedCredId) {
+        document.getElementById("bioLockView").classList.add("hidden");
+        document.getElementById("loginView").classList.remove("hidden");
+        return;
+      }
+
+      errBox.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "جارٍ التحقق...";
+      isBioPromptOpen = true;
+
+      try {
+        await navigator.credentials.get({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            rpId: location.hostname,
+            allowCredentials: [{
+              id: b64ToBuf(savedCredId),
+              type: "public-key",
+              transports: ["internal"]
+            }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+
+        document.getElementById("bioLockView").classList.add("hidden");
+        if (isLockedFromBackground) {
+          isLockedFromBackground = false;
+          document.getElementById("dashboardView").classList.remove("hidden");
+        } else {
+          const targetId = pendingBioUserId;
+          pendingBioUserId = null;
+          await verifyAndEnter(targetId);
+          if (document.getElementById("dashboardView").classList.contains("hidden")) {
+            document.getElementById("loginView").classList.remove("hidden");
+          }
+        }
+      } catch (err) {
+        if (err && err.name === "NotAllowedError") {
+          errBox.textContent = autoTriggered ? "" : "تم إلغاء البصمة. اضغط الزر للمحاولة مجدداً.";
+        } else {
+          errBox.textContent = "تعذّر التحقق بالبصمة. يمكنك الدخول بكلمة المرور.";
+        }
+      } finally {
+        isBioPromptOpen = false;
+        btn.disabled = false;
+        btn.textContent = "🔓 فتح بالبصمة";
+      }
+    }
+
+    document.getElementById("bioToggleBtn").addEventListener("click", async () => {
+      if (!currentProfile) return;
+      const key = bioKey(currentProfile.id);
+      if (localStorage.getItem(key)) {
+        if (!confirm("هل تريد تعطيل قفل البصمة على هذا الجهاز؟")) return;
+        localStorage.removeItem(key);
+        await updateBioButton();
+      } else {
+        await registerBiometric();
+      }
+    });
+
+    document.getElementById("bioUnlockBtn").addEventListener("click", () => unlockWithBiometric(false));
+
+    document.getElementById("bioUsePasswordBtn").addEventListener("click", async () => {
+      await window.sb.auth.signOut();
+      pendingBioUserId = null;
+      isLockedFromBackground = false;
+      document.getElementById("bioLockError").textContent = "";
+      document.getElementById("bioLockView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!currentProfile || isBioPromptOpen) return;
+      if (!localStorage.getItem(bioKey(currentProfile.id))) return;
+
+      const dash = document.getElementById("dashboardView");
+      if (document.hidden) {
+        if (!dash.classList.contains("hidden")) bioHiddenAt = Date.now();
+      } else if (bioHiddenAt && (Date.now() - bioHiddenAt) >= BIO_LOCK_DELAY_MS) {
+        bioHiddenAt = 0;
+        isLockedFromBackground = true;
+        dash.classList.add("hidden");
+        document.getElementById("bioLockError").textContent = "";
+        document.getElementById("bioLockView").classList.remove("hidden");
+      }
+    });
+
+    // تهيئة الصفحة عند التحميل
+    async function init() {
+      const { data: { session } } = await window.sb.auth.getSession();
+      if (!session) return;
+
+      const savedBio = localStorage.getItem(bioKey(session.user.id));
+      const bioReady = await isBiometricSupported();
+      if (savedBio && bioReady) {
+        pendingBioUserId = session.user.id;
+        isLockedFromBackground = false;
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("dashboardView").classList.add("hidden");
+        document.getElementById("bioLockView").classList.remove("hidden");
+        unlockWithBiometric(true);
+        return;
+      }
+
+      await verifyAndEnter(session.user.id);
+    }
     // تسجيل الدخول
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -662,6 +864,7 @@
 
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("dashboardView").classList.remove("hidden");
+      await updateBioButton();
       await loadAllData();
     }
 
