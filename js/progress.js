@@ -1,7 +1,10 @@
-/* progress.js — مؤشر التقدم الذكي + قفل الانتقال بين التدريبات والأبواب */
+/* progress.js — مؤشر التقدم الذكي + قفل التدريبات للزوار + المزامنة مع Supabase */
 (function () {
   "use strict";
   if (typeof EXD === "undefined") return;
+
+  // መዕጸዊ 
+  var ENABLE_SEQUENTIAL_LOCK = false;
 
   var ar = (typeof window.ar === "function") ? window.ar : function (s) {
     return String(s).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; });
@@ -13,7 +16,6 @@
   var unitKey = (location.pathname.split("/").pop() || "bab").replace(/\.html?$/i, "");
   var storeKey = "miras_prog_" + unitKey;
 
-  /* ===== ترتيب الأبواب: الباب N تُفتح تمارينه بعد إكمال تمارين الباب N-1 ===== */
   function unitNum(name) {
     try { name = decodeURIComponent(name); } catch (e) {}
     var m = /(?:الباب|الوحدة)[_\s-]*([٠-٩0-9]+)/.exec(name);
@@ -24,31 +26,13 @@
   var prevN = curN ? curN - 1 : null;
 
   var KNOWN = {
-    1: "المدخل لعلم الفرائض",
-    2: "أصحاب النصف",
-    3: "أصحاب الربع",
-    4: "أصحاب الثمن",
-    5: "أصحاب الثلثين",
-    6: "أصحاب الثلث",
-    7: "أصحاب السدس",
-    8: "أحوال الجدات",
-    9: "التعصيب",
-    10: "الحجب",
-    11: "العول",
-    12: "الرد",
-    13: "الانكسار على جنس واحد",
-    14: "الانكسار على أجناس",
-    15: "المناسخات",
-    16: "قسمة التركات",
-    17: "الخنثى المشكل والمفقود",
-    18: "الحمل",
-    19: "الهدمى والغرقى ونحوهم",
-    20: "ميراث ذوي الأرحام",
-    21: "المشتركة",
-    22: "الجد مع الإخوة",
-    23: "المعادّة",
-    24: "الأكدرية",
-    25: "الوصية"
+    1: "المدخل لعلم الفرائض", 2: "أصحاب النصف", 3: "أصحاب الربع", 4: "أصحاب الثمن",
+    5: "أصحاب الثلثين", 6: "أصحاب الثلث", 7: "أصحاب السدس", 8: "أحوال الجدات",
+    9: "التعصيب", 10: "الحجب", 11: "العول", 12: "الرد",
+    13: "الانكسار على جنس واحد", 14: "الانكسار على أجناس", 15: "المناسخات",
+    16: "قسمة التركات", 17: "الخنثى المشكل والمفقود", 18: "الحمل",
+    19: "الهدمى والغرقى ونحوهم", 20: "ميراث ذوي الأرحام", 21: "المشتركة",
+    22: "الجد مع الإخوة", 23: "المعادّة", 24: "الأكدرية", 25: "الوصية"
   };
 
   function nameFromFile(f) {
@@ -95,7 +79,6 @@
     try { localStorage.setItem(storeKey, JSON.stringify(s)); } catch (e) {}
   }
 
-  /* ===== استخراج المجموعات الفريدة (بدون تكرار عندما يمتد التدريب لعدة صفحات) ===== */
   var allBtns = Array.prototype.slice.call(document.querySelectorAll("[data-chk]"));
   var groups = [];
   var firstBtnByGroup = {};
@@ -115,7 +98,6 @@
     var L = EXD[g];
     if (!L) return null;
 
-    /* التحقق هل قام script.js بتصحيح هذه المجموعة بالفعل */
     var graded = false;
     L.forEach(function (x, i) {
       var mmEl = document.getElementById(g + "-" + i);
@@ -124,7 +106,6 @@
       }
     });
 
-    /* إذا تم التصحيح: نعتمد نتيجة script.js مباشرةً (✓ = صحيح، ✗ = خطأ) */
     if (graded) {
       var ok = 0;
       L.forEach(function (x, i) {
@@ -134,7 +115,6 @@
       return { ok: ok, total: L.length };
     }
 
-    /* قبل الضغط على زر التصحيح: نسترجع التقدم المحفوظ سابقاً إن وُجد */
     var st = loadState();
     if (st[g] && st[g].total === L.length && st[g].ok > 0) {
       return { ok: st[g].ok, total: st[g].total, prev: st[g].ok === st[g].total };
@@ -143,9 +123,8 @@
     return { ok: 0, total: L.length };
   }
 
-  /* ===== إدراج بوابة انتقال واحدة فقط لكل مجموعة تدريبية إلى بداية المجموعة التي تليها ===== */
   groups.forEach(function (g, idx) {
-    if (idx === groups.length - 1) return; // المجموعة الأخيرة في الباب لا تحتاج بوابة تدريب تالٍ
+    if (idx === groups.length - 1) return;
     var nextGroup = groups[idx + 1];
     var firstInNext = document.querySelector('[data-g="' + nextGroup + '"]') || firstBtnByGroup[nextGroup];
     var nextSection = firstInNext ? firstInNext.closest("section.pg") : null;
@@ -153,8 +132,6 @@
 
     var anchor = document.querySelector('.prog[data-group="' + g + '"]') || document.getElementById(g + "-r");
     if (!anchor) return;
-
-    /* منع الإضافة المكررة إذا كانت البوابة موجودة مسبقاً */
     if (document.querySelector('.tr-gate[data-group="' + g + '"]')) return;
 
     var gate = document.createElement("div");
@@ -168,7 +145,6 @@
     anchor.insertAdjacentElement("afterend", gate);
   });
 
-  /* ===== حفظ النص الأصلي لبوابة الباب التالي وإنشاء رسالة التنبيه ===== */
   var ng = document.getElementById("next-gate");
   var ngLink = ng ? ng.querySelector("a.nxt-btn") : null;
   if (ngLink && !ng.dataset.label) ng.dataset.label = ngLink.textContent;
@@ -198,33 +174,75 @@
 
   var doneMap = {};
 
-  function applyLock() {
-     return;  // ← መዕጸዊ
-
-    var unitLocked = isLocked();
-    var prevTitle = unitName(prevN) ? "باب «" + unitName(prevN) + "»" : "الباب السابق";
-    var allTargets = document.querySelectorAll(".eg, [data-chk], .qz-wrap, #qz-chk-btn");
-
-    /* دالة مساعدة لقفل أو فتح مجموعة عناصر */
-    function setLock(els, locked) {
-      els.forEach(function (el) {
-        el.style.opacity = locked ? "0.4" : "";
-        el.style.pointerEvents = locked ? "none" : "";
-        el.style.userSelect = locked ? "none" : "";
+  function setLock(els, locked) {
+    els.forEach(function (el) {
+      el.style.opacity = locked ? "0.4" : "";
+      el.style.pointerEvents = locked ? "none" : "";
+      el.style.userSelect = locked ? "none" : "";
+      if (el.tagName === "BUTTON") {
+        el.disabled = locked;
+      } else {
         if (el.tagName === "BUTTON") {
           el.disabled = locked;
         } else {
           el.querySelectorAll("input, button").forEach(function (inp) {
             inp.disabled = locked;
           });
+          el.querySelectorAll(".mi").forEach(function (mi) {
+            mi.tabIndex = locked ? -1 : 0;
+          });
         }
-      });
-    }
+        el.querySelectorAll("input, button").forEach(function (inp) {
+          inp.disabled = locked;
+        });
+      }
+    });
+  }
 
-    /* إزالة أي رسائل قفل قديمة لإعادة بنائها بدقة */
+  function applyLock() {
+    var allTargets = document.querySelectorAll(".eg, [data-chk], .qz-wrap, #qz-chk-btn");
     document.querySelectorAll(".lock-banner-msg").forEach(function (m) { m.remove(); });
 
-    /* ١) إذا كان الباب السابق غير مكتمل: يُقفل الباب الحالي بالكامل */
+    /* ١) إلزام تسجيل الدخول لحل التدريبات وحفظ التقدم (مع بقاء الشروحات مفتوحة) */
+    if (window.MirasStudent && !window.MirasStudent.isLoggedIn()) {
+      setLock(allTargets, true);
+      if (allTargets.length) {
+        var authMsg = document.createElement("div");
+        authMsg.className = "lock-banner-msg";
+        authMsg.style.cssText =
+          "background:#eef4ff;color:#17375e;border:1.5px solid #93b4f5;border-radius:10px;" +
+          "padding:14px 16px;margin:12px 0;text-align:center;font-weight:700;font-size:15px;";
+        authMsg.innerHTML =
+          '<div style="margin-bottom:10px;">🔒 تصفّح الدروس مفتوح للجميع، ولكن لحل التدريبات وحفظ تقدّمك يرجى تسجيل الدخول.</div>' +
+          '<button type="button" class="st-unlock-btn" style="padding:8px 18px;background:#1d56d8;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">تسجيل الدخول / حساب جديد</button>';
+        authMsg.querySelector(".st-unlock-btn").onclick = function () {
+          window.MirasStudent.openAuthModal("login");
+        };
+        allTargets[0].parentNode.insertBefore(authMsg, allTargets[0]);
+      }
+      return;
+    }
+
+    /* ٢) إذا كان قفل الأبواب المتسلسل غير مفعّل: افتح جميع التدريبات */
+    var isStaff = false;
+    if (window.MirasStudent) {
+      if (typeof window.MirasStudent.isStaff === "function") {
+        isStaff = !!window.MirasStudent.isStaff();
+      } else if (typeof window.MirasStudent.getProfile === "function") {
+        var prof = window.MirasStudent.getProfile();
+        isStaff = !!(prof && ["owner", "super_admin", "moderator"].indexOf(prof.role) !== -1);
+      }
+    }
+
+    if (!ENABLE_SEQUENTIAL_LOCK || isStaff) {
+      setLock(allTargets, false);
+      return;
+    }
+
+    /* ٣) القفل المتسلسل بين الأبواب والتدريبات */
+    var unitLocked = isLocked();
+    var prevTitle = unitName(prevN) ? "باب «" + unitName(prevN) + "»" : "الباب السابق";
+
     if (unitLocked) {
       setLock(allTargets, true);
       if (allTargets.length) {
@@ -247,20 +265,16 @@
       return;
     }
 
-    /* ٢) الباب مفتوح: نفك القفل العام أولاً ثم نقفل كل تدريب لم يكتمل ما قبله */
     setLock(allTargets, false);
 
     groups.forEach(function (g, idx) {
-      if (idx === 0) return; // التدريب الأول في الباب مفتوح دائماً
-
-      /* يُقفل التدريب إذا لم يكتمل أي تدريب قبله */
+      if (idx === 0) return;
       var prevDone = true;
       for (var p = 0; p < idx; p++) {
         if (!doneMap[groups[p]]) { prevDone = false; break; }
       }
       if (prevDone) return;
 
-      /* جمع جميع الجداول والأزرار التابعة لهذا التدريب */
       var grpEls = [];
       document.querySelectorAll('[data-g="' + g + '"]').forEach(function (inp) {
         var box = inp.closest(".eg") || inp.closest(".ec");
@@ -284,10 +298,13 @@
     });
   }
 
-  function update() {
+  function update(shouldSync) {
     if (!groups.length) {
       var d1 = unitDone(curN);
       if (hint) hint.hidden = !!d1;
+      if (shouldSync && window.MirasStudent && window.MirasStudent.isLoggedIn()) {
+        window.MirasStudent.sync();
+      }
       return;
     }
 
@@ -346,16 +363,21 @@
       ngLink.textContent = ng.dataset.label || ngLink.textContent;
       if (hint) hint.hidden = !!allDone;
     }
+
+    if (shouldSync && window.MirasStudent && window.MirasStudent.isLoggedIn()) {
+      window.MirasStudent.sync();
+    }
   }
 
   document.addEventListener("click", function (e) {
     if (e.target.closest && (e.target.closest("[data-chk]") || e.target.closest("#qz-chk-btn"))) {
-      setTimeout(update, 0);
+      setTimeout(function () { update(true); }, 0);
     }
   });
 
-  update();
+  update(false);
   applyLock();
+  window.addEventListener("miras:auth-changed", function () { update(false); applyLock(); });
   window.addEventListener("pageshow", applyLock);
   window.addEventListener("storage", applyLock);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) applyLock(); });

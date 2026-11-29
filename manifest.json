@@ -28,7 +28,7 @@
     "start_url": "./",
     "scope": "./",
     "background_color": "#0d2329",
-    "theme_color": "#0d2329",
+    "theme_color": "#1d56d8",
     "display": "standalone",
     "orientation": "portrait",
     "dir": "rtl",

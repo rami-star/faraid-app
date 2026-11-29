@@ -1,55 +1,22 @@
-/* ==
-   نظام تسجيل الطلاب ومزامنة التقدم مع Google Sheets == */
+/* ==========================================================================
+   js/student.js — نظام حسابات الطلاب ومزامنة التقدم مع Supabase
+   ========================================================================== */
 (function () {
   "use strict";
 
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzoPScSXWElpl_vVY6GohqOgysEKU5ygaZ16eiinvZnLXV6tG1RSIb4u66rZLn0J8fR0Q/exec"; // رابط Web App الذي ينتهي بـ /exec
-  const STUDENT_KEY = "miras_student_v1";
-
-  /* حقن تنسيق نافذة التسجيل وشريط الطالب تلقائياً */
-  if (!document.getElementById("st-inline-css")) {
-    const style = document.createElement("style");
-    style.id = "st-inline-css";
-    style.textContent = `
-      #st-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:960px;margin:10px auto 6px;padding:10px 14px;background:#f0f5fc;border:1px solid #b8c9e8;border-radius:10px;font-size:14px;color:#17375e;direction:rtl}
-      #st-bar .st-info{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-      #st-bar .st-name{font-weight:700}
-      #st-bar .st-id{font-size:12px;color:#546e7a;direction:ltr}
-      #st-bar .st-prog{background:#e2efda;color:#1b5e20;padding:2px 10px;border-radius:99px;font-size:13px}
-      #st-bar .st-actions{display:flex;gap:6px}
-      #st-bar .st-actions button{padding:5px 11px;border:1px solid #2f5597;background:#fff;color:#17375e;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
-      #st-overlay{position:fixed;inset:0;z-index:10000;background:rgba(15,28,46,.62);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}
-      .st-modal{width:min(94vw,420px);background:#fff;border-radius:14px;padding:22px 24px;box-shadow:0 14px 36px rgba(0,0,0,.28);direction:rtl;text-align:right}
-      .st-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-      .st-head h3{margin:0;color:#17375e;font-size:19px}
-      .st-close{border:none;background:#f1f5f9;color:#333;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:700}
-      .st-sub{margin:0 0 16px;font-size:13px;color:#555;line-height:1.6}
-      #st-form{display:flex;flex-direction:column;gap:12px}
-      #st-form label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#17375e}
-      #st-form .opt{font-weight:400;color:#777;font-size:12px}
-      #st-form input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #b8c9e8;border-radius:8px;font-size:14px;font-family:inherit}
-      #st-form input:focus{outline:2px solid #2f5597;border-color:transparent}
-      .st-submit{margin-top:6px;padding:11px;background:#17375e;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
-      .st-submit:hover{background:#1f4b82}
-      .st-submit:disabled{opacity:.7;cursor:wait}
-    `;
-    document.head.appendChild(style);
-  }
+  let currentUser = null;
+  let currentProfile = null;
+  let appSettings = {
+    announcement: "",
+    min_exam_score: 90,
+    registration_open: true
+  };
 
   const arNum = s => String(s).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
-
-  function getStudent() {
-    try { return JSON.parse(localStorage.getItem(STUDENT_KEY)); }
-    catch (_) { return null; }
-  }
-
-  function saveStudent(obj) {
-    localStorage.setItem(STUDENT_KEY, JSON.stringify(obj));
-  }
-
-  function nv(s) {
-    return parseInt(String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
-  }
+  const nv = s => parseInt(String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
 
   function unitNum(name) {
     try { name = decodeURIComponent(name); } catch (_) {}
@@ -84,71 +51,483 @@
     return count;
   }
 
-  function generateId() {
-    const rnd = Math.floor(1000 + Math.random() * 9000);
-    return "MR-" + new Date().getFullYear() + "-" + rnd;
+  function collectLocalProgress() {
+    const doneChapters = [];
+    const groups = {};
+    for (let i = 1; i <= 25; i++) {
+      if (isUnitCompleted(i)) doneChapters.push(i);
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("miras_prog_")) {
+        try { groups[k] = JSON.parse(localStorage.getItem(k) || "{}"); } catch (_) {}
+      }
+    }
+    return { doneChapters, groups };
   }
 
-  async function syncToSheet(extra = {}) {
-    const st = getStudent();
-    if (!st) return;
-
-    const payload = {
-      id: st.id,
-      name: st.name,
-      nationality: st.nationality,
-      phone: st.phone,
-      email: st.email || "",
-      createdAt: st.createdAt,
-      completedChapters: countCompletedChapters(),
-      examScore: extra.examScore !== undefined ? extra.examScore : (st.examScore ?? ""),
-      certStatus: extra.certStatus || st.certStatus || "قيد الدراسة"
-    };
-
-    if (extra.examScore !== undefined) st.examScore = extra.examScore;
-    if (extra.certStatus) st.certStatus = extra.certStatus;
-    saveStudent(st);
-
-    if (!SCRIPT_URL || SCRIPT_URL.includes("PUT_YOUR_WEB_APP_URL_HERE")) return;
-
-    try {
-      await fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+  function applyCloudProgress(progressData) {
+    if (!progressData || typeof progressData !== "object") return;
+    if (Array.isArray(progressData.doneChapters)) {
+      progressData.doneChapters.forEach(n => {
+        if (n >= 1 && n <= 25) localStorage.setItem("miras_done_" + n, "1");
       });
+    }
+    if (progressData.groups && typeof progressData.groups === "object") {
+      Object.entries(progressData.groups).forEach(([k, val]) => {
+        if (k.startsWith("miras_prog_") && val && typeof val === "object") {
+          try {
+            const existing = JSON.parse(localStorage.getItem(k) || "{}");
+            const merged = Object.assign({}, existing, val);
+            localStorage.setItem(k, JSON.stringify(merged));
+          } catch (_) {}
+        }
+      });
+    }
+    if (countCompletedChapters() >= 25) {
+      localStorage.setItem("miras_book_completed", "1");
+    }
+  }
+
+  /* ==================== حقن التنسيقات ==================== */
+  if (!document.getElementById("st-inline-css")) {
+    const style = document.createElement("style");
+    style.id = "st-inline-css";
+    style.textContent = `
+      #st-announce{max-width:960px;margin:8px auto 0;padding:10px 14px;background:#fff8e1;border:1px solid #f5d061;border-radius:10px;color:#7a4f01;font-size:13.5px;font-weight:700;line-height:1.6;direction:rtl;text-align:right;font-family:"Tajawal","Segoe UI",sans-serif}
+      #st-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:960px;margin:8px auto 6px;padding:10px 14px;background:#f0f5fc;border:1px solid #b8c9e8;border-radius:12px;font-size:13.5px;color:#17375e;direction:rtl;font-family:"Tajawal","Segoe UI",sans-serif}
+      #st-bar .st-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+      #st-bar .st-name{font-weight:800}
+      #st-bar .st-prog{background:#e2efda;color:#1b5e20;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:700}
+      #st-bar .st-actions{display:flex;gap:6px;flex-wrap:wrap}
+      #st-bar .st-actions button{padding:5px 11px;border:1px solid #2f5597;background:#fff;color:#17375e;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+      #st-bar .st-actions button.st-primary{background:#1d56d8;color:#fff;border-color:#1d56d8}
+      #st-bar .st-actions button.st-danger{color:#c0392b;border-color:#e6b0aa}
+      #st-overlay{position:fixed;inset:0;z-index:10000;background:rgba(15,28,46,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Tajawal","Segoe UI",sans-serif}
+      .st-modal{width:min(94vw,420px);max-height:92vh;overflow-y:auto;background:#fff;border-radius:16px;padding:22px 22px 18px;box-shadow:0 16px 40px rgba(0,0,0,.28);direction:rtl;text-align:right}
+      .st-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+      .st-head h3{margin:0;color:#17375e;font-size:18px;font-weight:800}
+      .st-close{border:none;background:#f1f5f9;color:#333;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:700;font-size:15px}
+      .st-sub{margin:0 0 14px;font-size:13px;color:#555;line-height:1.6}
+      .st-google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 14px;border:1.5px solid #d5e0f2;background:#fff;color:#1f2937;border-radius:10px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px;transition:.15s}
+      .st-google-btn:hover{background:#f8faff;border-color:#1d56d8}
+      .st-divider{display:flex;align-items:center;gap:10px;color:#8c96a9;font-size:12px;margin:10px 0 14px}
+      .st-divider::before,.st-divider::after{content:"";flex:1;height:1px;background:#e5e7eb}
+      .st-tabs{display:flex;gap:6px;margin-bottom:14px;background:#f1f5f9;padding:4px;border-radius:10px}
+      .st-tab{flex:1;border:none;background:transparent;padding:8px;border-radius:8px;font-size:13.5px;font-weight:700;color:#64748b;cursor:pointer;font-family:inherit}
+      .st-tab.active{background:#fff;color:#17375e;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+      .st-form{display:flex;flex-direction:column;gap:11px}
+      .st-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#17375e}
+      .st-form input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:14px;font-family:inherit}
+      .st-form input:focus{outline:2px solid #1d56d8;border-color:transparent}
+      .st-submit{margin-top:4px;padding:11px;background:#1d56d8;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+      .st-submit:disabled{opacity:.65;cursor:wait}
+      .st-msg{font-size:13px;font-weight:700;text-align:center;min-height:18px;margin-top:4px}
+      .st-msg.err{color:#c0392b}
+      .st-msg.ok{color:#1e8449}
+    `;
+    document.head.appendChild(style);
+  }
+
+  /* ==================== تحميل الإعدادات والجلسة ==================== */
+  async function loadAppSettings() {
+    if (!window.sb) return;
+    try {
+      const { data } = await window.sb.from("app_settings").select("*").eq("id", 1).single();
+      if (data) {
+        appSettings = {
+          announcement: data.announcement || "",
+          min_exam_score: Number(data.min_exam_score ?? 90),
+          registration_open: data.registration_open !== false
+        };
+      }
     } catch (_) {}
   }
 
-  function openRegModal(force) {
+  async function loadUserAndProfile() {
+    if (!window.sb) return;
+    const { data: { session } } = await window.sb.auth.getSession();
+    if (!session || !session.user) {
+      currentUser = null;
+      currentProfile = null;
+      return;
+    }
+
+    currentUser = session.user;
+    const { data: profile, error } = await window.sb
+      .from("profiles")
+      .select("*")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (error || !profile) {
+      currentProfile = null;
+      return;
+    }
+
+    // منع الحسابات الموقوفة أو المؤرشفة في سلة المحذوفات
+    if (!profile.is_active || profile.deleted_at) {
+      await window.sb.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      alert("عذراً، هذا الحساب موقوف حالياً. يرجى التواصل مع الإدارة.");
+      return;
+    }
+
+    currentProfile = profile;
+
+    // جلب التقدم المحفوظ في السحابة ودمجه محلياً
+    try {
+      const { data: prog } = await window.sb
+        .from("student_progress")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .single();
+      if (prog && prog.progress_data) {
+        applyCloudProgress(prog.progress_data);
+      }
+    } catch (_) {}
+  }
+
+  /* ==================== المزامنة مع Supabase ==================== */
+  async function syncProgress(extra = {}) {
+    if (!window.sb || !currentUser || !currentProfile) return false;
+    if (["owner", "super_admin"].includes(currentProfile.role)) return false;
+    
+
+    const doneCount = countCompletedChapters();
+    const trainingPercent = Math.round((doneCount / 25) * 100);
+    const progressData = collectLocalProgress();
+
+    const payload = {
+      user_id: currentUser.id,
+      training_percent: trainingPercent,
+      progress_data: progressData,
+      updated_at: new Date().toISOString()
+    };
+
+    if (extra.examScore !== undefined && extra.examScore !== null && extra.examScore !== "") {
+      const numScore = Number(String(extra.examScore).replace(/[^\d.]/g, ""));
+      if (!isNaN(numScore)) payload.exam_score = numScore;
+    }
+
+    try {
+      const { error } = await window.sb
+        .from("student_progress")
+        .upsert(payload, { onConflict: "user_id" });
+      if (!error) renderStudentBar();
+      return !error;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /* ==================== طلبات الشهادات ==================== */
+  async function getCertificate() {
+    if (!window.sb || !currentUser) return null;
+    try {
+      const { data } = await window.sb
+        .from("certificate_requests")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("requested_at", { ascending: false })
+        .limit(1);
+      return (data && data.length) ? data[0] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function requestCertificate(examScore) {
+    if (!window.sb || !currentUser) {
+      return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
+    }
+    const existing = await getCertificate();
+    if (existing && (existing.status === "pending" || existing.status === "approved")) {
+      return { ok: true, alreadyExists: true, cert: existing };
+    }
+    const { data, error } = await window.sb
+      .from("certificate_requests")
+      .insert({
+        user_id: currentUser.id,
+        exam_score: Number(examScore) || 0,
+        status: "pending"
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true, cert: data };
+  }
+
+  /* ==================== واجهة الشريط العلوي والإعلان ==================== */
+  function isHomePage() {
+    return !!document.getElementById("mainView") || /(?:^|\/)(?:index\.html)?$/i.test(location.pathname);
+  }
+
+  function renderAnnouncement() {
+    let box = document.getElementById("st-announce");
+    if (!isHomePage() || !appSettings.announcement) {
+      if (box) box.remove();
+      return;
+    }
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "st-announce";
+      document.body.prepend(box);
+    }
+    box.textContent = "📢 " + appSettings.announcement;
+  }
+
+  function renderStudentBar() {
+    renderAnnouncement();
+    const home = isHomePage();
+    let bar = document.getElementById("st-bar");
+
+    // تحديث اسم الترحيب في الرئيسية وحقل حسابي
+    const wName = document.getElementById("welcome-name");
+    const stNameWrap = document.getElementById("studentName");
+    const nameInp = document.getElementById("nameInput");
+
+    if (currentProfile) {
+      const firstName = (currentProfile.full_name || "طالبنا").split(/\s+/)[0];
+      if (wName) wName.textContent = firstName;
+      else if (stNameWrap) stNameWrap.textContent = firstName + "!";
+      if (nameInp) nameInp.value = currentProfile.full_name || "";
+      localStorage.setItem("faraid_user", currentProfile.full_name || "");
+    }
+
+    if (!home) {
+      if (bar) bar.remove();
+      return;
+    }
+
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "st-bar";
+      const ann = document.getElementById("st-announce");
+      if (ann) ann.insertAdjacentElement("afterend", bar);
+      else document.body.prepend(bar);
+    }
+
+    if (!currentProfile) {
+      bar.innerHTML = `
+        <div class="st-info">
+          <span class="st-name">👋 تتصفح كزائر</span>
+        </div>
+        <div class="st-actions">
+          <button type="button" class="st-primary" id="st-login-btn">تسجيل الدخول / حساب جديد</button>
+        </div>
+      `;
+      bar.querySelector("#st-login-btn").onclick = () => openAuthModal("login");
+      return;
+    }
+
+    const done = countCompletedChapters();
+    bar.innerHTML = `
+      <div class="st-info">
+        <span class="st-name">👤 ${esc(currentProfile.full_name)}</span>
+        <span class="st-prog">الأبواب المنجزة: <b>${arNum(done)} / ٢٥</b></span>
+      </div>
+      <div class="st-actions">
+        <button type="button" id="st-sync-btn">تحديث ↻</button>
+        <button type="button" id="st-edit-btn">بياناتي</button>
+        <button type="button" class="st-danger" id="st-logout-btn">خروج</button>
+      </div>
+    `;
+
+    bar.querySelector("#st-edit-btn").onclick = () => openProfileModal(false);
+    bar.querySelector("#st-logout-btn").onclick = () => logout();
+    bar.querySelector("#st-sync-btn").onclick = async function () {
+      this.textContent = "جارٍ التحديث...";
+      const ok = await syncProgress();
+      this.textContent = ok ? "تمت التحديث ✓" : "تعذّر الاتصال";
+      setTimeout(() => { this.textContent = "تحديث ↻"; }, 1800);
+    };
+  }
+
+  /* ==================== نافذة تسجيل الدخول / إنشاء الحساب ==================== */
+  function openAuthModal(defaultMode = "login") {
     let overlay = document.getElementById("st-overlay");
     if (overlay) overlay.remove();
 
-    const cur = getStudent() || {};
+    const canRegister = appSettings.registration_open;
+    let mode = (defaultMode === "signup" && canRegister) ? "signup" : "login";
+
     overlay = document.createElement("div");
     overlay.id = "st-overlay";
     overlay.innerHTML = `
       <div class="st-modal" role="dialog" aria-modal="true">
         <div class="st-head">
-          <h3>${cur.id ? "تعديل بيانات الطالب" : "تسجيل طالب جديد"}</h3>
+          <h3 id="st-auth-title">تسجيل الدخول</h3>
+          <button type="button" class="st-close" aria-label="إغلاق">✕</button>
+        </div>
+        <p class="st-sub">سجّل دخولك لحفظ تقدمك في التدريبات ومزامنته بين أجهزتك وفتح الاختبار النهائي.</p>
+
+        <button type="button" class="st-google-btn" id="st-google-btn">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+          <span>المتابعة بحساب جوجل</span>
+        </button>
+
+        <div class="st-divider">أو عبر البريد الإلكتروني</div>
+
+        ${canRegister ? `
+          <div class="st-tabs">
+            <button type="button" class="st-tab ${mode === "login" ? "active" : ""}" data-mode="login">تسجيل الدخول</button>
+            <button type="button" class="st-tab ${mode === "signup" ? "active" : ""}" data-mode="signup">حساب جديد</button>
+          </div>
+        ` : `<p style="font-size:12px;color:#b45309;margin:0 0 10px;text-align:center">التسجيل الذاتي مغلق مؤقتاً من الإدارة — الدخول متاح للحسابات المسجلة.</p>`}
+
+        <form id="st-auth-form" class="st-form">
+          <div id="st-signup-fields" style="display:${mode === "signup" ? "flex" : "none"};flex-direction:column;gap:11px">
+            <label>الاسم الكامل (كما سيظهر في الشهادة) *
+              <input type="text" name="full_name" placeholder="مثال: عبد الله بن محمد السالم">
+            </label>
+            <label>الجنسية *
+              <input type="text" name="nationality" placeholder="مثال: سعودي">
+            </label>
+            <label>رقم الجوال *
+              <input type="tel" name="phone" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx">
+            </label>
+          </div>
+          <label>البريد الإلكتروني *
+            <input type="email" name="email" required dir="ltr" style="text-align:right" placeholder="name@email.com">
+          </label>
+          <label>كلمة المرور *
+            <input type="password" name="password" required minlength="6" dir="ltr" style="text-align:right" placeholder="••••••">
+          </label>
+          <button type="submit" class="st-submit" id="st-auth-submit">${mode === "signup" ? "إنشاء الحساب" : "دخول"}</button>
+          <div id="st-auth-msg" class="st-msg"></div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    overlay.querySelector(".st-close").onclick = () => overlay.remove();
+    overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
+
+    const signupFields = overlay.querySelector("#st-signup-fields");
+    const submitBtn = overlay.querySelector("#st-auth-submit");
+    const titleEl = overlay.querySelector("#st-auth-title");
+    const msgEl = overlay.querySelector("#st-auth-msg");
+
+    function setMode(m) {
+      mode = m;
+      signupFields.style.display = m === "signup" ? "flex" : "none";
+      signupFields.querySelectorAll("input").forEach(i => { i.required = (m === "signup"); });
+      submitBtn.textContent = m === "signup" ? "إنشاء الحساب" : "دخول";
+      titleEl.textContent = m === "signup" ? "إنشاء حساب طالب جديد" : "تسجيل الدخول";
+      msgEl.textContent = "";
+      overlay.querySelectorAll(".st-tab").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+    }
+    setMode(mode);
+
+    overlay.querySelectorAll(".st-tab").forEach(btn => {
+      btn.onclick = () => setMode(btn.dataset.mode);
+    });
+
+    // الدخول بحساب جوجل
+    overlay.querySelector("#st-google-btn").onclick = async () => {
+      if (!window.sb) return;
+      msgEl.className = "st-msg";
+      msgEl.textContent = "جارٍ التحويل إلى جوجل...";
+      const { error } = await window.sb.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.href.split("#")[0] }
+      });
+      if (error) {
+        msgEl.className = "st-msg err";
+        msgEl.textContent = "تعذّر الدخول بحساب جوجل: " + error.message;
+      }
+    };
+
+    // الدخول أو التسجيل بالبريد وكلمة المرور
+    overlay.querySelector("#st-auth-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!window.sb) return;
+      const fd = new FormData(e.target);
+      const email = String(fd.get("email") || "").trim();
+      const password = String(fd.get("password") || "");
+      submitBtn.disabled = true;
+      msgEl.className = "st-msg";
+      msgEl.textContent = "جارٍ التحقق...";
+
+      if (mode === "login") {
+        const { error } = await window.sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          submitBtn.disabled = false;
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "البريد الإلكتروني أو كلمة المرور غير صحيحة (أو لم يتم تأكيد البريد بعد).";
+          return;
+        }
+        await loadUserAndProfile();
+        overlay.remove();
+        onAuthUpdated();
+      } else {
+        const full_name = String(fd.get("full_name") || "").trim();
+        const nationality = String(fd.get("nationality") || "").trim();
+        const phone = String(fd.get("phone") || "").trim();
+
+        const { data, error } = await window.sb.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.href.split("#")[0],
+            data: { full_name, nationality, phone }
+          }
+        });
+
+        submitBtn.disabled = false;
+        if (error) {
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "تعذّر إنشاء الحساب: " + error.message;
+          return;
+        }
+
+        if (data.session) {
+          await loadUserAndProfile();
+          overlay.remove();
+          onAuthUpdated();
+        } else {
+          msgEl.className = "st-msg ok";
+          msgEl.textContent = "✓ تم إنشاء الحساب! يرجى فتح بريدك الإلكتروني والضغط على رابط التفعيل ثم تسجيل الدخول.";
+        }
+      }
+    };
+  }
+
+  /* ==================== نافذة إكمال / تعديل بيانات الطالب ==================== */
+  function openProfileModal(force = false) {
+    if (!currentProfile) {
+      openAuthModal("login");
+      return;
+    }
+    let overlay = document.getElementById("st-overlay");
+    if (overlay) overlay.remove();
+
+    overlay = document.createElement("div");
+    overlay.id = "st-overlay";
+    overlay.innerHTML = `
+      <div class="st-modal" role="dialog" aria-modal="true">
+        <div class="st-head">
+          <h3>${force ? "إكمال بيانات الطالب" : "تعديل بياناتي"}</h3>
           ${!force ? `<button type="button" class="st-close" aria-label="إغلاق">✕</button>` : ""}
         </div>
-        <p class="st-sub">يُكتب الاسم كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
-        <form id="st-form">
+        <p class="st-sub">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
+        <form id="st-profile-form" class="st-form">
           <label>الاسم الكامل *
-            <input type="text" name="name" required placeholder="مثال: عبد الله بن محمد السالم" value="${cur.name || ""}">
+            <input type="text" name="full_name" required value="${esc(currentProfile.full_name || "")}" placeholder="مثال: عبد الله بن محمد السالم">
           </label>
           <label>الجنسية *
-            <input type="text" name="nationality" required placeholder="مثال: سعودي" value="${cur.nationality || ""}">
+            <input type="text" name="nationality" required value="${esc(currentProfile.nationality || "")}" placeholder="مثال: سعودي">
           </label>
           <label>رقم الجوال *
-            <input type="tel" name="phone" required dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${cur.phone || ""}">
+            <input type="tel" name="phone" required dir="ltr" style="text-align:right" value="${esc(currentProfile.phone || "")}" placeholder="05xxxxxxxx">
           </label>
-          <label>البريد الإلكتروني <span class="opt">(اختياري)</span>
-            <input type="email" name="email" dir="ltr" style="text-align:right" placeholder="name@email.com" value="${cur.email || ""}">
-          </label>
-          <button type="submit" class="st-submit">${cur.id ? "حفظ التعديلات" : "بدء الدراسة"}</button>
+          <button type="submit" class="st-submit" id="st-prof-submit">حفظ البيانات</button>
+          <div id="st-prof-msg" class="st-msg"></div>
         </form>
       </div>
     `;
@@ -157,97 +536,92 @@
     const closeBtn = overlay.querySelector(".st-close");
     if (closeBtn) closeBtn.onclick = () => overlay.remove();
 
-    overlay.querySelector("#st-form").onsubmit = async e => {
+    overlay.querySelector("#st-profile-form").onsubmit = async e => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const name = String(fd.get("name") || "").trim();
+      const full_name = String(fd.get("full_name") || "").trim();
       const nationality = String(fd.get("nationality") || "").trim();
       const phone = String(fd.get("phone") || "").trim();
-      const email = String(fd.get("email") || "").trim();
-      if (!name || !nationality || !phone) return;
+      if (!full_name || !nationality || !phone) return;
 
-      const btn = overlay.querySelector(".st-submit");
+      const btn = overlay.querySelector("#st-prof-submit");
+      const msg = overlay.querySelector("#st-prof-msg");
       btn.disabled = true;
       btn.textContent = "جارٍ الحفظ...";
 
-      const student = {
-        id: cur.id || generateId(),
-        name,
-        nationality,
-        phone,
-        email,
-        createdAt: cur.createdAt || new Date().toISOString().slice(0, 10),
-        examScore: cur.examScore ?? "",
-        certStatus: cur.certStatus || "قيد الدراسة"
-      };
+      const { error } = await window.sb
+        .from("profiles")
+        .update({ full_name, nationality, phone })
+        .eq("id", currentUser.id);
 
-      saveStudent(student);
-      await syncToSheet();
+      btn.disabled = false;
+      btn.textContent = "حفظ البيانات";
+
+      if (error) {
+        msg.className = "st-msg err";
+        msg.textContent = "تعذّر حفظ البيانات: " + error.message;
+        return;
+      }
+
+      currentProfile.full_name = full_name;
+      currentProfile.nationality = nationality;
+      currentProfile.phone = phone;
       overlay.remove();
-      renderStudentBar();
+      onAuthUpdated();
     };
   }
 
-  function renderStudentBar() {
-    const st = getStudent();
-    let bar = document.getElementById("st-bar");
-    if (!st) {
-      if (bar) bar.remove();
-      return;
-    }
-
-    // تحديث اسم الترحيب وحقل حسابي باسم المسجّل فقط
-    const wName = document.getElementById("welcome-name");
-    if (wName) wName.textContent = st.name.split(/\s+/)[0];
-    const nameInp = document.getElementById("nameInput");
-    if (nameInp) nameInp.value = st.name;
-    localStorage.setItem("faraid_user", st.name);
-
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "st-bar";
-      document.body.prepend(bar);
-    }
-
-    const done = countCompletedChapters();
-    bar.innerHTML = `
-      <div class="st-info">
-        <span class="st-name">👤 ${st.name}</span>
-        <span class="st-id">(${st.id})</span>
-        <span class="st-prog">الأبواب المنجزة: <b>${arNum(done)} / ٢٥</b></span>
-      </div>
-      <div class="st-actions">
-        <button type="button" id="st-sync-btn"> تحديث التقدم↻</button>
-        <button type="button" id="st-edit-btn">تعديل</button>
-      </div>
-    `;
-
-    bar.querySelector("#st-edit-btn").onclick = () => openRegModal(false);
-    bar.querySelector("#st-sync-btn").onclick = async function () {
-      const progEl = bar.querySelector(".st-prog b");
-      if (progEl) progEl.textContent = arNum(countCompletedChapters()) + " / ٢٥";
-      this.textContent = "تم التحديث ✓";
-      await syncToSheet();
-      setTimeout(() => { this.textContent = "تحديث التقدم ↻"; }, 1800);
-    };
+  async function logout() {
+    if (!window.sb) return;
+    await window.sb.auth.signOut();
+    currentUser = null;
+    currentProfile = null;
+    location.reload();
   }
+
+  function onAuthUpdated() {
+    renderStudentBar();
+    // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال
+    if (currentProfile && (!currentProfile.nationality || !currentProfile.phone)) {
+      openProfileModal(true);
+    }
+    window.dispatchEvent(new CustomEvent("miras:auth-changed", {
+      detail: { user: currentUser, profile: currentProfile, settings: appSettings }
+    }));
+  }
+
+  /* ==================== الواجهة العامة لبقية ملفات التطبيق ==================== */
+  let resolveReady;
+  const readyPromise = new Promise(res => { resolveReady = res; });
 
   window.MirasStudent = {
-    get: getStudent,
-    sync: syncToSheet,
-    openModal: () => openRegModal(false)
+    ready: readyPromise,
+    get: () => currentProfile ? {
+      id: currentProfile.id,
+      name: currentProfile.full_name,
+      full_name: currentProfile.full_name,
+      nationality: currentProfile.nationality || "",
+      phone: currentProfile.phone || "",
+      email: currentUser?.email || "",
+      role: currentProfile.role
+    } : null,
+    isLoggedIn: () => !!currentProfile,
+    getSettings: () => ({ ...appSettings }),
+    openAuthModal,
+    openModal: () => currentProfile ? openProfileModal(false) : openAuthModal("login"),
+    openProfileModal,
+    logout,
+    sync: syncProgress,
+    getCertificate,
+    requestCertificate
   };
 
-  function initStudent() {
-    const st = getStudent();
-    const isHome = !!document.getElementById("mainView") || /(?:^|\/)(?:index\.html)?$/i.test(location.pathname);
-
-    if (st) {
-      if (isHome) renderStudentBar();
-      syncToSheet();
-    } else if (isHome) {
-      openRegModal(true);
-    }
+  /* ==================== التشغيل التلقائي ==================== */
+  async function initStudent() {
+    await Promise.all([loadAppSettings(), loadUserAndProfile()]);
+    onAuthUpdated();
+    if (currentProfile) syncProgress();
+    resolveReady(window.MirasStudent.get());
   }
 
   if (document.readyState === "loading") {
@@ -257,7 +631,6 @@
   }
 
   window.addEventListener("pageshow", () => {
-    const isHome = !!document.getElementById("mainView") || /(?:^|\/)(?:index\.html)?$/i.test(location.pathname);
-    if (isHome && getStudent()) renderStudentBar();
+    if (isHomePage()) renderStudentBar();
   });
 })();

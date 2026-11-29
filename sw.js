@@ -1,4 +1,4 @@
-const CACHE_NAME = "faraid-app-v1.0.0.5.5";
+const CACHE_NAME = "faraid-app-v1.0.0.5.6";
 
 const CORE_ASSETS = [
   "./",
@@ -11,9 +11,14 @@ const CORE_ASSETS = [
   "./js/student.js",
   "./js/progress.js",
   "./js/exam-data.js",
+  "./js/supabase-client.js",
   "./images/cover.png",
   "./images/icon-192.png",
   "./images/icon-512.png",
+  "./images/cover-400.png",
+  "./images/qr_whats.jpg",
+  "./images/ختم.jpg",
+  "./images/certificate_electronic.jpg",
   "./الباب_١_المدخل.html",
   "./الباب_٢_أصحاب_النصف.html",
   "./الباب_٣_أصحاب_الربع.html",

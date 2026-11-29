@@ -388,7 +388,7 @@ function unmergeCell(cell) {
   delete td.dataset.mergedRows;
 }
 
-function checkMandatoryMerge(g, i, item, table, started) {
+function checkMandatoryMerge(g, i, item, table, started, paint = true) {
   const rows = getMiRows(table);
   const required = item.merge || [];
   const actual = [];
@@ -402,7 +402,7 @@ function checkMandatoryMerge(g, i, item, table, started) {
   const expected = required.map(grp => grp.join(","));
   const ok = actual.length === expected.length && expected.every(e => actual.includes(e));
 
-  if (!ok && started) {
+  if (!ok && started && paint) {
     required.flat().forEach(rIdx => {
       const mi = rows[rIdx] && rows[rIdx].td.querySelector(".mi");
       if (mi) {
@@ -533,7 +533,7 @@ function unmergeCellS(inp) {
   td.rowSpan = 1;
 }
 
-function checkMandatoryMergeS(g, i, item, table, started) {
+function checkMandatoryMergeS(g, i, item, table, started, paint = true) {
   const rows = getShareRows(table);
   const required = item.mergeS || [];
   const actual = [];
@@ -547,7 +547,7 @@ function checkMandatoryMergeS(g, i, item, table, started) {
   const expected = required.map(grp => grp.join(","));
   const ok = actual.length === expected.length && expected.every(e => actual.includes(e));
 
-  if (!ok && started) {
+  if (!ok && started && paint) {
     required.flat().forEach(rIdx => {
       if (rows[rIdx] && rows[rIdx].inp) {
         rows[rIdx].inp.style.outlineOffset = "-2px";
@@ -932,22 +932,7 @@ document.addEventListener("click", e => {
     const norm = s => String(s || "").trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/ـ/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/(^|\s)ال/g, "$1").replace(/شقيقه|شقيق/g, "ش").replace(/\s+/g, "");
     /* ١. فحص أصل/جامعة المسألة النهائية (t) */
     const tEl = q("t");
-    let good = mark(tEl, !!tEl && String(tEl.value || "").trim() !== "" && nv(tEl.value) === x.t);
-
-    /* ٢. فحص سهام وفروض الورثة النهائية (s0, s1... / m0, m1...) */
-    (x.hs || []).forEach(([n, s, m], k) => {
-      if (s !== null && s !== undefined) {
-        const qs = qsFn(k);
-        const rawS = qs ? String(qs.value || "").trim() : "";
-        const okS = !!qs && ((s === 0 && rawS === "") || (rawS !== "" && nv(rawS) === s));
-        good = mark(qs, okS) && good;
-      }
-      if (m) {
-        const mc = qm(k);
-        good = mark(mc, !!mc && ns(mc.dataset.v) === ns(m)) && good;
-      }
-    });
-
+    const table = tEl && tEl.closest("table");
     const qhFn = k => {
       for (let j = k; j >= 0; j--) {
         const el = q("h" + j);
@@ -955,8 +940,6 @@ document.addEventListener("click", e => {
       }
       return null;
     };
-
-    /* ٣. فحص الخانات الفرعية الإضافية (x.c) */
     const qfFn = k => {
       for (let j = k; j >= 0; j--) {
         const el = q("f" + j);
@@ -965,55 +948,85 @@ document.addEventListener("click", e => {
       return null;
     };
 
-    /* ٣. فحص الخانات الفرعية الإضافية (x.c) */
-    Object.entries(x.c || {}).forEach(([key, val]) => {
-      const el = /^h(\d+)$/.test(key) ? qhFn(parseInt(RegExp.$1, 10))
-               : /^f(\d+)$/.test(key) ? qfFn(parseInt(RegExp.$1, 10))
-               : q(key);
-      const raw = el ? String((el.matches && el.matches(".mi") ? el.dataset.v : el.value) || "").trim() : "";
-      if (typeof val === "string") {
-        const uVal = norm(raw);
-        const okStr = val.split("|").some(opt =>
-          opt === "" ? raw === "" : (uVal !== "" && (uVal === norm(opt) || (opt === "0" && nv(raw) === 0)))
-        );
-        good = mark(el, okStr) && good;
-      } else if (val === 0) {
-        good = mark(el, raw === "" || nv(raw) === 0) && good;
-      } else {
-        good = mark(el, raw !== "" && nv(raw) === val) && good;
-      }
-    });
+    const evaluate = (sol, paint) => {
+      const checkEl = (el, v) => (paint ? mark(el, v) : v);
 
-    /* ٤. فحص الدمج الإلزامي للفروض والسهام */
-    const table = tEl && tEl.closest("table");
-    const card = tEl && tEl.closest(".ec");
-    if (table && (started || (x.merge && x.merge.length) || (x.mergeS && x.mergeS.length))) {
-      const mergeOk = checkMandatoryMerge(g, i, x, table, card, started);
-      const mergeSOk = checkMandatoryMergeS(g, i, x, table, card, started);
-      if (!mergeOk || !mergeSOk) {
-        good = false;
-        if (started) bad = true;
+      /* ١. فحص أصل/جامعة المسألة النهائية (t) */
+      let isOk = checkEl(tEl, !!tEl && String(tEl.value || "").trim() !== "" && nv(tEl.value) === sol.t);
+
+      /* ٢. فحص سهام وفروض الورثة النهائية (s0, s1... / m0, m1...) مع دعم تعدد الرموز بـ | */
+      (sol.hs || []).forEach(([n, s, m], k) => {
+        if (s !== null && s !== undefined) {
+          const qs = qsFn(k);
+          const rawS = qs ? String(qs.value || "").trim() : "";
+          const okS = !!qs && ((s === 0 && rawS === "") || (rawS !== "" && nv(rawS) === s));
+          isOk = checkEl(qs, okS) && isOk;
+        }
+        if (m) {
+          const mc = qm(k);
+          const uM = mc ? ns(mc.dataset.v) : "";
+          const okM = !!mc && uM !== "" && String(m).split("|").some(opt => uM === ns(opt));
+          isOk = checkEl(mc, okM) && isOk;
+        }
+      });
+
+      /* ٣. فحص الخانات الفرعية الإضافية (sol.c) */
+      Object.entries(sol.c || {}).forEach(([key, val]) => {
+        const el = /^h(\d+)$/.test(key) ? qhFn(parseInt(RegExp.$1, 10))
+                 : /^f(\d+)$/.test(key) ? qfFn(parseInt(RegExp.$1, 10))
+                 : q(key);
+        const raw = el ? String((el.matches && el.matches(".mi") ? el.dataset.v : el.value) || "").trim() : "";
+        if (typeof val === "string") {
+          const uVal = norm(raw);
+          const okStr = val.split("|").some(opt =>
+            opt === "" ? raw === "" : (uVal !== "" && (uVal === norm(opt) || (opt === "0" && nv(raw) === 0)))
+          );
+          isOk = checkEl(el, okStr) && isOk;
+        } else if (val === 0) {
+          isOk = checkEl(el, raw === "" || nv(raw) === 0) && isOk;
+        } else {
+          isOk = checkEl(el, raw !== "" && nv(raw) === val) && isOk;
+        }
+      });
+
+      /* ٤. فحص الدمج الإلزامي للفروض والسهام */
+      if (table && (started || (sol.merge && sol.merge.length) || (sol.mergeS && sol.mergeS.length))) {
+        const mergeOk = checkMandatoryMerge(g, i, sol, table, started, paint);
+        const mergeSOk = checkMandatoryMergeS(g, i, sol, table, started, paint);
+        if (!mergeOk || !mergeSOk) {
+          isOk = false;
+          if (started && paint) bad = true;
+        }
       }
+
+      /* ٥. حماية شاملة: أي خانة غير مسجلة في الحل لو كُتب فيها شيء تُعد خطأ */
+      allInputs.forEach(el => {
+        const k = el.dataset.k;
+        if (!k || k === "t" || (sol.c && k in sol.c)) return;
+        if (/^s(\d+)$/.test(k)) {
+          const idx = parseInt(RegExp.$1, 10);
+          if (sol.hs && sol.hs[idx] && sol.hs[idx][1] !== null && sol.hs[idx][1] !== undefined) return;
+        }
+        if (/^m(\d+)$/.test(k)) {
+          const idx = parseInt(RegExp.$1, 10);
+          if (sol.hs && sol.hs[idx] && sol.hs[idx][2]) return;
+        }
+        const hasVal = el.matches && el.matches(".mi") ? !!(el.dataset.v || "") : String(el.value || "").trim() !== "";
+        if (hasVal) isOk = checkEl(el, false) && isOk;
+      });
+
+      return isOk;
+    };
+
+    const solutions = Array.isArray(x.alts) && x.alts.length ? [x, ...x.alts] : [x];
+    let good = false;
+    if (solutions.length === 1) {
+      good = evaluate(x, true);
+    } else {
+      good = solutions.some(sol => evaluate(sol, false));
+      if (!good) evaluate(x, true);
     }
-
-    /* ٥. حماية شاملة: أي خانة غير مسجلة في الحل لو كُتب فيها شيء تُعد خطأ */
-    allInputs.forEach(el => {
-      const k = el.dataset.k;
-      if (!k || k === "t" || (x.c && k in x.c)) return;
-      if (/^s(\d+)$/.test(k)) {
-        const idx = parseInt(RegExp.$1, 10);
-        if (x.hs && x.hs[idx] && x.hs[idx][1] !== null && x.hs[idx][1] !== undefined) return;
-      }
-      if (/^m(\d+)$/.test(k)) {
-        const idx = parseInt(RegExp.$1, 10);
-        if (x.hs && x.hs[idx] && x.hs[idx][2]) return;
-      }
-      const hasVal = el.matches && el.matches(".mi") ? !!(el.dataset.v || "") : String(el.value || "").trim() !== "";
-      if (hasVal) good = mark(el, false) && good;
-    });
-
     if (good) ok++;
-
     /* عرض نصيب الفرد الواحد تلقائياً بجانب السهام النهائية بعد نجاح التصحيح */
     if (table) {
       table.querySelectorAll(".per-head").forEach(sp => sp.remove());
@@ -1616,6 +1629,7 @@ document.addEventListener("input", e => {
   let tabCounter = 1;
 
   document.querySelectorAll(".ec table").forEach(table => {
+    if (table.classList.contains("x12c") || Array.from(table.querySelectorAll("th, td")).some(c => c.textContent.trim() === "التنزيل")) return;
     const rows = Array.from(table.rows);
     const grid = [];
     const items = [];

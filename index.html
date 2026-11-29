@@ -528,7 +528,7 @@
     <div id="accountView">
       <!-- ١. تعديل اسم الطالب -->
       <div class="acc-card">
-        <div class="acc-card-title">بيانات الطالب</div>
+        <div class="acc-card-title">اسم المستخدم:</div>
         <div class="name-edit-row">
           <input type="text" id="nameInput" placeholder="أدخل اسمك الكامل...">
           <button class="btn-save" onclick="saveStudentName()">حفظ</button>
@@ -558,6 +558,12 @@
         <a id="btn-start-exam" href="exam.html" style="display:block; width:100%; padding:13px 16px; background:#9aa5b1; color:#fff; text-decoration:none; border-radius:10px; font-weight:700; font-size:15px; pointer-events:none; opacity:.7;">
           🔒 اختبار الشهادة (مغلق)
         </a>
+      </div>
+
+      <!-- ٣. حالة الشهادة المعتمدة -->
+      <div id="cert-status-card" class="acc-card" style="text-align:center; margin-top:14px; display:none;">
+        <div class="acc-card-title" style="color:#17375e;">🎓 حالة الشهادة الإلكترونية</div>
+        <div id="cert-status-body" style="font-size:14px; line-height:1.7;"></div>
       </div>
 
     </div>
@@ -769,7 +775,7 @@
         examCard.innerHTML = `
           <div class="unit-info">
             <div class="unit-name">${examTitle}</div>
-            <div class="unit-meta">${unlocked ? "١٠٠ سؤال شامل • الشهادة عند ٩٠٪ فأكثر" : "يُفتح تلقائياً بعد إتمام الأبواب الـ ٢٥ (١٠٠٪) 🔒"}</div>
+            <div class="unit-meta">${unlocked ? `١٠٠ سؤال شامل • الشهادة عند ${window.MirasStudent ? window.MirasStudent.getSettings().min_exam_score : 90}٪ فأكثر` : "يُفتح تلقائياً بعد إتمام الأبواب الـ ٢٥ (١٠٠٪) 🔒"}</div>
           </div>
           <a href="${unlocked ? "exam.html" : "#"}" class="btn-continue">${unlocked ? "ابدأ الاختبار" : "🔒 مغلق"}</a>
         `;
@@ -809,10 +815,11 @@
         topLbl.textContent = "حسابي وإحصائيات التعلم";
         document.getElementById("nameInput").value = localStorage.getItem("faraid_user") || "";
         computeProgress();
+        renderCertStatus();
       } else {
         accountView.style.display = "none";
         mainView.style.display = "block";
-        topLbl.textContent = "لوحة التحكم";
+        topLbl.textContent = (tab === "explore") ? "استكشاف الأبواب" : "الرئيسية";
         if (tab === "explore") {
           sb.classList.add("active");
           showAll = true;
@@ -827,15 +834,66 @@
     }
 
     // ١. حفظ اسم الطالب
-    function saveStudentName() {
+    // ١. حفظ اسم الطالب (محلياً وفي Supabase)
+    async function saveStudentName() {
       const val = document.getElementById("nameInput").value.trim();
-      if (val) {
-        localStorage.setItem("faraid_user", val);
-        document.getElementById("studentName").textContent = val + "!";
-        showToast("✓ تم حفظ الاسم بنجاح");
+      if (!val) return;
+      localStorage.setItem("faraid_user", val);
+      const wName = document.getElementById("welcome-name");
+      if (wName) wName.textContent = val.split(/\s+/)[0];
+
+      if (window.sb && window.MirasStudent && window.MirasStudent.isLoggedIn()) {
+        const st = window.MirasStudent.get();
+        const { error } = await window.sb.from("profiles").update({ full_name: val }).eq("id", st.id);
+        if (error) {
+          showToast("❌ تعذّر حفظ الاسم في الحساب");
+          return;
+        }
+      }
+      showToast("✓ تم حفظ الاسم بنجاح");
+    }
+
+    // عرض حالة الشهادة في تبويب «حسابي»
+    async function renderCertStatus() {
+      const card = document.getElementById("cert-status-card");
+      const body = document.getElementById("cert-status-body");
+      if (!card || !body || !window.MirasStudent || !window.MirasStudent.isLoggedIn()) {
+        if (card) card.style.display = "none";
+        return;
+      }
+
+      const cert = await window.MirasStudent.getCertificate();
+      if (!cert) {
+        card.style.display = "none";
+        return;
+      }
+
+      card.style.display = "block";
+      if (cert.status === "approved") {
+        body.innerHTML = `
+          <div style="color:#1e8449; font-weight:800; margin-bottom:6px;">✓ تم اعتماد شهادتك بنجاح</div>
+          <div style="color:#4b5563; font-size:13px; margin-bottom:12px;">الرقم التسلسلي: <strong dir="ltr">${cert.serial_number || "—"}</strong></div>
+          <a href="exam.html?viewcert=1" class="action-btn cert" style="text-decoration:none;">🖨️ عرض وطباعة الشهادة</a>
+        `;
+      } else if (cert.status === "pending") {
+        body.innerHTML = `
+          <div style="color:#b45309; font-weight:800; margin-bottom:4px;">⏳ طلب الشهادة قيد المراجعة</div>
+          <div style="color:#6b7280; font-size:13px;">درجة الاختبار: ${cert.exam_score}% — ستُتاح للطباعة فور اعتماد الإدارة.</div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div style="color:#c0392b; font-weight:800; margin-bottom:4px;">✗ تم رفض طلب الشهادة</div>
+          <div style="color:#6b7280; font-size:13px; margin-bottom:10px;">ملاحظة الإدارة: ${cert.admin_note || "يرجى مراجعة الإدارة أو إعادة المحاولة."}</div>
+          <a href="exam.html" class="action-btn" style="text-decoration:none;">إعادة الاختبار</a>
+        `;
       }
     }
 
+    // تحديث الواجهة فور جاهزية جلسة Supabase ومزامنة التقدم السحابي
+    window.addEventListener("miras:auth-changed", () => {
+      renderUnits(document.getElementById("searchInput").value.trim());
+      renderCertStatus();
+    });
     // ٢. مشاركة تقرير الإنجاز عبر واتساب
     function shareWhatsAppReport() {
       const stats = computeProgress();
@@ -906,12 +964,15 @@
 
     // تحميل الاسم المحفوظ عند الفتح
     const savedName = localStorage.getItem("faraid_user");
-    if (savedName) document.getElementById("studentName").textContent = savedName + "!";
+    if (savedName) {
+      const wName = document.getElementById("welcome-name");
+      if (wName) wName.textContent = savedName.split(/\s+/)[0];
+    }
 
     renderUnits();
     window.addEventListener("pageshow", () => renderUnits(document.getElementById("searchInput").value.trim()));
 
-    function updateExamLock(percent) {
+  function updateExamLock(percent) {
   const btn = document.getElementById("btn-start-exam");
   const msg = document.getElementById("exam-lock-msg");
   if (!btn || !msg) return;
@@ -935,7 +996,9 @@
   }
 }
   </script>
-<script src="js/student.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-client.js?v=5"></script>
+<script src="js/student.js?v=5"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
