@@ -1,4 +1,4 @@
-const CACHE_NAME = "faraid-app-v1.0.0.6.1";
+const CACHE_NAME = "faraid-app-v1.0.0.6.2";
 
 const CORE_ASSETS = [
   "./",

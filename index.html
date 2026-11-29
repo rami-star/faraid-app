@@ -185,6 +185,21 @@
       border: 1px solid var(--border);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
       transition: 0.2s;
+      position: relative;
+      isolation: isolate;
+      cursor: pointer;
+    }
+
+    .unit-card:active {
+      transform: scale(0.99);
+    }
+
+    .unit-card .btn-continue::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      z-index: 1;
     }
 
     .unit-info {
