@@ -74,7 +74,6 @@
       font-family: "Amiri", "Traditional Arabic", serif; font-size: 19px;
     }
     table.shabak input:focus { background: rgba(47, 85, 151, 0.12); }
-    table.shabak input.err-inp { background: rgba(198, 40, 40, 0.16) !important; box-shadow: inset 0 0 0 1.5px #c62828; }
 
     /* ===== ١) الشباك الأساسي + التركات ===== */
     table.shabak th.col-ansiba { background: #e8f0fe; width: 82px; font-weight: 700; color: #000; }
@@ -147,7 +146,7 @@
     .mq-q-wrap { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
     .mq-q-wrap input { width: 28px !important; height: 26px !important; border-bottom: 1px dashed #666 !important; font-size: 16px !important; }
 
-    /* ===== ٣) هيكل ذوي الأرحام (أهل التنزيل — س٢٠) ===== */
+    /* ===== ٣) هيكل ذوي الأرحام (أهل التنزيل) ===== */
     table.tz-tbl th.tz-heirs-h  { background: #dfeaff; color: #17375e; min-width: 130px; padding: 0 12px; font-weight: 700; }
     table.tz-tbl th.tz-tanzil-h { background: #dfeaff; color: #000; min-width: 96px; padding: 0 10px; font-weight: 700; }
     table.tz-tbl td.tz-orig     { background: #dfeaff; width: 66px; }
@@ -158,8 +157,21 @@
     table.tz-tbl td.tz-share    { background: #e8f4ff; width: 66px; }
     table.tz-tbl td.tz-share input { width: 60px; }
 
+    /* ===== ٣-ب) هيكل الوصية (الإجازة المطلقة والرد المطلق) ===== */
+    table.wd-tbl th.wd-head { background: #dfeaff; color: #17375e; font-weight: 700; padding: 6px 14px; white-space: nowrap; }
+    table.wd-tbl td.wd-tot  { background: #dfeaff; width: 118px; }
+    table.wd-tbl td.wd-tot input { width: 110px; color: #14532d; font-size: 20px; }
+    table.wd-tbl td.wd-name { background: #fff; color: #17375e; font-weight: 700; padding: 4px 12px; white-space: nowrap; min-width: 82px; }
+    table.wd-tbl td.wd-note { background: #fff; color: #17375e; font-weight: 700; padding: 4px 10px; white-space: nowrap; min-width: 78px; }
+    table.wd-tbl td.wd-val  { background: #fffbe6; width: 118px; }
+    table.wd-tbl td.wd-val input { width: 110px; font-size: 19px; }
+    table.wd-tbl td.wd-val.wd-wasiya input { color: #14532d; }
+    table.wd-tbl tr.wd-foot td { background: #fff; color: #17375e; font-weight: 700; font-size: 17px; padding: 6px 8px; line-height: 1.35; }
+    .wd-frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: 17px; vertical-align: middle; color: #000; }
+    .wd-frac span:first-child { border-bottom: 1.5px solid #000; padding: 0 4px; }
+
     /* ===== ٤) هيكل المناسخات ===== */
-    table.mun-tbl { font-size: 17px; }
+    table.mun-tbl { font-size: 17px; width: auto !important; }
     table.mun-tbl th, table.mun-tbl td { height: 38px; min-width: 52px; }
     table.mun-tbl input { width: 52px; font-size: 17px; }
     table.mun-tbl th.mun-h-blue { background: #dfeaff; color: #17375e; font-weight: 700; padding: 0 8px; white-space: nowrap; }
@@ -178,8 +190,6 @@
     table.mun-tbl td.mun-rel    { background: #fff; min-width: 68px; }
     table.mun-tbl td.mun-rel input { width: 66px; font-size: 15px; color: #17375e; font-weight: 700; }
     table.mun-tbl td.mun-empty  { background: #fff; }
-    table.mun-tbl th.mun-pct-h  { background: #d9f7e6; color: #000; font-weight: 700; padding: 0 8px; }
-    table.mun-tbl { font-size: 17px; width: auto !important; }
     table.mun-tbl th.mun-pct-h,
     table.mun-tbl td.mun-pct-total,
     table.mun-tbl td.mun-pct { width: 66px; max-width: 66px; }
@@ -189,20 +199,24 @@
     table.mun-tbl td.mun-pct-total input,
     table.mun-tbl td.mun-pct input { width: 62px; font-size: 16px; }
 
-    /* حالة التصحيح */
-    .q-card.ok { border-color: #2e7d32; background: #f6fff7; }
-    .q-card.bad { border-color: #c62828; background: #fff8f8; }
-    .q-res { margin-top: 8px; text-align: center; font-size: 13px; font-weight: 700; }
-    .q-card.ok .q-res { color: #2e7d32; }
-    .q-card.bad .q-res { color: #c62828; }
-
+    /* أزرار التنقل والتسليم */
     .footer-actions {
       display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
       margin: 22px 0 36px;
     }
     .btn-main {
-      padding: 12px 28px; border: none; border-radius: 10px;
+      padding: 12px 26px; border: none; border-radius: 10px;
       background: #17375e; color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn-next {
+      padding: 12px 26px; border: none; border-radius: 10px;
+      background: #1d56d8; color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn-prev {
+      padding: 12px 18px; border: 1px solid #b8c9e8; border-radius: 10px;
+      background: #fff; color: #17375e; font-size: 14px; font-weight: 700;
       cursor: pointer; font-family: inherit;
     }
     .btn-sec {
@@ -210,10 +224,36 @@
       background: #fff; color: #c62828; font-size: 14px; font-weight: 700;
       cursor: pointer; font-family: inherit;
     }
+
+    /* صندوق النتيجة والتنبيه */
     #summary-box {
       display: none; text-align: center; padding: 18px; margin-bottom: 16px;
       background: #fff; border: 2px solid #17375e; border-radius: 12px;
+      line-height: 1.75;
     }
+    #summary-box.sum-pass { border-color: #2e7d32; background: #f6fff7; }
+    #summary-box.sum-fail { border-color: #c62828; background: #fff8f8; }
+    #summary-box.sum-warn { border-color: #d97706; background: #fffbeb; }
+    .sum-list {
+      list-style: none; padding: 0; margin: 10px auto 14px; max-width: 420px;
+      font-size: 14px; color: #78350f;
+    }
+    .sum-list li { margin: 4px 0; }
+    .btn-retake {
+      margin-top: 12px; padding: 10px 22px; border: none; border-radius: 10px;
+      background: #17375e; color: #fff; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .exam-toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #17375e; color: #fff; padding: 10px 18px;
+      border-radius: 10px; font-size: 14px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: .25s ease;
+      z-index: 9999; max-width: calc(100vw - 32px); text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,.2);
+    }
+    .exam-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .empty-note {
       text-align: center; padding: 28px; color: #667; background: #fff;
       border-radius: 12px; border: 1px dashed #b8c9e8;
@@ -237,6 +277,9 @@
       table.shabak[data-type="basic"] td.cell-share { width: 52px; min-width: 52px; }
       table.shabak[data-type="basic"] td.cell-origin input,
       table.shabak[data-type="basic"] td.cell-share input { width: 100%; font-size: 16px; }
+      table.wd-tbl { width: 100%; font-size: 16px; }
+      table.wd-tbl td.wd-tot, table.wd-tbl td.wd-val { width: 90px; }
+      table.wd-tbl td.wd-tot input, table.wd-tbl td.wd-val input { width: 100%; font-size: 16px; }
     }
 
     /* ===== الشهادة الإلكترونية والطباعة ===== */
@@ -245,78 +288,63 @@
       background: #fff; padding: 16px; border-radius: 12px;
       border: 2px solid #2e7d32;
     }
-    
-.cert-box img { width: 100%; display: block; border-radius: 6px; }
-.cert-field { position: absolute; text-align: center; white-space: nowrap; }
-.cert-box {
-  position: relative; width: 100%; max-width: 820px; margin: 12px auto;
-  font-family: "Amiri", "Traditional Arabic", serif;
-  color: #1b3f9c; font-weight: 700;
-}
+    .cert-box {
+      position: relative; width: 100%; max-width: 820px; margin: 12px auto;
+      font-family: "Amiri", "Traditional Arabic", serif;
+      color: #1b3f9c; font-weight: 700;
+    }
+    .cert-box img { width: 100%; display: block; border-radius: 6px; }
+    .cert-field { position: absolute; text-align: center; white-space: nowrap; }
 
-#cert-name {
-  top: 25.5%; left: 46%; width: 39%;
-  font-family: "Aref Ruqaa", "Amiri", serif;
-  font-size: clamp(20px, 3.6vw, 36px);
-  color: #1b3f9c;
-}
-#cert-hijri { top: 60.5%; right: 15%; width: 15%; font-size: clamp(12px, 1.8vw, 18px); direction: rtl; }
-#cert-greg  { top: 61%; left: 10%; width: 17%; font-size: clamp(12px, 1.8vw, 18px); direction: ltr; }
-#cert-serial {
-  bottom: 8%; left: 50%; transform: translateX(-50%);
-  font-size: clamp(11px, 1.5vw, 15px);
-  color: #374151; direction: ltr;
-}
-#cert-name {
-  top: 25.5%; left: 46%; width: 39%;
-  font-family: "Aref Ruqaa", "Amiri", serif;
-  font-size: clamp(18px, 3.8vw, 38px);
-  color: #1b3f9c;
-}
-#cert-hijri { top: 60.5%; right: 15%; width: 15%; font-size: clamp(11px, 1.9vw, 19px); direction: rtl; }
-#cert-greg  { top: 61%; left: 10%; width: 17%; font-size: clamp(11px, 1.9vw, 19px); direction: ltr; }
+    #cert-name {
+      top: 25.5%; left: 46%; width: 39%;
+      font-family: "Aref Ruqaa", "Amiri", serif;
+      font-size: clamp(18px, 3.8vw, 38px);
+      color: #1b3f9c;
+    }
+    #cert-hijri { top: 60.5%; right: 15%; width: 15%; font-size: clamp(11px, 1.9vw, 19px); direction: rtl; }
+    #cert-greg  { top: 61%; left: 10%; width: 17%; font-size: clamp(11px, 1.9vw, 19px); direction: ltr; }
+    #cert-serial {
+      top: 10.5%; left: 17.5%;
+      font-size: clamp(10px, 1.4vw, 14px);
+      color: #374151; direction: rtl;
+      text-align: left;
+    }
 
-.btn-print {
-  padding: 10px 24px; border: none; border-radius: 10px;
-  background: #2e7d32; color: #fff; font-size: 15px; font-weight: 700;
-  cursor: pointer; font-family: inherit;
-}
+    .btn-print {
+      padding: 10px 24px; border: none; border-radius: 10px;
+      background: #2e7d32; color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
 
-#cert-serial {
-  top: 10.5%; left: 17.5%;
-  font-size: clamp(10px, 1.4vw, 14px);
-  color: #374151; direction: rtl;
-  text-align: left;
-}
-
-@media print {
-  @page { size: A4 landscape; margin: 0; }
-  html, body {
-    width: 100%; height: 100%;
-    padding: 0; margin: 0;
-    overflow: hidden; background: #fff;
-  }
-  body * { visibility: hidden; }
-  #cert-section, #cert-print-area, #cert-print-area * { visibility: visible; }
-  #cert-section {
-    position: fixed; inset: 0;
-    width: 100%; height: 100%;
-    margin: 0; padding: 0;
-    border: none; border-radius: 0;
-    background: #fff;
-  }
-  #cert-print-area {
-    position: relative;
-    width: 100%; height: 100%;
-    max-width: none; margin: 0;
-  }
-  #cert-print-area img {
-    width: 100%; height: 100%;
-    max-width: none; max-height: none;
-    display: block; border-radius: 0;
-  }
-  .btn-print, .cert-tuner { display: none !important; }
-}
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      html, body {
+        width: 100%; height: 100%;
+        padding: 0; margin: 0;
+        overflow: hidden; background: #fff;
+      }
+      body * { visibility: hidden; }
+      #cert-section, #cert-print-area, #cert-print-area * { visibility: visible; }
+      #cert-section {
+        position: fixed; inset: 0;
+        width: 100%; height: 100%;
+        margin: 0; padding: 0;
+        border: none; border-radius: 0;
+        background: #fff;
+      }
+      #cert-print-area {
+        position: relative;
+        width: 100%; height: 100%;
+        max-width: none; margin: 0;
+      }
+      #cert-print-area img {
+        width: 100%; height: 100%;
+        max-width: none; max-height: none;
+        display: block; border-radius: 0;
+      }
+      .btn-print, .cert-tuner { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -352,20 +380,37 @@
   <div id="sec-munasakhat" class="sec"></div>
 
   <div class="footer-actions">
-    <button type="button" class="btn-main" id="btn-grade">تصحيح الاختبار وحفظ النتيجة</button>
+    <button type="button" class="btn-prev" id="btn-prev" style="display:none">القسم السابق →</button>
+    <button type="button" class="btn-next" id="btn-next">حفظ والمتابعة للقسم التالي ←</button>
+    <button type="button" class="btn-main" id="btn-grade" style="display:none">تسليم الاختبار وعرض النتيجة</button>
     <button type="button" class="btn-sec" id="btn-reset">مسح الإجابات</button>
   </div>
 </div>
 
+<div class="exam-toast" id="exam-toast"></div>
 <div id="kp" hidden></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js?v=5"></script>
-<script src="js/student.js?v=5"></script>
-<script src="js/exam-data.js?v=4"></script>
-<script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-client.js?v=6"></script>
+<script src="js/student.js?v=6"></script>
+<script src="js/exam-data.js?v=6"></script>
+<script>
 (function () {
   "use strict";
+
+  const SECTION_IDS = ["sec-theory", "sec-basic", "sec-special", "sec-munasakhat"];
+  const SECTION_NAMES = ["القسم النظري", "الفروض والانكسار", "التقديرات والتنزيل والتركات", "المناسخات"];
+  let currentSecIdx = 0;
+  let storageKey = "miras_cert_exam_v4";
+
+  function showToast(msg) {
+    const t = document.getElementById("exam-toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._exToastTimer);
+    window._exToastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
 
   function showApprovedCertificate(cert, studentName) {
     const certSec = document.getElementById("cert-section");
@@ -392,87 +437,10 @@
     certSec.style.display = "block";
   }
 
-  /* التحقق الآمن عبر Supabase عند تحميل الصفحة */
-  (async function verifyExamAccess() {
-    if (!window.MirasStudent) return;
-    await window.MirasStudent.ready;
-
-    if (!window.MirasStudent.isLoggedIn()) {
-      alert("يرجى تسجيل الدخول أولاً للدخول إلى الاختبار النهائي.");
-      location.replace("index.html");
-      return;
-    }
-
-    const st = window.MirasStudent.get();
-    const isStaff = ["owner", "super_admin", "moderator"].includes(st.role);
-    // وضع معاينة وضبط الشهادة للإدارة فقط عبر exam.html?testcert=1
-    if (isStaff && location.search.includes("testcert=1")) {
-      showApprovedCertificate({
-        reviewed_at: new Date().toISOString(),
-        serial_number: "MIRAS-2026-0001"
-      }, st.name || "رامي فرج صالح");
-
-      document.querySelector(".tabs").style.display = "none";
-      document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
-
-      const certSec = document.getElementById("cert-section");
-      const elName  = document.getElementById("cert-name");
-      const elHijri = document.getElementById("cert-hijri");
-      const elGreg  = document.getElementById("cert-greg");
-
-      const tuner = document.createElement("div");
-      tuner.className = "cert-tuner";
-      tuner.style.cssText = "margin:12px auto;padding:12px;max-width:740px;background:#f4f8ff;border:1px dashed #17375e;border-radius:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;";
-      tuner.innerHTML = `
-        <div><b>الاسم:</b> أعلى <input type="number" step="0.5" id="t-nt" value="25.5" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-nl" value="46" style="width:55px">٪</div>
-        <div><b>الهجري:</b> أعلى <input type="number" step="0.5" id="t-ht" value="60.5" style="width:55px">٪ | يمين <input type="number" step="0.5" id="t-hr" value="15" style="width:55px">٪</div>
-        <div><b>الميلادي:</b> أعلى <input type="number" step="0.5" id="t-gt" value="61" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-gl" value="10" style="width:55px">٪</div>
-        <button type="button" id="t-copy" style="padding:6px 12px;background:#17375e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;">نسخ كود CSS</button>
-      `;
-      certSec.appendChild(tuner);
-
-      const valEn = id => String(document.getElementById(id).value || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
-      tuner.addEventListener("input", e => {
-        e.stopPropagation();
-        elName.style.top    = valEn("t-nt") + "%";
-        elName.style.left   = valEn("t-nl") + "%";
-        elHijri.style.top   = valEn("t-ht") + "%";
-        elHijri.style.right = valEn("t-hr") + "%";
-        elGreg.style.top    = valEn("t-gt") + "%";
-        elGreg.style.left   = valEn("t-gl") + "%";
-      });
-
-      document.getElementById("t-copy").onclick = () => {
-        const css = `#cert-name  { top: ${valEn("t-nt")}%; left: ${valEn("t-nl")}%; width: 39%; font-family: "Aref Ruqaa", "Amiri", serif; font-size: clamp(18px, 3.8vw, 38px); color: #1b3f9c; }\n` +
-                    `#cert-hijri { top: ${valEn("t-ht")}%; right: ${valEn("t-hr")}%; width: 15%; font-size: clamp(11px, 1.9vw, 19px); direction: rtl; }\n` +
-                    `#cert-greg  { top: ${valEn("t-gt")}%; left: ${valEn("t-gl")}%; width: 17%; font-size: clamp(11px, 1.9vw, 19px); direction: ltr; }`;
-        navigator.clipboard.writeText(css).then(() => alert("تم نسخ الكود! الصقه مكان القيم القديمة داخل <style>."));
-      };
-      return;
-    }
-    const cert = await window.MirasStudent.getCertificate();
-
-    // إذا كانت الشهادة معتمدة بالفعل: تُعرض مباشرة (وإذا جاء من زر الطباعة نخفي أسئلة الاختبار)
-    if (cert && cert.status === "approved") {
-      showApprovedCertificate(cert, st.name);
-      if (location.search.includes("viewcert=1")) {
-        document.querySelector(".tabs").style.display = "none";
-        document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
-      }
-      return;
-    }
-
-    if (!isStaff && localStorage.getItem("miras_book_completed") !== "1") {
-      alert("عذراً، لا يمكنك دخول الاختبار قبل إكمال جميع الأبواب والتدريبات (١٠٠٪).");
-      location.replace("index.html");
-    }
-  })();
-
-  const STORAGE_KEY = "miras_cert_exam_v3";
   const arNum = s => String(s).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   const toEn = s => String(s || "")
     .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-    .replace(/[,،\s]/g, "")
+    .replace(/[,،%٪\s]/g, "")
     .trim();
   const toVal = raw => {
     const t = toEn(raw);
@@ -490,6 +458,7 @@
     .replace(/[أإآ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
+    .replace(/(^|\s)ال(?=\S)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -520,7 +489,6 @@
             <span>${o}</span>
           </label>`).join("")}
       </div>
-      <div class="q-res"></div>
     `;
     theoryBox.appendChild(card);
   });
@@ -619,7 +587,7 @@
     return `<table class="shabak est-tbl" data-qid="${q.id}" data-type="estimation">${row1}${row2}${bodyRows}${footRow}</table>`;
   }
 
-  /* ج) هيكل ذوي الأرحام (أهل التنزيل — س٢٠) */
+  /* ج) هيكل ذوي الأرحام (أهل التنزيل) */
   function buildTanzilTable(q) {
     const head = `
       <tr>
@@ -643,7 +611,37 @@
     return `<table class="shabak tz-tbl" data-qid="${q.id}" data-type="tanzil">${head}${body}</table>`;
   }
 
-  /* د) هيكل المناسخات (بدون عناوين الوفاة + دعم عمود النسبة) */
+  /* ج-٢) هيكل الوصية بعمودي الإجازة المطلقة والرد المطلق */
+  function buildWasiyaDualTable(q) {
+    const head = `
+      <tr>
+        <th colspan="2" class="wd-head">الورثة والوصايا</th>
+        ${q.colLabels.map((_, c) => `<td class="wd-tot"><input type="text" data-wd-tot="${c}"></td>`).join("")}
+      </tr>`;
+
+    const body = q.rows.map((rowObj, r) => {
+      const noteHtml = rowObj.frac
+        ? `<span class="wd-frac"><span>${rowObj.frac[0]}</span><span>${rowObj.frac[1]}</span></span>`
+        : (rowObj.note || "");
+      const valCls = rowObj.isWasiya ? "wd-val wd-wasiya" : "wd-val";
+      return `
+        <tr>
+          <td class="wd-name">${rowObj.name}</td>
+          <td class="wd-note">${noteHtml}</td>
+          ${q.colLabels.map((_, c) => `<td class="${valCls}"><input type="text" data-wd-r="${r}" data-wd-c="${c}"></td>`).join("")}
+        </tr>`;
+    }).join("");
+
+    const foot = `
+      <tr class="wd-foot">
+        <td colspan="2"></td>
+        ${q.colLabels.map(lbl => `<td>${lbl}</td>`).join("")}
+      </tr>`;
+
+    return `<table class="shabak wd-tbl" data-qid="${q.id}" data-type="wasiya_dual">${head}${body}${foot}</table>`;
+  }
+
+  /* د) هيكل المناسخات */
   function buildMunasakhaTable(q) {
     const D = q.deaths;
 
@@ -651,7 +649,6 @@
       ? `<td class="awl-cell plain-bg"><div class="awl-wrap"><input type="text" class="orig-old" ${attrOld}><input type="text" class="orig-new" ${attrNew}></div></td>`
       : `<td><input type="text" ${attrNew}></td>`;
 
-    /* الصف ١: التصحيح */
     let r1 = `<th class="mun-h-blue">التصحيح</th><td class="mun-js"><input type="text" data-m-first-js="1"></td>`;
     D.forEach((d, idx) => {
       const isLast = idx === D.length - 1;
@@ -663,7 +660,6 @@
     });
     if (q.hasPct) r1 += `<th class="mun-pct-h">النسبة</th>`;
 
-    /* الصف ٢: أصل المسألة */
     let r2 = `<th class="mun-h-blue">أصل المسألة</th>`;
     r2 += origCell(q.firstSplitOrigin, `data-m-first-orig="1"`, `data-m-first-old="1"`);
     D.forEach((d, idx) => {
@@ -673,7 +669,6 @@
     });
     if (q.hasPct) r2 += `<td class="mun-pct-total"><input type="text" data-m-pct-tot="1"></td>`;
 
-    /* صفوف الورثة */
     const deadAt = {};
     D.forEach((d, idx) => { deadAt[d.deadRow] = idx; });
 
@@ -738,13 +733,13 @@
       let tblHtml = "";
       if (q.type === "estimation") tblHtml = buildEstimationTable(q);
       else if (q.type === "tanzil") tblHtml = buildTanzilTable(q);
+      else if (q.type === "wasiya_dual") tblHtml = buildWasiyaDualTable(q);
       else if (q.type === "munasakha") tblHtml = buildMunasakhaTable(q);
       else tblHtml = buildBasicTable(q);
 
       card.innerHTML = `
         <div class="q-title"><span class="q-badge">س${arNum(startNum + idx)}</span> ${q.title}</div>
         <div class="tbl-scroll">${tblHtml}</div>
-        <div class="q-res"></div>
       `;
       box.appendChild(card);
     });
@@ -758,17 +753,51 @@
   renderSection(DATA.special, "sec-special", nSpecStart);
   renderSection(DATA.munasakhat, "sec-munasakhat", nMunStart);
 
-  /* التبويبات */
+  /* التنقل بين الأقسام وتحديث أزرار الأسفل */
+  const btnPrev  = document.getElementById("btn-prev");
+  const btnNext  = document.getElementById("btn-next");
+  const btnGrade = document.getElementById("btn-grade");
+
+  function switchSection(idx, scrollTop = true) {
+    if (idx < 0 || idx >= SECTION_IDS.length) return;
+    currentSecIdx = idx;
+    const secId = SECTION_IDS[idx];
+
+    document.querySelectorAll(".tab-btn, .sec").forEach(el => el.classList.remove("active"));
+    const activeTab = document.querySelector(`.tab-btn[data-sec="${secId}"]`);
+    const activeSec = document.getElementById(secId);
+    if (activeTab) activeTab.classList.add("active");
+    if (activeSec) activeSec.classList.add("active");
+
+    const isFirst = idx === 0;
+    const isLast  = idx === SECTION_IDS.length - 1;
+    btnPrev.style.display  = isFirst ? "none" : "inline-block";
+    btnNext.style.display  = isLast  ? "none" : "inline-block";
+    btnGrade.style.display = isLast  ? "inline-block" : "none";
+
+    if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll(".tab-btn, .sec").forEach(el => el.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(btn.dataset.sec).classList.add("active");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      saveDraft();
+      const idx = SECTION_IDS.indexOf(btn.dataset.sec);
+      if (idx !== -1) switchSection(idx, true);
     };
   });
 
-  /* الحفظ والاسترجاع التلقائي */
+  btnPrev.onclick = () => {
+    saveDraft();
+    switchSection(currentSecIdx - 1, true);
+  };
+
+  btnNext.onclick = () => {
+    saveDraft();
+    showToast(`✓ تم حفظ إجابات «${SECTION_NAMES[currentSecIdx]}»`);
+    switchSection(currentSecIdx + 1, true);
+  };
+
+  /* الحفظ والاسترجاع التلقائي (معزول لكل طالب) */
   const allShabak = [...DATA.basic, ...DATA.special, ...DATA.munasakhat];
 
   function saveDraft() {
@@ -789,12 +818,12 @@
         mis: Array.from(tbl.querySelectorAll(".mi")).map(m => m.dataset.v || "")
       };
     });
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
   }
 
   function loadDraft() {
     try {
-      const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const state = JSON.parse(localStorage.getItem(storageKey) || "{}");
       if (state.theory) {
         Object.entries(state.theory).forEach(([id, val]) => {
           if (Array.isArray(val)) {
@@ -822,54 +851,190 @@
     } catch (_) {}
   }
 
-  document.addEventListener("input", e => {
-    if (e.target.classList) e.target.classList.remove("err-inp");
-    saveDraft();
-  });
+  document.addEventListener("input", saveDraft);
   document.addEventListener("change", saveDraft);
   document.addEventListener("click", e => { if (e.target.closest("#kp")) setTimeout(saveDraft, 40); });
-  window.addEventListener("load", loadDraft);
 
-  /* دالة فحص خلية واحدة مع تظليل الخطأ */
-  function chkNum(el, exp) {
-    if (!el) return false;
-    const pass = toVal(el.value) === exp;
-    if (!pass) el.classList.add("err-inp");
-    return pass;
+  /* التحقق الآمن عبر Supabase وتحميل مسودة الطالب */
+  (async function verifyExamAccess() {
+    if (!window.MirasStudent) {
+      loadDraft();
+      return;
+    }
+    await window.MirasStudent.ready;
+
+    if (!window.MirasStudent.isLoggedIn()) {
+      alert("يرجى تسجيل الدخول أولاً للدخول إلى الاختبار النهائي.");
+      location.replace("index.html");
+      return;
+    }
+
+    const st = window.MirasStudent.get();
+    storageKey = "miras_cert_exam_v4_" + st.id;
+    loadDraft();
+
+    const isStaff = ["owner", "super_admin", "moderator"].includes(st.role);
+
+    if (isStaff && location.search.includes("testcert=1")) {
+      showApprovedCertificate({
+        reviewed_at: new Date().toISOString(),
+        serial_number: "MIRAS-2026-0001"
+      }, st.name || "رامي فرج صالح");
+
+      document.querySelector(".tabs").style.display = "none";
+      document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
+
+      const certSec = document.getElementById("cert-section");
+      const elName  = document.getElementById("cert-name");
+      const elHijri = document.getElementById("cert-hijri");
+      const elGreg  = document.getElementById("cert-greg");
+
+      const tuner = document.createElement("div");
+      tuner.className = "cert-tuner";
+      tuner.style.cssText = "margin:12px auto;padding:12px;max-width:740px;background:#f4f8ff;border:1px dashed #17375e;border-radius:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;";
+      tuner.innerHTML = `
+        <div><b>الاسم:</b> أعلى <input type="number" step="0.5" id="t-nt" value="25.5" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-nl" value="46" style="width:55px">٪</div>
+        <div><b>الهجري:</b> أعلى <input type="number" step="0.5" id="t-ht" value="60.5" style="width:55px">٪ | يمين <input type="number" step="0.5" id="t-hr" value="15" style="width:55px">٪</div>
+        <div><b>الميلادي:</b> أعلى <input type="number" step="0.5" id="t-gt" value="61" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-gl" value="10" style="width:55px">٪</div>
+        <button type="button" id="t-copy" style="padding:6px 12px;background:#17375e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;">نسخ كود CSS</button>
+      `;
+      certSec.appendChild(tuner);
+
+      const valEn = id => String(document.getElementById(id).value || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
+      tuner.addEventListener("input", e => {
+        e.stopPropagation();
+        elName.style.top    = valEn("t-nt") + "%";
+        elName.style.left   = valEn("t-nl") + "%";
+        elHijri.style.top   = valEn("t-ht") + "%";
+        elHijri.style.right = valEn("t-hr") + "%";
+        elGreg.style.top    = valEn("t-gt") + "%";
+        elGreg.style.left   = valEn("t-gl") + "%";
+      });
+
+      document.getElementById("t-copy").onclick = () => {
+        const css = `#cert-name  { top: ${valEn("t-nt")}%; left: ${valEn("t-nl")}%; width: 39%; font-family: "Aref Ruqaa", "Amiri", serif; font-size: clamp(18px, 3.8vw, 38px); color: #1b3f9c; }\n` +
+                    `#cert-hijri { top: ${valEn("t-ht")}%; right: ${valEn("t-hr")}%; width: 15%; font-size: clamp(11px, 1.9vw, 19px); direction: rtl; }\n` +
+                    `#cert-greg  { top: ${valEn("t-gt")}%; left: ${valEn("t-gl")}%; width: 17%; font-size: clamp(11px, 1.9vw, 19px); direction: ltr; }`;
+        navigator.clipboard.writeText(css).then(() => alert("تم نسخ الكود! الصقه مكان القيم القديمة داخل <style>."));
+      };
+      return;
+    }
+
+    const cert = await window.MirasStudent.getCertificate();
+    if (cert && cert.status === "approved") {
+      showApprovedCertificate(cert, st.name);
+      if (location.search.includes("viewcert=1")) {
+        document.querySelector(".tabs").style.display = "none";
+        document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
+      }
+      return;
+    }
+
+    if (!isStaff && localStorage.getItem("miras_book_completed") !== "1") {
+      alert("عذراً، لا يمكنك دخول الاختبار قبل إكمال جميع الأبواب والتدريبات (١٠٠٪).");
+      location.replace("index.html");
+    }
+  })();
+
+  /* فحص الأسئلة غير المجاب عنها قبل التسليم النهائي */
+  const hasTxt = el => !!(el && String(el.value || "").trim() !== "");
+
+  function isShabakAnswered(q) {
+    const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
+    if (!tbl) return false;
+    if (q.type === "estimation") {
+      return hasTxt(tbl.querySelector(".jam-orig-inp"));
+    }
+    if (q.type === "tanzil") {
+      return hasTxt(tbl.querySelector(".tz-orig-inp"));
+    }
+    if (q.type === "wasiya_dual") {
+      return q.colLabels.every((_, c) =>
+        hasTxt(tbl.querySelector(`input[data-wd-tot="${c}"]`)) &&
+        Array.from(tbl.querySelectorAll(`input[data-wd-c="${c}"]`)).some(hasTxt)
+      );
+    }
+    if (q.type === "munasakha") {
+      const jamOk = hasTxt(tbl.querySelector(".mun-final-jam"));
+      const pctOk = !q.hasPct || hasTxt(tbl.querySelector(`input[data-m-pct-tot="1"]`));
+      return jamOk && pctOk;
+    }
+    const lastCol = q.cols - 1;
+    const origOk = hasTxt(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`));
+    const anyShare = Array.from(tbl.querySelectorAll(`.share-inp[data-col="${lastCol}"]`)).some(hasTxt);
+    const extraOk = !q.extraCol || hasTxt(tbl.querySelector(".extra-total-inp"));
+    return origOk && anyShare && extraOk;
   }
 
-  /* ===== التصحيح الشامل لجميع المدخلات ===== */
-  document.getElementById("btn-grade").onclick = async () => {
+  function countUnansweredBySection() {
+    const missing = [0, 0, 0, 0];
+    DATA.theory.forEach(q => {
+      if (!document.querySelector(`input[name="${q.id}"]:checked`)) missing[0]++;
+    });
+    DATA.basic.forEach(q => { if (!isShabakAnswered(q)) missing[1]++; });
+    DATA.special.forEach(q => { if (!isShabakAnswered(q)) missing[2]++; });
+    DATA.munasakhat.forEach(q => { if (!isShabakAnswered(q)) missing[3]++; });
+    return missing;
+  }
+
+  /* دالة فحص صامتة لخلية واحدة دون أي تظليل */
+  function chkNum(el, exp) {
+    return !!el && toVal(el.value) === exp;
+  }
+
+  /* ===== التسليم والتصحيح الصامت (دون كشف الأخطاء) ===== */
+  btnGrade.onclick = async () => {
+    saveDraft();
+
+    const missing = countUnansweredBySection();
+    const totalMissing = missing.reduce((a, b) => a + b, 0);
+    const sum = document.getElementById("summary-box");
+    const certSec = document.getElementById("cert-section");
+
+    if (totalMissing > 0) {
+      const firstMissingSec = missing.findIndex(c => c > 0);
+      const itemsHtml = missing
+        .map((cnt, i) => cnt > 0 ? `<li>• ${SECTION_NAMES[i]}: <b>${arNum(cnt)}</b> سؤال لم يُجب عنه</li>` : "")
+        .join("");
+      sum.className = "sum-warn";
+      sum.style.display = "block";
+      sum.innerHTML = `
+        <h3 style="margin:0 0 6px;color:#b45309">يرجى إكمال جميع الأسئلة قبل تسليم الاختبار</h3>
+        <p style="margin:0;font-size:14px;color:#78350f">تبقّى لديك <b>${arNum(totalMissing)}</b> سؤالاً غير مكتمل في الأقسام التالية:</p>
+        <ul class="sum-list">${itemsHtml}</ul>
+        <button type="button" class="btn-next" id="btn-jump-missing">الانتقال إلى «${SECTION_NAMES[firstMissingSec]}»</button>
+      `;
+      document.getElementById("btn-jump-missing").onclick = () => switchSection(firstMissingSec, true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (!confirm("هل أنت متأكد من تسليم الاختبار واعتماد النتيجة الآن؟")) return;
+
     let score = 0;
     const total = DATA.theory.length + allShabak.length;
 
-    /* ١. النظري */
+    /* ١. النظري (صامت) */
     DATA.theory.forEach(q => {
-      const card = document.getElementById("card-" + q.id);
       let ok = false;
       if (q.type === "multi") {
-        const checked = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => Number(el.value)).sort();
-        const expected = [...q.ans].sort();
+        const checked = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => Number(el.value)).sort((a, b) => a - b);
+        const expected = [...q.ans].sort((a, b) => a - b);
         ok = checked.length === expected.length && checked.every((v, i) => v === expected[i]);
       } else {
         const chk = document.querySelector(`input[name="${q.id}"]:checked`);
         ok = !!chk && Number(chk.value) === q.ans;
       }
-      card.classList.toggle("ok", ok);
-      card.classList.toggle("bad", !ok);
-      card.querySelector(".q-res").textContent = ok ? "✓ إجابة صحيحة" : "✗ إجابة غير صحيحة";
       if (ok) score++;
     });
 
-    /* ٢. الشبابيك — فحص كامل لكل الخانات */
+    /* ٢. الشبابيك (صامت) */
     allShabak.forEach(q => {
-      const card = document.getElementById("card-" + q.id);
-      const tbl = card.querySelector("table.shabak");
-      tbl.querySelectorAll("input.err-inp").forEach(el => el.classList.remove("err-inp"));
+      const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
+      if (!tbl) return;
       let ok = true;
 
       if (q.type === "estimation") {
-        /* فحص جزء السهم وأصول التقديرات وسهامها */
         if (q.expectedJs) {
           q.expectedJs.forEach((exp, c) => {
             if (!chkNum(tbl.querySelector(`input[data-est-js="${c}"]`), exp)) ok = false;
@@ -887,7 +1052,6 @@
             });
           });
         }
-        /* فحص الجامعة وسهامها والموقوف */
         if (!chkNum(tbl.querySelector(".jam-orig-inp"), q.expectedJam)) ok = false;
         q.expectedJamShares.forEach((exp, r) => {
           if (!chkNum(tbl.querySelector(`.jam-share-inp[data-row="${r}"]`), exp)) ok = false;
@@ -912,15 +1076,21 @@
           if (!chkNum(tbl.querySelector(`.tz-share-inp[data-row="${r}"]`), rowObj.share)) ok = false;
           if (rowObj.tanzil !== undefined) {
             const inp = tbl.querySelector(`.tz-inp[data-tz-row="${r}"]`);
-            if (!inp || normAr(inp.value) !== normAr(rowObj.tanzil)) {
-              if (inp) inp.classList.add("err-inp");
-              ok = false;
-            }
+            if (!inp || normAr(inp.value) !== normAr(rowObj.tanzil)) ok = false;
           }
         });
 
+      } else if (q.type === "wasiya_dual") {
+        q.expectedTotals.forEach((exp, c) => {
+          if (!chkNum(tbl.querySelector(`input[data-wd-tot="${c}"]`), exp)) ok = false;
+        });
+        q.rows.forEach((rowObj, r) => {
+          rowObj.expected.forEach((exp, c) => {
+            if (!chkNum(tbl.querySelector(`input[data-wd-r="${r}"][data-wd-c="${c}"]`), exp)) ok = false;
+          });
+        });
+
       } else if (q.type === "munasakha") {
-        /* المسألة الأولى */
         if (q.firstJs !== undefined && !chkNum(tbl.querySelector(`input[data-m-first-js="1"]`), q.firstJs)) ok = false;
         if (q.firstSplitOrigin && q.firstOldOrigin !== undefined) {
           if (!chkNum(tbl.querySelector(`input[data-m-first-old="1"]`), q.firstOldOrigin)) ok = false;
@@ -932,7 +1102,6 @@
           }
         });
 
-        /* جميع الوفيات والجامعات الوسطى والنهائية */
         q.deaths.forEach((d, idx) => {
           const isLast = idx === q.deaths.length - 1;
           if (d.js !== undefined && !chkNum(tbl.querySelector(`input[data-m-js="${idx}"]`), d.js)) ok = false;
@@ -941,7 +1110,6 @@
           }
           if (d.origin !== undefined && !chkNum(tbl.querySelector(`input[data-m-orig="${idx}"]`), d.origin)) ok = false;
 
-          /* سهام المسألة الفرعية لكل حي */
           tbl.querySelectorAll(`input[data-m-sub^="${idx}-"]`).forEach(inp => {
             const r = Number(inp.dataset.mSub.split("-")[1]);
             const exp = (d.subShares && d.subShares[r]) ? d.subShares[r] : 0;
@@ -952,25 +1120,15 @@
             if (!chkNum(tbl.querySelector(`input[data-m-jam-js="${idx}"]`), d.jamJs)) ok = false;
           }
 
-          /* الجامعة وسهامها (مع دعم الاختصار في الجامعة الأخيرة مثل س١٠٤) */
           const jamInp = tbl.querySelector(`input[data-m-jam="${idx}"]`);
           const jShareInps = Array.from(tbl.querySelectorAll(`input[data-m-jshare^="${idx}-"]`));
 
           if (isLast && d.altJam !== undefined) {
-            const matchMain = toVal(jamInp.value) === d.jam &&
+            const matchMain = jamInp && toVal(jamInp.value) === d.jam &&
               jShareInps.every(inp => toVal(inp.value) === ((d.jamShares && d.jamShares[Number(inp.dataset.mJshare.split("-")[1])]) || 0));
-            const matchAlt = toVal(jamInp.value) === d.altJam &&
+            const matchAlt = jamInp && toVal(jamInp.value) === d.altJam &&
               jShareInps.every(inp => toVal(inp.value) === ((d.altJamShares && d.altJamShares[Number(inp.dataset.mJshare.split("-")[1])]) || 0));
-            if (!matchMain && !matchAlt) {
-              ok = false;
-              if (toVal(jamInp.value) !== d.jam && toVal(jamInp.value) !== d.altJam) jamInp.classList.add("err-inp");
-              jShareInps.forEach(inp => {
-                const r = Number(inp.dataset.mJshare.split("-")[1]);
-                const e1 = (d.jamShares && d.jamShares[r]) || 0;
-                const e2 = (d.altJamShares && d.altJamShares[r]) || 0;
-                if (toVal(inp.value) !== e1 && toVal(inp.value) !== e2) inp.classList.add("err-inp");
-              });
-            }
+            if (!matchMain && !matchAlt) ok = false;
           } else {
             if (d.jam !== undefined && !chkNum(jamInp, d.jam)) ok = false;
             jShareInps.forEach(inp => {
@@ -981,26 +1139,18 @@
           }
         });
 
-        /* عمود النسبة المئوية (إن وُجد مثل س٩٠) */
         if (q.hasPct) {
           const totInp = tbl.querySelector(`input[data-m-pct-tot="1"]`);
           const tv = toPct(totInp ? totInp.value : "");
-          if (isNaN(tv) || Math.abs(tv - (q.pctTotal || 100)) > 0.05) {
-            if (totInp) totInp.classList.add("err-inp");
-            ok = false;
-          }
+          if (isNaN(tv) || Math.abs(tv - (q.pctTotal || 100)) > 0.05) ok = false;
           Object.entries(q.expectedPct || {}).forEach(([r, exp]) => {
             const inp = tbl.querySelector(`input[data-m-pct="${r}"]`);
             const v = toPct(inp ? inp.value : "");
-            if (isNaN(v) || Math.abs(v - exp) > 0.05) {
-              if (inp) inp.classList.add("err-inp");
-              ok = false;
-            }
+            if (isNaN(v) || Math.abs(v - exp) > 0.05) ok = false;
           });
         }
 
       } else {
-        /* الشباك الأساسي + التركات */
         const lastCol = q.cols - 1;
         if (q.expectedOldOrigin !== undefined && q.awlCol !== undefined) {
           if (!chkNum(tbl.querySelector(`.orig-old[data-col="${q.awlCol}"]`), q.expectedOldOrigin)) ok = false;
@@ -1019,54 +1169,57 @@
         }
       }
 
-      card.classList.toggle("ok", ok);
-      card.classList.toggle("bad", !ok);
-      card.querySelector(".q-res").textContent = ok ? "✓ أحسنت، جميع المدخلات صحيحة" : "✗ راجع الخانات المظللة بالأحمر";
       if (ok) score++;
     });
 
     const minScore = (window.MirasStudent && window.MirasStudent.getSettings().min_exam_score) || 90;
     const pct = total ? Math.round((score / total) * 100) : 0;
     const passed = pct >= minScore;
-    const sum = document.getElementById("summary-box");
-    const certSec = document.getElementById("cert-section");
-
-    sum.style.display = "block";
 
     if (window.MirasStudent && window.MirasStudent.isLoggedIn()) {
       await window.MirasStudent.sync({ examScore: pct });
     }
 
+    sum.style.display = "block";
+
     if (passed) {
-      let statusMsg = "مبارك! اجتزت الاختبار بنجاح، وتم رفع طلب شهادتك للإدارة للمراجعة والاعتماد.";
+      let statusMsg = "مبارك! درجتك مستحقة للشهادة، وتم رفع طلب شهادتك للإدارة للمراجعة والاعتماد.";
       if (window.MirasStudent && window.MirasStudent.isLoggedIn()) {
         const res = await window.MirasStudent.requestCertificate(pct);
         if (res.ok && res.cert && res.cert.status === "approved") {
           statusMsg = "مبارك! شهادتك معتمدة وجاهزة للطباعة أدناه.";
           showApprovedCertificate(res.cert, window.MirasStudent.get().name);
         } else if (res.ok && res.alreadyExists) {
-          statusMsg = "مبارك! طلب شهادتك مسجّل بالفعل وهو قيد المراجعة من الإدارة، وستُتاح للطباعة فور اعتمادها.";
+          statusMsg = "مبارك! درجتك مستحقة للشهادة، وطلبك مسجّل بالفعل وقيد المراجعة من الإدارة.";
           if (certSec) certSec.style.display = "none";
         } else if (!res.ok) {
-          statusMsg = "اجتزت الاختبار بنجاح، لكن تعذّر إرسال طلب الشهادة: " + res.error;
+          statusMsg = "مبارك! اجتزت الاختبار بنجاح، لكن تعذّر إرسال طلب الشهادة: " + res.error;
           if (certSec) certSec.style.display = "none";
         } else {
           if (certSec) certSec.style.display = "none";
         }
       }
 
+      sum.className = "sum-pass";
       sum.innerHTML = `
-        <h2 style="margin:0 0 6px">النتيجة: ${arNum(score)} / ${arNum(total)} (${arNum(pct)}٪)</h2>
+        <h2 style="margin:0 0 6px;color:#2e7d32">درجتك: ${arNum(pct)}٪ (${arNum(score)} من ${arNum(total)})</h2>
         <p style="margin:0;font-weight:700;color:#2e7d32">${statusMsg}</p>
       `;
     } else {
       if (certSec) certSec.style.display = "none";
+      sum.className = "sum-fail";
       sum.innerHTML = `
-        <h2 style="margin:0 0 6px">النتيجة: ${arNum(score)} / ${arNum(total)} (${arNum(pct)}٪)</h2>
+        <h2 style="margin:0 0 6px;color:#c62828">درجتك: ${arNum(pct)}٪ (${arNum(score)} من ${arNum(total)})</h2>
         <p style="margin:0;font-weight:700;color:#c62828">
-          درجة النجاح المطلوبة ${arNum(minScore)}٪ فأكثر — يمكنك مراجعة البطاقات الحمراء وإعادة المحاولة.
+          لم تجتز الاختبار هذه المرة (درجة النجاح المطلوبة للشهادة ${arNum(minScore)}٪ فأكثر). يرجى المراجعة وإعادة المحاولة.
         </p>
+        <button type="button" class="btn-retake" id="btn-retake">إعادة الاختبار من جديد</button>
       `;
+      document.getElementById("btn-retake").onclick = () => {
+        if (!confirm("سيتم مسح إجاباتك الحالية والبدء بمحاولة جديدة، هل تريد المتابعة؟")) return;
+        localStorage.removeItem(storageKey);
+        location.reload();
+      };
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1074,61 +1227,12 @@
 
   document.getElementById("btn-reset").onclick = () => {
     if (!confirm("هل تريد مسح جميع إجاباتك في الاختبار؟")) return;
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(storageKey);
     location.reload();
   };
-
-  /* ===== وضع معاينة وضبط الشهادة (افتح exam.html?testcert=1) 
-  if (location.search.includes("testcert=1")) {
-    const certSec = document.getElementById("cert-section");
-    if (certSec) {
-      const elName  = document.getElementById("cert-name");
-      const elHijri = document.getElementById("cert-hijri");
-      const elGreg  = document.getElementById("cert-greg");
-
-      elName.textContent  = "رامي فرج صالح";
-      elHijri.textContent = "١٧ / ٨ / ١٤٤٧";
-      elGreg.textContent  = "5 / 2 / 2026";
-      certSec.style.display = "block";
-
-      const tuner = document.createElement("div");
-      tuner.style.cssText = "margin:12px auto;padding:12px;max-width:720px;background:#f4f8ff;border:1px dashed #17375e;border-radius:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;";
-      tuner.innerHTML = `
-        <div><b>الاسم:</b> أعلى <input type="number" step="0.5" id="t-nt" value="30.5" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-nl" value="41" style="width:55px">٪</div>
-        <div><b>الهجري:</b> أعلى <input type="number" step="0.5" id="t-ht" value="63" style="width:55px">٪ | يمين <input type="number" step="0.5" id="t-hr" value="16.5" style="width:55px">٪</div>
-        <div><b>الميلادي:</b> أعلى <input type="number" step="0.5" id="t-gt" value="63" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-gl" value="11.5" style="width:55px">٪</div>
-        <button type="button" id="t-copy" style="padding:6px 12px;background:#17375e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;">نسخ كود CSS</button>
-      `;
-      certSec.appendChild(tuner);
-
-      
-      const valEn = id => toEn(document.getElementById(id).value);
-
-      const applyPos = () => {
-        elName.style.top    = valEn("t-nt") + "%";
-        elName.style.left   = valEn("t-nl") + "%";
-        elHijri.style.top   = valEn("t-ht") + "%";
-        elHijri.style.right = valEn("t-hr") + "%";
-        elGreg.style.top    = valEn("t-gt") + "%";
-        elGreg.style.left   = valEn("t-gl") + "%";
-      };
-
-      tuner.addEventListener("input", e => {
-        e.stopPropagation(); // منع script.js من تحويل أرقام الأداة إلى عربية
-        applyPos();
-      });
-
-      document.getElementById("t-copy").onclick = () => {
-        const css = `#cert-name  { top: ${document.getElementById("t-nt").value}%; left: ${document.getElementById("t-nl").value}%; width: 39%; font-size: clamp(16px, 2.8vw, 28px); }\n` +
-                    `#cert-hijri { top: ${document.getElementById("t-ht").value}%; right: ${document.getElementById("t-hr").value}%; width: 15%; font-size: clamp(12px, 1.8vw, 18px); direction: ltr; }\n` +
-                    `#cert-greg  { top: ${document.getElementById("t-gt").value}%; left: ${document.getElementById("t-gl").value}%; width: 17%; font-size: clamp(12px, 1.8vw, 18px); direction: ltr; }`;
-        navigator.clipboard.writeText(css).then(() => alert("تم نسخ الكود! الصقه مكان القيم القديمة داخل <style>."));
-      };
-    }
-  }====*/
 })();
 </script>
 
-<script src="js/script.js?v=5"></script>
+<script src="js/script.js?v=7"></script>
 </body>
 </html>
