@@ -136,7 +136,7 @@
       .st-tab.active{background:#fff;color:#17375e;box-shadow:0 1px 4px rgba(0,0,0,.08)}
       .st-form{display:flex;flex-direction:column;gap:11px}
       .st-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#17375e}
-      .st-form input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:14px;font-family:inherit}
+      .st-form input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;font-family:inherit}
       .st-form input:focus{outline:2px solid #1d56d8;border-color:transparent}
       .st-submit{margin-top:4px;padding:11px;background:#1d56d8;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
       .st-submit:disabled{opacity:.65;cursor:wait}
@@ -497,6 +497,7 @@
           return;
         }
         await loadUserAndProfile();
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         overlay.remove();
         onAuthUpdated();
         if (currentProfile) syncProgress();
@@ -594,6 +595,8 @@
         msg.textContent = "تعذّر حفظ البيانات: " + res.error;
         return;
       }
+
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 
       overlay.remove();
     };
