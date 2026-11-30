@@ -7,10 +7,9 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d56d8">
   <link rel="apple-touch-icon" href="images/icon-192.png">
+  <link rel="stylesheet" href="css/fonts.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
-
-    :root {
+:root {
       --primary: #1d56d8;
       --primary-light: #e3edff;
       --success: #1e8449;
@@ -50,6 +49,8 @@
       overflow-x: hidden;
       box-shadow: 0 0 25px rgba(0,0,0,0.05);
     }
+
+    body.tab-account #st-bar { display: none !important; }
 
 
     .container {
@@ -424,6 +425,7 @@
       gap: 8px;
       margin-bottom: 10px;
       transition: 0.2s;
+      text-decoration: none;
     }
 
     .action-btn:last-child {
@@ -446,6 +448,37 @@
       background: var(--danger-light);
       border-color: #f5c6cb;
       color: var(--danger);
+    }
+
+    .action-btn.delete-account {
+      background: #ffffff;
+      border-color: #f1b0b7;
+      color: #a71d2a;
+      font-size: 0.9rem;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .legal-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .legal-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    .legal-links a:hover {
+      color: var(--primary);
+      text-decoration: underline;
     }
 
     /* نافذة الشهادة */
@@ -589,7 +622,7 @@
     <div id="mainView">
       <h1 class="welcome-title">
         مرحباً بعودتك،<br>
-        
+
         <span id="studentName"><span id="welcome-name">طالبنا</span>!</span>
       </h1>
       <p class="welcome-sub">هل أنت مستعد لمواصلة التعلم اليوم؟</p>
@@ -618,7 +651,7 @@
       <div class="unit-list" id="unitList"></div>
     </div>
 
-    
+
     <!-- ================= شاشة حسابي ================= -->
     <div id="accountView">
       <!-- بطاقة الزائر (تظهر عند عدم تسجيل الدخول) -->
@@ -687,14 +720,24 @@
         <div id="cert-status-body" style="font-size:14px; line-height:1.7;"></div>
       </div>
 
-      <!-- ٤. المزامنة وتسجيل الخروج -->
+      <!-- ٤. المزامنة وتسجيل الخروج وحذف الحساب -->
       <div id="acc-actions-card" class="acc-card" style="margin-top:14px; display:none;">
         <button type="button" id="accSyncBtn" class="action-btn cert" onclick="syncAccountNow()">
-          ↻ تحديث  التقدم
+          ↻ تحديث التقدم
         </button>
         <button type="button" class="action-btn danger" onclick="logoutAccount()">
           تسجيل الخروج
         </button>
+        <button type="button" id="accDeleteBtn" class="action-btn delete-account" onclick="deleteAccountNow()">
+          🗑️ حذف الحساب نهائياً
+        </button>
+      </div>
+
+      <!-- ٥. الخصوصية والبيانات -->
+      <div class="acc-card" style="margin-top:14px; padding:14px 16px;">
+        <div class="legal-links">
+          <a href="privacy.html">📄 سياسة الخصوصية</a>
+        </div>
       </div>
     </div>
   </div>
@@ -721,7 +764,7 @@
     // إزالة أي بقايا سابقة لوضع المعلم
     localStorage.removeItem("faraid_teacher");
 
-    
+
 
     const chapters = [
       { id: 1,  title: "الباب ١: المدخل لعلم الفرائض",       meta: "قراءة وتمارين",     file: "الباب_١_المدخل.html" },
@@ -920,7 +963,7 @@
 
       toggleAllBtn.textContent = showAll ? "عرض أقل" : "عرض الكل";
     }
-    
+
     toggleAllBtn.addEventListener("click", () => {
       showAll = !showAll;
       renderUnits(document.getElementById("searchInput").value.trim());
@@ -931,6 +974,8 @@
     });
 
     function switchTab(tab, el) {
+
+      document.body.classList.toggle("tab-account", tab === "account");
       document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
       el.classList.add("active");
 
@@ -1037,7 +1082,7 @@
       btn.textContent = "جارٍ التحديث...";
       const ok = await window.MirasStudent.sync();
       btn.disabled = false;
-      btn.textContent = "↻ تحديث  التقدم";
+      btn.textContent = "↻ تحديث التقدم";
       showToast(ok ? "✓ تم تحديث ومزامنة تقدمك بنجاح" : "❌ تعذّر الاتصال بالسحابة");
     }
 
@@ -1045,6 +1090,38 @@
     async function logoutAccount() {
       if (!confirm("هل تريد تسجيل الخروج من حسابك؟")) return;
       if (window.MirasStudent) await window.MirasStudent.logout();
+    }
+
+    // الحذف النهائي للحساب من تبويب «حسابي» (متطلب Google Play)
+    async function deleteAccountNow() {
+      if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) return;
+      const st = window.MirasStudent.get();
+      if (st && ["owner", "super_admin"].includes(st.role)) {
+        showToast("لا يمكن حذف حساب المالك أو المدير العام من واجهة الطلاب");
+        return;
+      }
+
+      if (!confirm("تنبيه: سيتم حذف حسابك وجميع بياناتك وتقدّمك الدراسي وطلبات الشهادات نهائياً ولا يمكن التراجع عن ذلك.\n\nهل تريد المتابعة؟")) {
+        return;
+      }
+      if (!confirm("تأكيد أخير: هل أنت متأكد تماماً من حذف الحساب نهائياً الآن؟")) {
+        return;
+      }
+
+      const btn = document.getElementById("accDeleteBtn");
+      btn.disabled = true;
+      btn.textContent = "جارٍ حذف الحساب...";
+
+      const res = await window.MirasStudent.deleteAccount();
+      if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = "🗑️ حذف الحساب نهائياً";
+        showToast("❌ " + (res.error || "تعذّر حذف الحساب"));
+        return;
+      }
+
+      alert("تم حذف حسابك وجميع بياناتك نهائياً بنجاح.");
+      location.reload();
     }
 
     // عرض حالة الشهادة في تبويب «حسابي»
@@ -1190,9 +1267,9 @@
   }
 }
   </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js?v=6"></script>
-<script src="js/student.js?v=6"></script>
+<script src="js/supabase.min.js"></script>
+<script src="js/supabase-client.js?v=8"></script>
+<script src="js/student.js?v=8"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));

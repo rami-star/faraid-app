@@ -89,7 +89,7 @@
   }
 
   // مسح التقدم المحلي فقط عند الخروج أو تبديل الحساب (دون المساس ببصمة لوحة الإدارة)
-  function clearLocalProgress() {
+  function clearLocalProgress(includeExamDrafts = false) {
     const toRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -102,13 +102,34 @@
         k.startsWith("ch_done_") ||
         k === "miras_book_completed" ||
         k === "miras_quiz_bab1_v1" ||
-        k === "faraid_user"
+        k === "faraid_user" ||
+        (includeExamDrafts && k.startsWith("miras_cert_exam_"))
       ) {
         toRemove.push(k);
       }
     }
     toRemove.forEach(k => localStorage.removeItem(k));
   }
+
+  const CACHE_PROFILE_KEY = "miras_cached_profile";
+  const CACHE_SETTINGS_KEY = "miras_cached_settings";
+
+  function saveCachedProfile(profile) {
+    try {
+      if (profile) localStorage.setItem(CACHE_PROFILE_KEY, JSON.stringify(profile));
+      else localStorage.removeItem(CACHE_PROFILE_KEY);
+    } catch (_) {}
+  }
+
+  function loadCachedProfile(uid) {
+    try {
+      const p = JSON.parse(localStorage.getItem(CACHE_PROFILE_KEY) || "null");
+      return (p && p.id === uid) ? p : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
 
   /* ==================== حقن التنسيقات ==================== */
   if (!document.getElementById("st-inline-css")) {
@@ -149,7 +170,14 @@
 
   /* ==================== تحميل الإعدادات والجلسة ==================== */
   async function loadAppSettings() {
-    if (!window.sb) return;
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_SETTINGS_KEY) || "null");
+      if (cached && typeof cached === "object") {
+        appSettings = Object.assign({}, appSettings, cached);
+      }
+    } catch (_) {}
+
+    if (!window.sb || !navigator.onLine) return;
     try {
       const { data } = await window.sb.from("app_settings").select("*").eq("id", 1).single();
       if (data) {
@@ -158,6 +186,7 @@
           min_exam_score: Number(data.min_exam_score ?? 90),
           registration_open: data.registration_open !== false
         };
+        try { localStorage.setItem(CACHE_SETTINGS_KEY, JSON.stringify(appSettings)); } catch (_) {}
       }
     } catch (_) {}
   }
@@ -168,18 +197,35 @@
     if (!session || !session.user) {
       currentUser = null;
       currentProfile = null;
+      saveCachedProfile(null);
       return;
     }
 
     currentUser = session.user;
-    const { data: profile, error } = await window.sb
-      .from("profiles")
-      .select("*")
-      .eq("id", currentUser.id)
-      .single();
+
+    // في وضع عدم الاتصال نستخدم النسخة المحفوظة محلياً لبيانات الطالب
+    if (!navigator.onLine) {
+      currentProfile = loadCachedProfile(currentUser.id);
+      return;
+    }
+
+    let profile = null;
+    let error = null;
+    try {
+      const res = await window.sb
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .single();
+      profile = res.data;
+      error = res.error;
+    } catch (e) {
+      error = e;
+    }
 
     if (error || !profile) {
-      currentProfile = null;
+      // في حال فشل الشبكة المؤقت نعود للنسخة المحفوظة محلياً
+      currentProfile = loadCachedProfile(currentUser.id);
       return;
     }
 
@@ -187,6 +233,7 @@
     if (!profile.is_active || profile.deleted_at) {
       await window.sb.auth.signOut();
       clearLocalProgress();
+      saveCachedProfile(null);
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
@@ -195,6 +242,7 @@
     }
 
     currentProfile = profile;
+    saveCachedProfile(profile);
 
     // عزل التقدم المحلي عند تبديل الحساب على نفس الجهاز
     const lastUid = localStorage.getItem("miras_last_uid");
@@ -242,13 +290,14 @@
     }
 
     currentProfile = data;
+    saveCachedProfile(data);
     onAuthUpdated();
     return { ok: true, profile: data };
   }
 
   /* ==================== المزامنة مع Supabase ==================== */
   async function syncProgress(extra = {}) {
-    if (!window.sb || !currentUser || !currentProfile) return false;
+    if (!window.sb || !currentUser || !currentProfile || !navigator.onLine) return false;
     if (["owner", "super_admin"].includes(currentProfile.role)) return false;
 
     const doneCount = countCompletedChapters();
@@ -315,6 +364,37 @@
       return { ok: false, error: error.message };
     }
     return { ok: true, cert: data };
+  }
+
+  /* ==================== الحذف النهائي لحساب الطالب ==================== */
+  async function deleteAccount() {
+    if (!window.sb || !currentUser || !currentProfile) {
+      return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
+    }
+    if (["owner", "super_admin"].includes(currentProfile.role)) {
+      return { ok: false, error: "لا يمكن حذف حساب المالك أو المدير العام من واجهة الطلاب." };
+    }
+    if (!navigator.onLine) {
+      return { ok: false, error: "يتطلب حذف الحساب اتصالاً بالإنترنت." };
+    }
+
+    try {
+      const { error } = await window.sb.rpc("delete_my_account");
+      if (error) {
+        return { ok: false, error: error.message || "تعذّر حذف الحساب حالياً." };
+      }
+
+      // تنظيف الجلسة والبيانات المحلية بالكامل بعد الحذف من السحابة
+      try { await window.sb.auth.signOut({ scope: "local" }); } catch (_) {}
+      clearLocalProgress(true);
+      saveCachedProfile(null);
+      localStorage.removeItem("miras_last_uid");
+      currentUser = null;
+      currentProfile = null;
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) ? err.message : "تعذّر الاتصال بالخادم." };
+    }
   }
 
   /* ==================== واجهة الإعلان وشريط الزائر ==================== */
@@ -606,6 +686,7 @@
     if (!window.sb) return;
     await window.sb.auth.signOut();
     clearLocalProgress();
+    saveCachedProfile(null);
     localStorage.removeItem("miras_last_uid");
     currentUser = null;
     currentProfile = null;
@@ -645,6 +726,7 @@
     openProfileModal,
     updateProfile,
     logout,
+    deleteAccount,
     sync: syncProgress,
     getCertificate,
     requestCertificate
@@ -663,6 +745,10 @@
   } else {
     initStudent();
   }
+
+  window.addEventListener("online", () => {
+    if (currentProfile) syncProgress();
+  });
 
   window.addEventListener("pageshow", () => {
     if (isHomePage()) {
