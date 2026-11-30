@@ -4,7 +4,7 @@
   if (typeof EXD === "undefined" && !document.getElementById("qz-chk-btn")) return;
 
   // መዕጸዊ 
-  var ENABLE_SEQUENTIAL_LOCK = false;
+  var ENABLE_SEQUENTIAL_LOCK = true;
 
   var ar = (typeof window.ar === "function") ? window.ar : function (s) {
     return String(s).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; });
