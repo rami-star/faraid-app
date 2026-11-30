@@ -92,21 +92,6 @@
     table.shabak td.cell-extra-total input,
     table.shabak td.cell-extra input { width: 84px; }
 
-    /* خلية الأصل المقسومة (للعول أو الرد) */
-    td.awl-cell {
-      position: relative; padding: 0 !important;
-      width: 62px; max-width: 62px;
-      background-color: #a8f0d1;
-      background-image: linear-gradient(to bottom right, transparent calc(50% - 1px), #c0504d 50%, transparent calc(50% + 1px));
-    }
-    td.awl-cell.plain-bg { background-color: #fff; width: 54px; max-width: 54px; }
-    td.awl-cell .awl-wrap { display: flex; flex-direction: column; height: 42px; justify-content: space-between; }
-    table.mun-tbl td.awl-cell .awl-wrap { height: 38px; width: 54px; }
-    td.awl-cell input { height: 21px !important; font-size: 15px !important; line-height: 1; padding: 0 4px; width: 54px !important; min-width: 0; }
-    table.mun-tbl td.awl-cell input { height: 19px !important; width: 52px !important; }
-    td.awl-cell input.orig-old { text-align: right; color: #555; }
-    td.awl-cell input.orig-new { text-align: left; color: #b71c1c; }
-
     /* خانة الفرض (.mi) */
     table.shabak .mi {
       display: flex; align-items: center; justify-content: center;
@@ -396,7 +381,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-client.js?v=6"></script>
 <script src="js/student.js?v=6"></script>
-<script src="js/exam-data.js?v=6"></script>
+<script src="js/exam-data.js?v=7"></script>
 <script>
 (function () {
   "use strict";
@@ -512,17 +497,7 @@
 
     let originCells = "";
     for (let c = 0; c < q.cols; c++) {
-      if (q.awlCol === c) {
-        originCells += `
-          <td class="cell-origin awl-cell">
-            <div class="awl-wrap">
-              <input type="text" class="orig-old" data-col="${c}">
-              <input type="text" class="orig-inp orig-new" data-col="${c}">
-            </div>
-          </td>`;
-      } else {
-        originCells += `<td class="cell-origin"><input type="text" class="orig-inp" data-col="${c}"></td>`;
-      }
+      originCells += `<td class="cell-origin"><input type="text" class="orig-inp" data-col="${c}"></td>`;
     }
 
     const extraTotalTd = hasExtra ? `<td class="cell-extra-total"><input type="text" class="extra-total-inp"></td>` : "";
@@ -648,9 +623,7 @@
   function buildMunasakhaTable(q) {
     const D = q.deaths;
 
-    const origCell = (isSplit, attrNew, attrOld) => isSplit
-      ? `<td class="awl-cell plain-bg"><div class="awl-wrap"><input type="text" class="orig-old" ${attrOld}><input type="text" class="orig-new" ${attrNew}></div></td>`
-      : `<td><input type="text" ${attrNew}></td>`;
+    const origCell = (attrNew) => `<td><input type="text" ${attrNew}></td>`;
 
     let r1 = `<th class="mun-h-blue">التصحيح</th><td class="mun-js"><input type="text" data-m-first-js="1"></td>`;
     D.forEach((d, idx) => {
@@ -664,10 +637,10 @@
     if (q.hasPct) r1 += `<th class="mun-pct-h">النسبة</th>`;
 
     let r2 = `<th class="mun-h-blue">أصل المسألة</th>`;
-    r2 += origCell(q.firstSplitOrigin, `data-m-first-orig="1"`, `data-m-first-old="1"`);
+    r2 += origCell(`data-m-first-orig="1"`);
     D.forEach((d, idx) => {
       const isLast = idx === D.length - 1;
-      r2 += origCell(d.splitOrigin, `data-m-orig="${idx}"`, `data-m-old="${idx}"`);
+      r2 += origCell(`data-m-orig="${idx}"`);
       r2 += `<td class="mun-jam"><input type="text" data-m-jam="${idx}" ${isLast ? `class="mun-final-jam"` : ""}></td>`;
     });
     if (q.hasPct) r2 += `<td class="mun-pct-total"><input type="text" data-m-pct-tot="1"></td>`;
@@ -1095,9 +1068,6 @@
 
       } else if (q.type === "munasakha") {
         if (q.firstJs !== undefined && !chkNum(tbl.querySelector(`input[data-m-first-js="1"]`), q.firstJs)) ok = false;
-        if (q.firstSplitOrigin && q.firstOldOrigin !== undefined) {
-          if (!chkNum(tbl.querySelector(`input[data-m-first-old="1"]`), q.firstOldOrigin)) ok = false;
-        }
         if (q.firstOrigin !== undefined && !chkNum(tbl.querySelector(`input[data-m-first-orig="1"]`), q.firstOrigin)) ok = false;
         q.rows.forEach((rowObj, r) => {
           if ((rowObj.startDeath ?? -1) === -1) {
@@ -1108,9 +1078,6 @@
         q.deaths.forEach((d, idx) => {
           const isLast = idx === q.deaths.length - 1;
           if (d.js !== undefined && !chkNum(tbl.querySelector(`input[data-m-js="${idx}"]`), d.js)) ok = false;
-          if (d.splitOrigin && d.oldOrigin !== undefined) {
-            if (!chkNum(tbl.querySelector(`input[data-m-old="${idx}"]`), d.oldOrigin)) ok = false;
-          }
           if (d.origin !== undefined && !chkNum(tbl.querySelector(`input[data-m-orig="${idx}"]`), d.origin)) ok = false;
 
           tbl.querySelectorAll(`input[data-m-sub^="${idx}-"]`).forEach(inp => {
@@ -1155,9 +1122,6 @@
 
       } else {
         const lastCol = q.cols - 1;
-        if (q.expectedOldOrigin !== undefined && q.awlCol !== undefined) {
-          if (!chkNum(tbl.querySelector(`.orig-old[data-col="${q.awlCol}"]`), q.expectedOldOrigin)) ok = false;
-        }
         if (!chkNum(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`), q.expectedOrigin)) ok = false;
         q.expectedShares.forEach((exp, r) => {
           if (!chkNum(tbl.querySelector(`.share-inp[data-row="${r}"][data-col="${lastCol}"]`), exp)) ok = false;

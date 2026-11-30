@@ -1,4 +1,4 @@
-const CACHE_NAME = "faraid-app-v1.0.0.6.8";
+const CACHE_NAME = "faraid-app-v1.0.0.7.0";
 
 const CORE_ASSETS = [
   "./",
@@ -50,7 +50,9 @@ self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
-        CORE_ASSETS.map((url) => cache.add(encodeURI(url)))
+        CORE_ASSETS.map((url) =>
+          cache.add(new Request(encodeURI(url), { cache: "reload" }))
+        )
       )
     )
   );
@@ -70,7 +72,9 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  if (!e.request.url.startsWith(self.location.origin)) return;
+  const reqUrl = new URL(e.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+  if (reqUrl.pathname.endsWith("/admin.html")) return;
 
   e.respondWith(
     fetch(e.request)

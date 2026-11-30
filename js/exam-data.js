@@ -430,7 +430,6 @@ window.EXAM_DATA = {
       "id": "b4",
       "title": "زوج / أم / جد / أخت ش / ابن ابن أخ ش.",
       "cols": 2,
-      "awlCol": 0,
       "colHeaders": [
         "الأصل / العول",
         "الجامعة"
@@ -549,7 +548,6 @@ window.EXAM_DATA = {
       "id": "b10",
       "title": "زوج / أم / ٤ إخوة لأم / أخت ش.",
       "cols": 2,
-      "awlCol": 0,
       "colHeaders": [
         "الأصل / العول",
         "التصحيح"
@@ -734,8 +732,6 @@ window.EXAM_DATA = {
       "id": "b19",
       "title": "زوج / بنت / بنت ابن / ابن ابن / أب / أم.",
       "cols": 1,
-      "awlCol": 0,
-      "expectedOldOrigin": 12,
       "colHeaders": [
         "الأصل / العول"
       ],
@@ -1892,8 +1888,6 @@ window.EXAM_DATA = {
       "id": "sp14",
       "title": "قسمة التركة (عول): زوجة / بنتان / أم / أب — والتركة ٢٧,٠٠٠ دينار.",
       "cols": 1,
-      "awlCol": 0,
-      "expectedOldOrigin": 24,
       "heirs": [
         "زوجة",
         "بنتان",
@@ -1921,8 +1915,6 @@ window.EXAM_DATA = {
       "id": "sp15",
       "title": "قسمة التركة (عول): زوج / أخت شقيقة / أخت لأم — والتركة ٧٠,٠٠٠ ريال.",
       "cols": 1,
-      "awlCol": 0,
-      "expectedOldOrigin": 6,
       "heirs": [
         "زوج",
         "أخت شقيقة",
@@ -2102,8 +2094,7 @@ window.EXAM_DATA = {
       "id": "m1",
       "type": "munasakha",
       "title": "توفي عن زوجة وبنتين وأخ شقيق، ثم توفيت البنت الأولى عن زوج وبقية ورثة الميت الأول.",
-      "firstJs": 7,
-      "firstSplitOrigin": false,
+      "firstJs": 1,
       "firstOrigin": 24,
       "rows": [
         {
@@ -2131,22 +2122,20 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٢)",
-          "splitOrigin": true,
-          "js": 8,
-          "oldOrigin": 6,
-          "origin": 7,
+          "js": 1,
+          "origin": 8,
           "subShares": {
-            "0": 1,
+            "0": 2,
             "2": 3,
             "3": 0,
             "4": 3
           },
-          "jam": 168,
+          "jam": 24,
           "jamShares": {
-            "0": 29,
-            "2": 80,
-            "3": 35,
-            "4": 24
+            "0": 5,
+            "2": 11,
+            "3": 5,
+            "4": 3
           }
         }
       ]
@@ -2156,7 +2145,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفيت عن زوج وابن وبنت، ثم توفي الابن عن زوجة وبقية ورثة الميت الأول، ثم توفي الزوج عن أم وابن أخ شقيق وبقية ورثة الميت الأول.",
       "firstJs": 2,
-      "firstSplitOrigin": false,
       "firstOrigin": 4,
       "rows": [
         {
@@ -2188,7 +2176,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 1,
           "origin": 4,
           "subShares": {
@@ -2207,7 +2194,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 5,
           "origin": 6,
           "subShares": {
@@ -2231,8 +2217,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفيت عن زوج وبنتين وأب وأم، ثم توفيت البنت الأولى عن زوج وبقية ورثة الميت الأول، ثم توفي زوج البنت الأولى عن أم وبنت من غيرها.",
       "firstJs": 3,
-      "firstSplitOrigin": true,
-      "firstOldOrigin": 12,
       "firstOrigin": 15,
       "rows": [
         {
@@ -2272,7 +2256,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 2,
           "origin": 6,
           "subShares": {
@@ -2295,9 +2278,7 @@ window.EXAM_DATA = {
         {
           "deadRow": 5,
           "deadTag": "ت (٣)",
-          "splitOrigin": true,
           "js": 3,
-          "oldOrigin": 6,
           "origin": 4,
           "subShares": {
             "0": 0,
@@ -2324,7 +2305,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفي عن زوجة وأخ شقيق وأخت شقيقة، ثم توفي الأخ الشقيق عن زوجة وبنت وبقية ورثة الميت الأول، ثم توفيت الأخت الشقيقة عن ابنين وبنت، أخرج نصيب كل وارث في المسألة بالنسبة المئوية ٪.",
       "firstJs": 4,
-      "firstSplitOrigin": false,
       "firstOrigin": 4,
       "hasPct": true,
       "pctTotal": 100,
@@ -2374,7 +2354,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 1,
           "origin": 8,
           "subShares": {
@@ -2395,7 +2374,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 2,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 7,
           "origin": 5,
           "subShares": {
@@ -2423,7 +2401,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفي عن أم وزوجة وبنت وأخ لأب، ثم توفيت البنت عن بنتين وبقية ورثة الميت الأول، ثم توفيت الأم عن زوج وأم وأخ شقيق.",
       "firstJs": 1,
-      "firstSplitOrigin": false,
       "firstOrigin": 24,
       "rows": [
         {
@@ -2467,7 +2444,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 2,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 2,
           "origin": 6,
           "subShares": {
@@ -2490,7 +2466,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 2,
           "origin": 6,
           "subShares": {
@@ -2520,8 +2495,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "مات عن: أم، وأخ لأم، وأخت لأب، وأخت ش، وزوجة؛ ثم توفيت الأم عن أب وأم ومن سبق، ثم الأخ لأم عن بنت ومن سبق، ثم الأخت لأب عن زوج وبنتين ومن سبق، ثم الأخت ش عن زوج وابن وبنت ومن سبق.",
       "firstJs": 9,
-      "firstSplitOrigin": true,
-      "firstOldOrigin": 12,
       "firstOrigin": 15,
       "rows": [
         {
@@ -2585,7 +2558,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 1,
           "origin": 18,
           "subShares": {
@@ -2608,9 +2580,7 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٣)",
-          "splitOrigin": true,
           "js": 13,
-          "oldOrigin": 6,
           "origin": 4,
           "subShares": {
             "6": 1,
@@ -2630,7 +2600,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 2,
           "deadTag": "ت (٤)",
-          "splitOrigin": false,
           "js": 3,
           "origin": 12,
           "subShares": {
@@ -2655,7 +2624,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 3,
           "deadTag": "ت (٥)",
-          "splitOrigin": false,
           "js": 119,
           "origin": 36,
           "subShares": {
@@ -2685,7 +2653,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفي عن ثلاث زوجات (الزوجة الثالثة بنت عمه) وأربع بنات من الزوجة الأولى وأم الأم وأم الأب وأبي الأم، وقبل قسمة التركة ماتت أم الأب عن زوج وأخ شقيق وبقية الورثة، ثم ماتت الزوجة الأولى عن أخت شقيقة وبقية الورثة.",
       "firstJs": 8,
-      "firstSplitOrigin": false,
       "firstOrigin": 240,
       "rows": [
         {
@@ -2745,7 +2712,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 7,
           "origin": 24,
           "subShares": {
@@ -2776,7 +2742,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 40,
           "origin": 6,
           "subShares": {
@@ -2808,7 +2773,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفيت عن زوج وأب وأم وابن وبنت وعم شقيق وأخ لأم وأختين لأم، ثم توفي الزوج عن بقية الورثة، ثم توفي الأب عن بقية الورثة، ثم توفيت الأم عن بقية الورثة، أخرج نصيب كل وارث في المسألة بالنسبة المئوية ٪.",
       "firstJs": 1,
-      "firstSplitOrigin": false,
       "firstOrigin": 36,
       "hasPct": true,
       "pctTotal": 100,
@@ -2862,7 +2826,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 3,
           "origin": 3,
           "subShares": {
@@ -2885,7 +2848,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 3,
           "origin": 4,
           "subShares": {
@@ -2907,7 +2869,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 2,
           "deadTag": "ت (٤)",
-          "splitOrigin": false,
           "js": 15,
           "origin": 4,
           "subShares": {
@@ -2932,7 +2893,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفيت عن زوج هو ابن عم شقيق لها وبنت وأم الأب وأبي الأب وأخت شقيقة وأخ لأب وابن عم شقيق، ثم توفي أبو الأب عن بقية الورثة، ثم توفيت البنت عن بقية الورثة، ثم توفي الأخ لأب عن بقية الورثة، ثم توفيت أم الأب عن بقية الورثة (على مذهب الحنابلة).",
       "firstJs": 4,
-      "firstSplitOrigin": false,
       "firstOrigin": 13,
       "rows": [
         {
@@ -2968,7 +2928,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 1,
           "origin": 8,
           "subShares": {
@@ -2992,7 +2951,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 4,
           "origin": 6,
           "subShares": {
@@ -3012,7 +2970,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 2,
           "deadTag": "ت (٤)",
-          "splitOrigin": false,
           "js": 1,
           "origin": 6,
           "subShares": {
@@ -3033,7 +2990,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 3,
           "deadTag": "ت (٥)",
-          "splitOrigin": false,
           "js": 8,
           "origin": 5,
           "subShares": {
@@ -3055,7 +3011,6 @@ window.EXAM_DATA = {
       "type": "munasakha",
       "title": "توفي عن زوجة وأم وأب وابن وبنت، ثم توفيت الزوجة عن بقية الورثة، ثم توفيت الأم عن بقية الورثة، ثم توفي الأب عن بقية الورثة.",
       "firstJs": 1,
-      "firstSplitOrigin": false,
       "firstOrigin": 72,
       "rows": [
         {
@@ -3083,7 +3038,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 0,
           "deadTag": "ت (٢)",
-          "splitOrigin": false,
           "js": 3,
           "origin": 3,
           "subShares": {
@@ -3102,7 +3056,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 1,
           "deadTag": "ت (٣)",
-          "splitOrigin": false,
           "js": 3,
           "origin": 4,
           "subShares": {
@@ -3121,7 +3074,6 @@ window.EXAM_DATA = {
         {
           "deadRow": 2,
           "deadTag": "ت (٤)",
-          "splitOrigin": false,
           "js": 5,
           "origin": 3,
           "subShares": {
