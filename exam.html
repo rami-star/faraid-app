@@ -95,12 +95,15 @@
     /* خلية الأصل المقسومة (للعول أو الرد) */
     td.awl-cell {
       position: relative; padding: 0 !important;
+      width: 62px; max-width: 62px;
       background-color: #a8f0d1;
       background-image: linear-gradient(to bottom right, transparent calc(50% - 1px), #c0504d 50%, transparent calc(50% + 1px));
     }
-    td.awl-cell.plain-bg { background-color: #fff; }
+    td.awl-cell.plain-bg { background-color: #fff; width: 54px; max-width: 54px; }
     td.awl-cell .awl-wrap { display: flex; flex-direction: column; height: 42px; justify-content: space-between; }
-    td.awl-cell input { height: 21px !important; font-size: 15px !important; line-height: 1; padding: 0 4px; width: 100% !important; }
+    table.mun-tbl td.awl-cell .awl-wrap { height: 38px; width: 54px; }
+    td.awl-cell input { height: 21px !important; font-size: 15px !important; line-height: 1; padding: 0 4px; width: 54px !important; min-width: 0; }
+    table.mun-tbl td.awl-cell input { height: 19px !important; width: 52px !important; }
     td.awl-cell input.orig-old { text-align: right; color: #555; }
     td.awl-cell input.orig-new { text-align: left; color: #b71c1c; }
 
