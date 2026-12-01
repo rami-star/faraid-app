@@ -542,18 +542,37 @@
       btn.onclick = () => setMode(btn.dataset.mode);
     });
 
-    // الدخول بحساب جوجل
+    // الدخول بحساب جوجل (يدعم الويب وتطبيق Capacitor)
     overlay.querySelector("#st-google-btn").onclick = async () => {
       if (!window.sb) return;
       msgEl.className = "st-msg";
       msgEl.textContent = "جارٍ التحويل إلى جوجل...";
-      const { error } = await window.sb.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.href.split("#")[0] }
-      });
-      if (error) {
-        msgEl.className = "st-msg err";
-        msgEl.textContent = "تعذّر الدخول بحساب جوجل: " + error.message;
+
+      const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+      if (isNative) {
+        const { data, error } = await window.sb.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: "com.faraid.app://auth-callback",
+            skipBrowserRedirect: true
+          }
+        });
+        if (error || !data?.url) {
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "تعذّر الدخول بحساب جوجل: " + (error?.message || "");
+          return;
+        }
+        await window.Capacitor.Plugins.Browser.open({ url: data.url });
+      } else {
+        const { error } = await window.sb.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.href.split("#")[0] }
+        });
+        if (error) {
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "تعذّر الدخول بحساب جوجل: " + error.message;
+        }
       }
     };
 
@@ -734,6 +753,30 @@
 
   /* ==================== التشغيل التلقائي ==================== */
   async function initStudent() {
+    if (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.App) {
+      window.Capacitor.Plugins.App.addListener("appUrlOpen", async ({ url }) => {
+        if (!url || !url.startsWith("com.faraid.app://auth-callback")) return;
+        try { await window.Capacitor.Plugins.Browser.close(); } catch (_) {}
+
+        const parsed = new URL(url);
+        const code = parsed.searchParams.get("code");
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+        const access_token = hashParams.get("access_token");
+        const refresh_token = hashParams.get("refresh_token");
+
+        if (code) {
+          await window.sb.auth.exchangeCodeForSession(code);
+        } else if (access_token && refresh_token) {
+          await window.sb.auth.setSession({ access_token, refresh_token });
+        }
+
+        const ov = document.getElementById("st-overlay");
+        if (ov) ov.remove();
+        await loadUserAndProfile();
+        onAuthUpdated();
+        if (currentProfile) syncProgress();
+      });
+    }
     await Promise.all([loadAppSettings(), loadUserAndProfile()]);
     onAuthUpdated();
     if (currentProfile) syncProgress();
