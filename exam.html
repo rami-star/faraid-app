@@ -391,7 +391,7 @@
 
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=8"></script>
-<script src="js/student.js?v=8"></script>
+<script src="js/student.js?v=9"></script>
 <script src="js/exam-data.js?v=8"></script>
 <script>
 (function () {
@@ -831,33 +831,68 @@
     if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  let loadedDraftTs = 0;
+  let cloudSyncTimer = null;
+
+  function getClearedKey() {
+    return storageKey.replace("miras_cert_exam_v5_", "miras_cert_exam_cleared_v5_");
+  }
+
+  function clearExamDraftLocal() {
+    clearTimeout(cloudSyncTimer);
+    try {
+      localStorage.removeItem(storageKey);
+      if (storageKey.startsWith("miras_cert_exam_v5_")) {
+        localStorage.setItem(getClearedKey(), String(Date.now()));
+      }
+    } catch (_) {}
+    loadedDraftTs = 0;
+  }
+
+  async function syncExamDraftNow() {
+    clearTimeout(cloudSyncTimer);
+    if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) return false;
+    return await window.MirasStudent.sync();
+  }
+
+  function scheduleCloudSync() {
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => { syncExamDraftNow(); }, 2500);
+  }
+
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.onclick = () => {
       const idx = SECTION_IDS.indexOf(btn.dataset.sec);
       if (idx !== -1) {
         switchSection(idx, true);
-        saveDraft();
+        saveDraft(false);
+        syncExamDraftNow();
       }
     };
   });
 
   btnPrev.onclick = () => {
     switchSection(currentSecIdx - 1, true);
-    saveDraft();
+    saveDraft(false);
+    syncExamDraftNow();
   };
 
-  btnNext.onclick = () => {
+  btnNext.onclick = async () => {
     const prevName = SECTION_NAMES[currentSecIdx];
     switchSection(currentSecIdx + 1, true);
-    saveDraft();
-    showToast(`✓ تم حفظ إجابات «${prevName}»`);
+    saveDraft(false);
+    const synced = await syncExamDraftNow();
+    showToast(synced
+      ? `✓ تم حفظ ومزامنة إجابات «${prevName}»`
+      : `✓ تم حفظ إجابات «${prevName}» محلياً`);
   };
 
-  /* الحفظ والاسترجاع التلقائي (معزول لكل طالب) */
+  /* الحفظ والاسترجاع التلقائي (محلياً + سحابياً بين الأجهزة) */
   const allShabak = [...DATA.basic, ...DATA.special, ...DATA.munasakhat];
 
-  function saveDraft() {
-    const state = { secIdx: currentSecIdx, theory: {}, shabak: {} };
+  function saveDraft(scheduleCloud = true) {
+    const now = Date.now();
+    const state = { updatedAt: now, secIdx: currentSecIdx, theory: {}, shabak: {} };
     DATA.theory.forEach(q => {
       if (q.type === "multi") {
         state.theory[q.id] = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => toEn(el.value));
@@ -888,7 +923,9 @@
         inpSpans
       };
     });
+    loadedDraftTs = now;
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
+    if (scheduleCloud) scheduleCloudSync();
   }
 
   function loadDraft() {
@@ -898,7 +935,14 @@
       const state = JSON.parse(raw);
       if (!state || typeof state !== "object") return;
 
+      const ts = Number(state.updatedAt || 1);
+      if (ts === loadedDraftTs) return;
+      loadedDraftTs = ts;
+
       if (state.theory) {
+        document.querySelectorAll('#sec-theory input[type="radio"], #sec-theory input[type="checkbox"]').forEach(el => {
+          el.checked = false;
+        });
         Object.entries(state.theory).forEach(([id, val]) => {
           if (Array.isArray(val)) {
             val.forEach(v => {
@@ -953,12 +997,15 @@
     } catch (_) {}
   }
 
-  document.addEventListener("input", saveDraft);
-  document.addEventListener("change", saveDraft);
-  document.addEventListener("click", e => { if (e.target.closest("#kp, #kp-s")) setTimeout(saveDraft, 40); });
-  window.addEventListener("pagehide", saveDraft);
+  document.addEventListener("input", () => saveDraft(true));
+  document.addEventListener("change", () => saveDraft(true));
+  document.addEventListener("click", e => { if (e.target.closest("#kp, #kp-s")) setTimeout(() => saveDraft(true), 40); });
+  window.addEventListener("pagehide", () => { saveDraft(false); syncExamDraftNow(); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") saveDraft();
+    if (document.visibilityState === "hidden") {
+      saveDraft(false);
+      syncExamDraftNow();
+    }
   });
 
   if (document.readyState === "loading") {
@@ -989,8 +1036,8 @@
       if (prevRaw && !localStorage.getItem(storageKey)) {
         try { localStorage.setItem(storageKey, prevRaw); } catch (_) {}
       }
-      loadDraft();
     }
+    loadDraft();
 
     const isStaff = ["owner", "super_admin", "moderator"].includes(st.role);
 
@@ -1258,11 +1305,12 @@
     const pct = total ? Math.round((score / total) * 100) : 0;
     const passed = pct >= minScore;
 
+    clearExamDraftLocal();
+
     if (window.MirasStudent && window.MirasStudent.isLoggedIn()) {
       await window.MirasStudent.sync({ examScore: pct });
     }
 
-    try { localStorage.removeItem(storageKey); } catch (_) {}
     sum.style.display = "block";
 
     if (passed) {
@@ -1298,9 +1346,10 @@
         </p>
         <button type="button" class="btn-retake" id="btn-retake">إعادة الاختبار من جديد</button>
       `;
-      document.getElementById("btn-retake").onclick = () => {
+      document.getElementById("btn-retake").onclick = async () => {
         if (!confirm("سيتم مسح إجاباتك الحالية والبدء بمحاولة جديدة، هل تريد المتابعة؟")) return;
-        localStorage.removeItem(storageKey);
+        clearExamDraftLocal();
+        await syncExamDraftNow();
         location.reload();
       };
     }
@@ -1308,9 +1357,10 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  document.getElementById("btn-reset").onclick = () => {
+  document.getElementById("btn-reset").onclick = async () => {
     if (!confirm("هل تريد مسح جميع إجاباتك في الاختبار؟")) return;
-    localStorage.removeItem(storageKey);
+    clearExamDraftLocal();
+    await syncExamDraftNow();
     location.reload();
   };
 })();

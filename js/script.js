@@ -612,34 +612,49 @@ const openKpFor = el => {
   showCard(el);
 };
 
+const hasCustomOrder = tbl =>
+  !!tbl && (
+    tbl.classList.contains("x12c") ||
+    tbl.classList.contains("x13") ||
+    (tbl.classList.contains("x12") && !!tbl.querySelector('input[data-k="a"]'))
+  );
+
 const getOrderedInputs = card => {
   if (!card) return [];
   const isVis = el => {
     const td = el.closest("td");
     return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
   };
-  const tbl = card.querySelector("table.x12c");
-  if (!tbl) {
+  const tbl = card.matches && card.matches("table")
+    ? card
+    : card.querySelector("table.x12c, table.x13, table.x12");
+
+  if (!hasCustomOrder(tbl)) {
     return Array.from(card.querySelectorAll("input:not(:disabled)")).filter(isVis);
   }
+
   const byK = {};
   tbl.querySelectorAll("input[data-k]:not(:disabled)").forEach(el => {
     if (isVis(el)) byK[el.dataset.k] = el;
   });
-  const oKeys = Object.keys(byK).filter(k => /^o\d+$/.test(k)).sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10));
-  const sKeys = Object.keys(byK).filter(k => /^s\d+$/.test(k)).sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10));
-  return ["az", "zs", "rem", "ar", "rt", ...oKeys, "mr", "mz", "t", ...sKeys]
-    .map(k => byK[k])
-    .filter(Boolean);
-};
+  const sortedKeys = prefix =>
+    Object.keys(byK)
+      .filter(k => new RegExp("^" + prefix + "\\d+$").test(k))
+      .sort((a, b) => parseInt(a.slice(prefix.length), 10) - parseInt(b.slice(prefix.length), 10));
 
-/* ضبط ترتيب زر «التالي» لكيبورد الجوال تلقائياً في جداول الرد (.x12c) */
-if (document.querySelector("table.x12c")) {
-  let tabSeq = 1;
-  document.querySelectorAll(".ec").forEach(card => {
-    getOrderedInputs(card).forEach(inp => { inp.tabIndex = tabSeq++; });
-  });
-}
+  let keys = [];
+  if (tbl.classList.contains("x12c")) {
+    /* الرد مع أحد الزوجين: ٤ -> ٥ -> ٦ -> ٧ -> (٩،١٠..) -> ١١ -> ١٢ -> ١٣ -> ١٤ -> (١٥،١٦،١٧..) */
+    keys = ["az", "zs", "rem", "ar", ...sortedKeys("o"), "rt", "mr", "mz", "t", ...sortedKeys("s")];
+  } else if (tbl.classList.contains("x13")) {
+    /* الانكسار (جنس واحد وأجناس): ١ -> (٢،٣،٤..) -> (٥،٦،٧..) -> ٨ -> ٩ -> (١٠،١١،١٢..) */
+    keys = ["a", ...sortedKeys("s"), ...sortedKeys("h"), "x", "t", ...sortedKeys("f")];
+  } else {
+    /* الرد بدون أحد الزوجين (بأصل قديم ومردود إليه): الأصل -> السهام -> المردود إليه */
+    keys = ["a", ...sortedKeys("s"), "t"];
+  }
+  return keys.map(k => byK[k]).filter(Boolean);
+};
 
 const moveToNextMi = currentEl => {
   const card = currentEl.closest(".ec");
@@ -657,7 +672,7 @@ const moveToNextMi = currentEl => {
       openKpFor(nextMi);
       return;
     }
-    const firstInput = card.querySelector("table.x12c")
+    const firstInput = hasCustomOrder(card.querySelector("table"))
       ? getOrderedInputs(card)[0]
       : card.querySelector('input[data-k="t"]:not(:disabled), input:not(:disabled)');
     if (firstInput) {
@@ -789,8 +804,8 @@ document.addEventListener("keydown", e => {
 
   let target = null;
 
-  if (table.classList.contains("x12c") && (e.key === "Enter" || e.key === "Tab")) {
-    const ordered = getOrderedInputs(t.closest(".ec"));
+  if (hasCustomOrder(table) && (e.key === "Enter" || e.key === "Tab")) {
+    const ordered = getOrderedInputs(t.closest(".ec") || table);
     const idx = ordered.indexOf(t);
     target = (idx !== -1 && idx < ordered.length - 1) ? ordered[idx + 1] : null;
   } else if (e.key === "ArrowDown" || e.key === "Enter" || e.key === "Tab") {
@@ -870,14 +885,19 @@ document.addEventListener("keydown", e => {
         firstMi.focus();
         openKpFor(firstMi);
       } else if (nextCard) {
+        const nextTbl = nextCard.matches && nextCard.matches("table")
+          ? nextCard
+          : nextCard.querySelector("table");
         const getBox = el => (el.closest("td") || el).getBoundingClientRect();
-        const firstInp = Array.from(nextCard.querySelectorAll("input:not(:disabled)"))
-          .filter(isVis)
-          .sort((a, b) => {
-            const ra = getBox(a), rb = getBox(b);
-            const dx = rb.right - ra.right;
-            return Math.abs(dx) > 8 ? dx : ra.top - rb.top;
-          })[0];
+        const firstInp = hasCustomOrder(nextTbl)
+          ? getOrderedInputs(nextTbl)[0]
+          : Array.from(nextCard.querySelectorAll("input:not(:disabled)"))
+              .filter(isVis)
+              .sort((a, b) => {
+                const ra = getBox(a), rb = getBox(b);
+                const dx = rb.right - ra.right;
+                return Math.abs(dx) > 8 ? dx : ra.top - rb.top;
+              })[0];
         if (firstInp) {
           firstInp.focus();
           firstInp.select();
@@ -1413,8 +1433,8 @@ document.addEventListener("keydown", e => {
     } else if (tbl) {
       // آخر سطر في العمود الأول -> إغلاق الكيبورد والانتقال مباشرة لأول خانة في العمود الثاني (الأصل)
       closeKp();
-      const firstInp = tbl.classList.contains("x12c")
-        ? getOrderedInputs(tbl.closest(".ec"))[0]
+      const firstInp = hasCustomOrder(tbl)
+        ? getOrderedInputs(tbl.closest(".ec") || tbl)[0]
         : tbl.querySelector("input");
       if (firstInp) {
         firstInp.focus();
@@ -1527,9 +1547,8 @@ document.addEventListener("input", e => {
   window.addEventListener("load", applyTanzeelTabOrder);
 })();
 
-
-/* ===== ضبط الترتيب العمودي لزر «التالي» على الجوال لجميع جداول .x ===== */
-(function initVerticalMobileOrder() {
+/* ===== توحيد ترتيب زر «التالي» (Tab/Enter وكيبورد الجوال) لجميع الجداول ===== */
+(function initAllTableTabOrders() {
   const isVis = el => {
     const td = el.closest("td");
     return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
@@ -1537,107 +1556,55 @@ document.addEventListener("input", e => {
 
   const getBox = el => (el.closest("td") || el).getBoundingClientRect();
 
-  function applyVerticalTabOrder() {
-    const tables = Array.from(document.querySelectorAll(".ec table.x:not(.x12c)"));
+  const isTanzeelTable = tbl =>
+    Array.from(tbl.querySelectorAll("th, td")).some(c => c.textContent.trim() === "التنزيل");
+
+  function applyAllTabOrders() {
+    const tables = Array.from(document.querySelectorAll(".ec table"));
     if (!tables.length) return;
 
-    let seq = 1;
+    const allOrdered = [];
     tables.forEach(tbl => {
-      // تخطي جداول التنزيل لأن لها ترتيباً مستقلاً بالفعل
-      if (Array.from(tbl.querySelectorAll("th, td")).some(c => c.textContent.trim() === "التنزيل")) return;
+      if (isTanzeelTable(tbl)) return;
 
       const allInps = Array.from(tbl.querySelectorAll("input"));
       allInps.forEach(inp => {
         if (!isVis(inp) || inp.disabled) inp.tabIndex = -1;
       });
 
-      const visible = allInps
-        .filter(inp => !inp.disabled && isVis(inp))
-        .sort((a, b) => {
-          const ra = getBox(a), rb = getBox(b);
-          const dx = rb.right - ra.right; // العمود الأيمن أولاً (RTL)
-          return Math.abs(dx) > 6 ? dx : ra.top - rb.top; // من الأعلى للأسفل داخل كل عمود
-        });
+      const visible = hasCustomOrder(tbl)
+        ? getOrderedInputs(tbl)
+        : allInps
+            .filter(inp => !inp.disabled && isVis(inp))
+            .sort((a, b) => {
+              const ra = getBox(a), rb = getBox(b);
+              const dx = rb.right - ra.right;
+              return Math.abs(dx) > 6 ? dx : ra.top - rb.top;
+            });
 
-      visible.forEach((inp, idx) => {
-        inp.tabIndex = seq++;
-        inp.setAttribute("enterkeyhint", idx === visible.length - 1 ? "done" : "next");
-      });
+      allOrdered.push(...visible);
+    });
+
+    allOrdered.forEach((inp, idx) => {
+      inp.tabIndex = idx + 1;
+      inp.setAttribute("enterkeyhint", idx === allOrdered.length - 1 ? "done" : "next");
     });
   }
 
-  window.refreshVerticalTabOrder = applyVerticalTabOrder;
+  window.refreshVerticalTabOrder = applyAllTabOrders;
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(applyVerticalTabOrder));
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(applyAllTabOrders));
   } else {
-    requestAnimationFrame(applyVerticalTabOrder);
+    requestAnimationFrame(applyAllTabOrders);
   }
-  window.addEventListener("load", applyVerticalTabOrder);
-  window.addEventListener("resize", applyVerticalTabOrder);
+  window.addEventListener("load", applyAllTabOrders);
+  window.addEventListener("resize", applyAllTabOrders);
 
-  // إعادة الترتيب تلقائياً بعد أي دمج أو فك دمج للخلايا
+  /* إعادة الترتيب تلقائياً بعد أي دمج أو فك دمج للخلايا */
   document.addEventListener("click", e => {
-    if (e.target && e.target.closest("#kp-s")) {
-      setTimeout(applyVerticalTabOrder, 30);
+    if (e.target && e.target.closest("#kp-s, #kp")) {
+      setTimeout(applyAllTabOrders, 30);
     }
-  });
-})();
-
-/* ترتيب الانتقال عمودياً (من الأعلى للأسفل ثم العمود التالي) في جداول التمارين */
-(function setupVerticalTabOrder() {
-  let tabCounter = 1;
-
-  document.querySelectorAll(".ec table").forEach(table => {
-    if (table.classList.contains("x12c") || Array.from(table.querySelectorAll("th, td")).some(c => c.textContent.trim() === "التنزيل")) return;
-    const rows = Array.from(table.rows);
-    const grid = [];
-    const items = [];
-
-    rows.forEach((tr, r) => {
-      if (!grid[r]) grid[r] = [];
-      let c = 0;
-
-      Array.from(tr.cells).forEach(cell => {
-        while (grid[r][c]) c++;
-        const rs = cell.rowSpan || 1;
-        const cs = cell.colSpan || 1;
-
-        for (let dr = 0; dr < rs; dr++) {
-          if (!grid[r + dr]) grid[r + dr] = [];
-          for (let dc = 0; dc < cs; dc++) {
-            grid[r + dr][c + dc] = true;
-          }
-        }
-
-        const inputs = cell.querySelectorAll("input:not([disabled]):not([readonly])");
-        inputs.forEach((inp, idx) => {
-          items.push({ inp, r, c, idx });
-        });
-
-        c += cs;
-      });
-    });
-
-    // الترتيب: العمود أولاً (من اليمين لليسار) ثم الصف (من الأعلى للأسفل)
-    items.sort((a, b) => (a.c - b.c) || (a.r - b.r) || (a.idx - b.idx));
-
-    items.forEach((item, i) => {
-      item.inp.setAttribute("tabindex", tabCounter++);
-      item.inp.setAttribute("enterkeyhint", i === items.length - 1 ? "done" : "next");
-
-      item.inp.addEventListener("keydown", e => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const next = items[i + 1];
-          if (next) {
-            next.inp.focus();
-            next.inp.select?.();
-          } else {
-            item.inp.blur();
-          }
-        }
-      });
-    });
   });
 })();

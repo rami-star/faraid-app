@@ -67,6 +67,9 @@
     return count;
   }
 
+  const EXAM_DRAFT_PREFIX = "miras_cert_exam_v5_";
+  const EXAM_CLEARED_PREFIX = "miras_cert_exam_cleared_v5_";
+
   function collectLocalProgress() {
     const doneChapters = [];
     const groups = {};
@@ -79,7 +82,18 @@
         try { groups[k] = JSON.parse(localStorage.getItem(k) || "{}"); } catch (_) {}
       }
     }
-    return { doneChapters, groups };
+
+    let examDraft = null;
+    let examDraftClearedAt = 0;
+    if (currentUser && currentUser.id) {
+      try {
+        const rawDraft = localStorage.getItem(EXAM_DRAFT_PREFIX + currentUser.id);
+        if (rawDraft) examDraft = JSON.parse(rawDraft);
+      } catch (_) {}
+      examDraftClearedAt = Number(localStorage.getItem(EXAM_CLEARED_PREFIX + currentUser.id) || 0);
+    }
+
+    return { doneChapters, groups, examDraft, examDraftClearedAt };
   }
 
   function applyCloudProgress(progressData) {
@@ -100,6 +114,28 @@
         }
       });
     }
+
+    if (currentUser && currentUser.id) {
+      const draftKey = EXAM_DRAFT_PREFIX + currentUser.id;
+      const clearedKey = EXAM_CLEARED_PREFIX + currentUser.id;
+      let localDraft = null;
+      try { localDraft = JSON.parse(localStorage.getItem(draftKey) || "null"); } catch (_) {}
+      const localTs = Number(localDraft?.updatedAt || 0);
+      const localClearedAt = Number(localStorage.getItem(clearedKey) || 0);
+      const cloudDraft = (progressData.examDraft && typeof progressData.examDraft === "object")
+        ? progressData.examDraft
+        : null;
+      const cloudTs = Number(cloudDraft?.updatedAt || 0);
+      const cloudClearedAt = Number(progressData.examDraftClearedAt || 0);
+
+      if (cloudClearedAt > Math.max(localTs, cloudTs, localClearedAt)) {
+        localStorage.removeItem(draftKey);
+        localStorage.setItem(clearedKey, String(cloudClearedAt));
+      } else if (cloudDraft && cloudTs > Math.max(localTs, localClearedAt)) {
+        try { localStorage.setItem(draftKey, JSON.stringify(cloudDraft)); } catch (_) {}
+      }
+    }
+
     if (countCompletedChapters() >= 25) {
       localStorage.setItem("miras_book_completed", "1");
     }
