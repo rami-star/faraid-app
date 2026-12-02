@@ -476,14 +476,27 @@ kpS.onclick = e => {
   if (b.dataset.a === "unmerge-s") unmergeCellS(si);
 };
 
-function getShareRows(table, prefix = "s") {
-  const re = new RegExp("^" + prefix + "\\d+$");
-  return Array.from(table.querySelectorAll("tr"))
-    .map(tr => {
-      const inp = Array.from(tr.querySelectorAll("input[data-k]")).find(el => re.test(el.dataset.k));
-      return inp ? { tr, td: inp.closest("td"), inp } : null;
-    })
-    .filter(Boolean);
+function getShareRows(table, target = "s") {
+  if (typeof target === "string") {
+    const re = new RegExp("^" + target + "\\d+$");
+    return Array.from(table.querySelectorAll("tr"))
+      .map(tr => {
+        const inp = Array.from(tr.querySelectorAll("input[data-k]")).find(el => re.test(el.dataset.k));
+        return inp ? { tr, td: inp.closest("td"), inp } : null;
+      })
+      .filter(Boolean);
+  }
+  const colKey = target && target.dataset && target.dataset.mergeCol;
+  if (colKey) {
+    return Array.from(table.querySelectorAll("tr"))
+      .map(tr => {
+        const inp = tr.querySelector(`input[data-merge-col="${colKey}"]`);
+        return inp ? { tr, td: inp.closest("td"), inp } : null;
+      })
+      .filter(Boolean);
+  }
+  const prefix = ((target && target.dataset && target.dataset.k) || "s")[0];
+  return getShareRows(table, prefix);
 }
 
 function mergeDownS(inp) {
@@ -491,8 +504,7 @@ function mergeDownS(inp) {
   const td = inp.closest("td");
   const table = td && td.closest("table");
   if (!table) return;
-  const prefix = (inp.dataset.k || "s")[0];
-  const rows = getShareRows(table, prefix);
+  const rows = getShareRows(table, inp);
   const idx = rows.findIndex(r => r.td === td);
   if (idx === -1) return;
 
@@ -519,8 +531,7 @@ function unmergeCellS(inp) {
   const span = td ? (td.rowSpan || 1) : 1;
   if (!table || span <= 1) return;
 
-  const prefix = (inp.dataset.k || "s")[0];
-  const rows = getShareRows(table, prefix);
+  const rows = getShareRows(table, inp);
   const idx = rows.findIndex(r => r.td === td);
 
   for (let i = idx + 1; i < idx + span; i++) {
@@ -561,7 +572,7 @@ function checkMandatoryMergeS(g, i, item, table, started, paint = true) {
 /* إظهار الشريط المصغر عند التركيز على خانة سهم أو محفوظ */
 document.addEventListener("focusin", e => {
   const t = e.target;
-  if (t.tagName === "INPUT" && /^[sh]\d+$/.test(t.dataset.k || "")) {
+  if (t.tagName === "INPUT" && (/^[sh]\d+$/.test(t.dataset.k || "") || !!t.dataset.mergeCol)) {
     si = t;
     kpS.hidden = false;
   } else if (!kpS.contains(t)) {
@@ -750,7 +761,8 @@ window.addEventListener("scroll", () => {
 
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.tagName === "INPUT") {
+  const type = (t.getAttribute("type") || "text").toLowerCase();
+  if (t.tagName === "INPUT" && type === "text" && !!t.closest("table")) {
     const p = t.selectionStart;
     t.value = ar(t.value);
     try { t.setSelectionRange(p, p); } catch (_) {}

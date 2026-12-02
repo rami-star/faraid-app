@@ -86,6 +86,17 @@
     table.shabak td.cell-share input { width: 58px; }
     table.shabak td.cell-js     { background: #fff; height: 34px; }
     table.shabak td.cell-js input { color: #d35400; font-size: 17px; width: 58px; }
+    table.shabak th.col-jam { background: #a8f0d1; color: #000; font-weight: 700; padding: 0 6px; white-space: nowrap; }
+    table.shabak td.cell-radd-orig { width: 92px; min-width: 92px; padding: 0; }
+    table.shabak .radd-pair { display: flex; align-items: center; width: 100%; height: 100%; }
+    table.shabak .radd-pair input { flex: 1; width: 50% !important; min-width: 0; }
+    table.shabak .radd-pair input:first-child { border-left: 1px dashed #8fa3bf; color: #b91c1c; }
+
+    /* هيكل التنزيل مع أحد الزوجين (س٤٢) */
+    table.ts-tbl th.ts-heirs-h { background: #dfeaff; color: #17375e; min-width: 155px; font-weight: 700; padding: 0 10px; }
+    table.ts-tbl td.ts-blank { background: #f8fafc; }
+    table.ts-tbl td.ts-jam-orig { background: #a8f0d1; width: 66px; }
+    table.ts-tbl td.ts-jam-orig input { width: 60px; }
 
     table.shabak td.cell-extra-total { background: #a8f0d1; width: 92px; max-width: 92px; padding: 0 4px; }
     table.shabak td.cell-extra       { background: #f8fbff; width: 92px; max-width: 92px; padding: 0 4px; }
@@ -251,7 +262,7 @@
     @media (max-width: 600px) {
       body { padding: 8px; }
       .q-card { padding: 11px 10px; }
-      table.shabak[data-type="basic"] { width: 100%; font-size: 16px; }
+      table.shabak[data-type="basic"] { width: auto; min-width: 100%; font-size: 16px; }
       table.shabak[data-type="basic"] th,
       table.shabak[data-type="basic"] td { height: 38px; }
       table.shabak[data-type="basic"] th.col-ansiba,
@@ -381,7 +392,7 @@
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=8"></script>
 <script src="js/student.js?v=8"></script>
-<script src="js/exam-data.js?v=7"></script>
+<script src="js/exam-data.js?v=8"></script>
 <script>
 (function () {
   "use strict";
@@ -389,7 +400,18 @@
   const SECTION_IDS = ["sec-theory", "sec-basic", "sec-special", "sec-munasakhat"];
   const SECTION_NAMES = ["القسم النظري", "الفروض والانكسار", "التقديرات والتنزيل والتركات", "المناسخات"];
   let currentSecIdx = 0;
-  let storageKey = "miras_cert_exam_v4";
+
+  function getInitialStorageKey() {
+    try {
+      const cached = JSON.parse(localStorage.getItem("miras_cached_profile") || "null");
+      if (cached && cached.id) return "miras_cert_exam_v5_" + cached.id;
+      const lastUid = localStorage.getItem("miras_last_uid");
+      if (lastUid) return "miras_cert_exam_v5_" + lastUid;
+    } catch (_) {}
+    return "miras_cert_exam_v5";
+  }
+
+  let storageKey = getInitialStorageKey();
 
   function showToast(msg) {
     const t = document.getElementById("exam-toast");
@@ -428,6 +450,7 @@
   const arNum = s => String(s).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   const toEn = s => String(s || "")
     .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
     .replace(/[,،%٪\s]/g, "")
     .trim();
   const toVal = raw => {
@@ -437,7 +460,8 @@
   const toPct = raw => {
     const t = String(raw || "")
       .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-      .replace(/[,،]/g, ".")
+      .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+      .replace(/[,،٫]/g, ".")
       .replace(/[%٪\s]/g, "")
       .trim();
     return t === "" ? NaN : Number(t);
@@ -446,6 +470,7 @@
     .replace(/[أإآ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
+    .replace(/شقيقه|شقيق/g, "ش")
     .replace(/(^|\s)ال(?=\S)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
@@ -481,7 +506,7 @@
     theoryBox.appendChild(card);
   });
 
-  /* أ) الشباك الأساسي + التركات */
+  /* أ) الشباك الأساسي + الرد + التركات */
   function buildBasicTable(q) {
     const showJsRow = q.cols > 1 || q.hasJsRow;
     const hasExtra = !!(q.extraCol);
@@ -489,7 +514,11 @@
     if (showJsRow) {
       let jsCells = "";
       for (let c = 0; c < q.cols; c++) {
-        jsCells += `<td class="cell-js">${c < q.cols - 1 ? `<input type="text" class="js-inp" data-col="${c}">` : ""}</td>`;
+        if (c === q.cols - 1 && q.cols > 1) {
+          jsCells += `<th class="col-jam">الجامعة</th>`;
+        } else {
+          jsCells += `<td class="cell-js"><input type="text" class="js-inp" data-col="${c}"></td>`;
+        }
       }
       const extraJs = hasExtra ? `<td class="cell-js"><input type="text" class="extra-js-inp"></td>` : "";
       jsRow = `<tr><th class="col-ansiba" rowspan="2">الأنصباء</th><th class="col-heirs" rowspan="2">الورثة</th>${jsCells}${extraJs}</tr>`;
@@ -497,7 +526,17 @@
 
     let originCells = "";
     for (let c = 0; c < q.cols; c++) {
-      originCells += `<td class="cell-origin"><input type="text" class="orig-inp" data-col="${c}"></td>`;
+      if (q.raddCol === c) {
+        originCells += `
+          <td class="cell-origin cell-radd-orig">
+            <div class="radd-pair">
+              <input type="text" class="radd-base-inp" data-radd-col="${c}" title="الأصل قبل الرد">
+              <input type="text" class="orig-inp" data-col="${c}" title="المردود إليه">
+            </div>
+          </td>`;
+      } else {
+        originCells += `<td class="cell-origin"><input type="text" class="orig-inp" data-col="${c}"></td>`;
+      }
     }
 
     const extraTotalTd = hasExtra ? `<td class="cell-extra-total"><input type="text" class="extra-total-inp"></td>` : "";
@@ -509,8 +548,7 @@
     q.heirs.forEach((heir, r) => {
       let shareCells = "";
       for (let c = 0; c < q.cols; c++) {
-        const kAttr = (c === q.cols - 1) ? `data-k="s${r}"` : "";
-        shareCells += `<td class="cell-share"><input type="text" class="share-inp" ${kAttr} data-row="${r}" data-col="${c}"></td>`;
+        shareCells += `<td class="cell-share"><input type="text" class="share-inp" data-merge-col="c${c}" data-row="${r}" data-col="${c}"></td>`;
       }
       const extraTd = hasExtra ? `<td class="cell-extra"><input type="text" class="extra-inp" data-row="${r}"></td>` : "";
       rowsHtml += `
@@ -576,19 +614,57 @@
 
     const body = q.rows.map((rowObj, r) => {
       const tzCell = rowObj.tanzil !== undefined
-        ? `<td class="tz-tanzil" rowspan="${rowObj.tanzilSpan || 1}"><input type="text" class="tz-inp" data-tz-row="${r}"></td>`
+        ? `<td class="tz-tanzil" rowspan="${rowObj.tanzilSpan || 1}"><input type="text" class="tz-inp" data-tz-row="${r}" data-merge-col="tz"></td>`
         : "";
       return `
         <tr>
           <td class="tz-heir">${rowObj.heir}</td>
           ${tzCell}
-          <td class="tz-share"><input type="text" class="tz-share-inp" data-row="${r}"></td>
+          <td class="tz-share"><input type="text" class="tz-share-inp" data-row="${r}" data-merge-col="tzs"></td>
         </tr>`;
     }).join("");
 
     return `<table class="shabak tz-tbl" data-qid="${q.id}" data-type="tanzil">${head}${body}</table>`;
   }
 
+  /* ج-١-ب) هيكل التنزيل مع أحد الزوجين (الزوجية + التنزيل + الجامعة) */
+  function buildTanzilSpouseTable(q) {
+    const row1 = `
+      <tr>
+        <th colspan="2" rowspan="2" class="ts-heirs-h">الورثة</th>
+        <td class="cell-js"><input type="text" class="ts-sp-js"></td>
+        <th rowspan="2" class="tz-tanzil-h">التنزيل</th>
+        <td class="cell-js"><input type="text" class="ts-tz-js"></td>
+        <td rowspan="2" class="ts-jam-orig"><input type="text" class="ts-jam-orig-inp" title="الجامعة"></td>
+      </tr>`;
+
+    const row2 = `
+      <tr>
+        <td class="cell-origin"><input type="text" class="ts-sp-orig"></td>
+        <td class="cell-origin"><input type="text" class="ts-tz-orig"></td>
+      </tr>`;
+
+    const spouseRow = `
+      <tr>
+        <td class="cell-ansiba"><div class="mi" tabindex="0" data-row="0"></div></td>
+        <td class="cell-heir">${q.spouse.heir}</td>
+        <td class="cell-share"><input type="text" class="ts-sp-share" data-merge-col="tssp"></td>
+        <td class="ts-blank"></td>
+        <td class="ts-blank"></td>
+        <td class="tz-share"><input type="text" class="ts-jam-share" data-ts-row="spouse"></td>
+      </tr>`;
+
+    const bodyRows = q.rows.map((rowObj, r) => `
+      <tr>
+        <td colspan="2" class="cell-heir">${rowObj.heir}</td>
+        <td class="cell-share"><input type="text" class="ts-sp-share" data-merge-col="tssp"></td>
+        <td class="tz-tanzil"><input type="text" class="tz-inp" data-tz-row="${r}" data-merge-col="tstz"></td>
+        <td class="cell-share"><input type="text" class="ts-tz-share" data-merge-col="tstzs"></td>
+        <td class="tz-share"><input type="text" class="ts-jam-share" data-ts-row="${r}"></td>
+      </tr>`).join("");
+
+    return `<table class="shabak ts-tbl" data-qid="${q.id}" data-type="tanzil_spouse">${row1}${row2}${spouseRow}${bodyRows}</table>`;
+  }
   /* ج-٢) هيكل الوصية بعمودي الإجازة المطلقة والرد المطلق */
   function buildWasiyaDualTable(q) {
     const head = `
@@ -709,6 +785,7 @@
       let tblHtml = "";
       if (q.type === "estimation") tblHtml = buildEstimationTable(q);
       else if (q.type === "tanzil") tblHtml = buildTanzilTable(q);
+      else if (q.type === "tanzil_spouse") tblHtml = buildTanzilSpouseTable(q);
       else if (q.type === "wasiya_dual") tblHtml = buildWasiyaDualTable(q);
       else if (q.type === "munasakha") tblHtml = buildMunasakhaTable(q);
       else tblHtml = buildBasicTable(q);
@@ -756,42 +833,59 @@
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.onclick = () => {
-      saveDraft();
       const idx = SECTION_IDS.indexOf(btn.dataset.sec);
-      if (idx !== -1) switchSection(idx, true);
+      if (idx !== -1) {
+        switchSection(idx, true);
+        saveDraft();
+      }
     };
   });
 
   btnPrev.onclick = () => {
-    saveDraft();
     switchSection(currentSecIdx - 1, true);
+    saveDraft();
   };
 
   btnNext.onclick = () => {
-    saveDraft();
-    showToast(`✓ تم حفظ إجابات «${SECTION_NAMES[currentSecIdx]}»`);
+    const prevName = SECTION_NAMES[currentSecIdx];
     switchSection(currentSecIdx + 1, true);
+    saveDraft();
+    showToast(`✓ تم حفظ إجابات «${prevName}»`);
   };
 
   /* الحفظ والاسترجاع التلقائي (معزول لكل طالب) */
   const allShabak = [...DATA.basic, ...DATA.special, ...DATA.munasakhat];
 
   function saveDraft() {
-    const state = { theory: {}, shabak: {} };
+    const state = { secIdx: currentSecIdx, theory: {}, shabak: {} };
     DATA.theory.forEach(q => {
       if (q.type === "multi") {
-        state.theory[q.id] = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => el.value);
+        state.theory[q.id] = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => toEn(el.value));
       } else {
         const chk = document.querySelector(`input[name="${q.id}"]:checked`);
-        if (chk) state.theory[q.id] = chk.value;
+        if (chk) state.theory[q.id] = toEn(chk.value);
       }
     });
     allShabak.forEach(q => {
       const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
       if (!tbl) return;
+      const inps = Array.from(tbl.querySelectorAll("input"));
+      const mis = Array.from(tbl.querySelectorAll(".mi"));
+      const miSpans = {};
+      mis.forEach((m, idx) => {
+        const td = m.closest("td");
+        if (td && td.style.display !== "none" && (td.rowSpan || 1) > 1) miSpans[idx] = td.rowSpan;
+      });
+      const inpSpans = {};
+      inps.forEach((inp, idx) => {
+        const td = inp.closest("td");
+        if (td && td.style.display !== "none" && (td.rowSpan || 1) > 1 && inp.dataset.mergeCol) inpSpans[idx] = td.rowSpan;
+      });
       state.shabak[q.id] = {
-        inputs: Array.from(tbl.querySelectorAll("input")).map(i => i.value),
-        mis: Array.from(tbl.querySelectorAll(".mi")).map(m => m.dataset.v || "")
+        inputs: inps.map(i => i.value),
+        mis: mis.map(m => m.dataset.v || ""),
+        miSpans,
+        inpSpans
       };
     });
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
@@ -799,13 +893,21 @@
 
   function loadDraft() {
     try {
-      const state = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const state = JSON.parse(raw);
+      if (!state || typeof state !== "object") return;
+
       if (state.theory) {
         Object.entries(state.theory).forEach(([id, val]) => {
           if (Array.isArray(val)) {
-            val.forEach(v => { const el = document.querySelector(`input[name="${id}"][value="${v}"]`); if (el) el.checked = true; });
-          } else {
-            const r = document.querySelector(`input[name="${id}"][value="${val}"]`); if (r) r.checked = true;
+            val.forEach(v => {
+              const el = document.querySelector(`input[name="${id}"][value="${toEn(v)}"]`);
+              if (el) el.checked = true;
+            });
+          } else if (val !== undefined && val !== null && val !== "") {
+            const r = document.querySelector(`input[name="${id}"][value="${toEn(val)}"]`);
+            if (r) r.checked = true;
           }
         });
       }
@@ -814,8 +916,28 @@
           const tbl = document.querySelector(`table.shabak[data-qid="${id}"]`);
           if (!tbl) return;
           const inps = tbl.querySelectorAll("input");
-          (obj.inputs || []).forEach((v, i) => { if (inps[i]) inps[i].value = v; });
           const mis = tbl.querySelectorAll(".mi");
+
+          if (obj.miSpans && typeof mergeDown === "function") {
+            Object.entries(obj.miSpans).forEach(([idx, span]) => {
+              const el = mis[Number(idx)];
+              const td = el && el.closest("td");
+              if (el && td && td.style.display !== "none" && (td.rowSpan || 1) === 1) {
+                for (let k = 1; k < span; k++) mergeDown(el);
+              }
+            });
+          }
+          if (obj.inpSpans && typeof mergeDownS === "function") {
+            Object.entries(obj.inpSpans).forEach(([idx, span]) => {
+              const el = inps[Number(idx)];
+              const td = el && el.closest("td");
+              if (el && td && td.style.display !== "none" && (td.rowSpan || 1) === 1) {
+                for (let k = 1; k < span; k++) mergeDownS(el);
+              }
+            });
+          }
+
+          (obj.inputs || []).forEach((v, i) => { if (inps[i]) inps[i].value = v; });
           (obj.mis || []).forEach((v, i) => {
             if (mis[i] && v) {
               mis[i].dataset.v = v;
@@ -824,12 +946,26 @@
           });
         });
       }
+
+      if (typeof state.secIdx === "number" && state.secIdx >= 0 && state.secIdx < SECTION_IDS.length) {
+        switchSection(state.secIdx, false);
+      }
     } catch (_) {}
   }
 
   document.addEventListener("input", saveDraft);
   document.addEventListener("change", saveDraft);
-  document.addEventListener("click", e => { if (e.target.closest("#kp")) setTimeout(saveDraft, 40); });
+  document.addEventListener("click", e => { if (e.target.closest("#kp, #kp-s")) setTimeout(saveDraft, 40); });
+  window.addEventListener("pagehide", saveDraft);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveDraft();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadDraft);
+  } else {
+    loadDraft();
+  }
 
   /* التحقق الآمن عبر Supabase وتحميل مسودة الطالب */
   (async function verifyExamAccess() {
@@ -846,8 +982,15 @@
     }
 
     const st = window.MirasStudent.get();
-    storageKey = "miras_cert_exam_v4_" + st.id;
-    loadDraft();
+    const userKey = "miras_cert_exam_v5_" + st.id;
+    if (storageKey !== userKey) {
+      const prevRaw = localStorage.getItem(storageKey);
+      storageKey = userKey;
+      if (prevRaw && !localStorage.getItem(storageKey)) {
+        try { localStorage.setItem(storageKey, prevRaw); } catch (_) {}
+      }
+      loadDraft();
+    }
 
     const isStaff = ["owner", "super_admin", "moderator"].includes(st.role);
 
@@ -924,6 +1067,10 @@
     if (q.type === "tanzil") {
       return hasTxt(tbl.querySelector(".tz-orig-inp"));
     }
+    if (q.type === "tanzil_spouse") {
+      return hasTxt(tbl.querySelector(".ts-jam-orig-inp")) &&
+        Array.from(tbl.querySelectorAll(".ts-jam-share")).some(hasTxt);
+    }
     if (q.type === "wasiya_dual") {
       return q.colLabels.every((_, c) =>
         hasTxt(tbl.querySelector(`input[data-wd-tot="${c}"]`)) &&
@@ -936,7 +1083,8 @@
       return jamOk && pctOk;
     }
     const lastCol = q.cols - 1;
-    const origOk = hasTxt(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`));
+    const origOk = hasTxt(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`)) ||
+      (q.raddCol === lastCol && hasTxt(tbl.querySelector(`.radd-base-inp[data-radd-col="${lastCol}"]`)));
     const anyShare = Array.from(tbl.querySelectorAll(`.share-inp[data-col="${lastCol}"]`)).some(hasTxt);
     const extraOk = !q.extraCol || hasTxt(tbl.querySelector(".extra-total-inp"));
     return origOk && anyShare && extraOk;
@@ -958,7 +1106,31 @@
     return !!el && toVal(el.value) === exp;
   }
 
+  function chkPct(el, exp) {
+    if (!el) return false;
+    const v = toPct(el.value);
+    return !isNaN(v) && Math.abs(v - exp) <= 0.15;
+  }
+
+  function getVisibleTzInput(tbl, r) {
+    for (let j = r; j >= 0; j--) {
+      const inp = tbl.querySelector(`.tz-inp[data-tz-row="${j}"]`);
+      if (inp && inp.closest("td")?.style.display !== "none") return inp;
+    }
+    return null;
+  }
+
+  function matchesTanzil(rawVal, expectedStr, isOptional) {
+    const clean = normAr(rawVal);
+    if (isOptional && (clean === "" || clean === "-" || clean === "م" || clean === "غ" || clean === "ر")) {
+      return true;
+    }
+    if (!expectedStr) return isOptional ? true : clean === "";
+    return String(expectedStr).split("|").some(opt => normAr(opt) === clean);
+  }
+
   /* ===== التسليم والتصحيح الصامت (دون كشف الأخطاء) ===== */
+
   btnGrade.onclick = async () => {
     saveDraft();
 
@@ -994,12 +1166,12 @@
     DATA.theory.forEach(q => {
       let ok = false;
       if (q.type === "multi") {
-        const checked = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => Number(el.value)).sort((a, b) => a - b);
+        const checked = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => Number(toEn(el.value))).sort((a, b) => a - b);
         const expected = [...q.ans].sort((a, b) => a - b);
         ok = checked.length === expected.length && checked.every((v, i) => v === expected[i]);
       } else {
         const chk = document.querySelector(`input[name="${q.id}"]:checked`);
-        ok = !!chk && Number(chk.value) === q.ans;
+        ok = !!chk && Number(toEn(chk.value)) === q.ans;
       }
       if (ok) score++;
     });
@@ -1011,118 +1183,61 @@
       let ok = true;
 
       if (q.type === "estimation") {
-        if (q.expectedJs) {
-          q.expectedJs.forEach((exp, c) => {
-            if (!chkNum(tbl.querySelector(`input[data-est-js="${c}"]`), exp)) ok = false;
-          });
-        }
-        if (q.expectedOrigs) {
-          q.expectedOrigs.forEach((exp, c) => {
-            if (!chkNum(tbl.querySelector(`input[data-est-orig="${c}"]`), exp)) ok = false;
-          });
-        }
-        if (q.expectedCaseShares) {
-          q.expectedCaseShares.forEach((rowArr, r) => {
-            rowArr.forEach((exp, c) => {
-              if (!chkNum(tbl.querySelector(`input[data-est-r="${r}"][data-est-c="${c}"]`), exp)) ok = false;
-            });
-          });
-        }
         if (!chkNum(tbl.querySelector(".jam-orig-inp"), q.expectedJam)) ok = false;
         q.expectedJamShares.forEach((exp, r) => {
           if (!chkNum(tbl.querySelector(`.jam-share-inp[data-row="${r}"]`), exp)) ok = false;
         });
-        if (q.hasMawqoofFooter !== false && q.expectedMawqoof !== undefined) {
-          if (!chkNum(tbl.querySelector(".mq-q-inp"), q.expectedMawqoof)) ok = false;
-        }
-        if (q.hasMawqoofSplit) {
-          if (!chkNum(tbl.querySelector(".mq-total-inp"), q.expectedMawqoof)) ok = false;
-          if (q.expectedMawqoofShares) {
-            q.expectedMawqoofShares.forEach((rowArr, r) => {
-              rowArr.forEach((exp, c) => {
-                if (!chkNum(tbl.querySelector(`.mq-share-inp[data-row="${r}"][data-mc="${c}"]`), exp)) ok = false;
-              });
-            });
-          }
-        }
 
       } else if (q.type === "tanzil") {
         if (!chkNum(tbl.querySelector(".tz-orig-inp"), q.expectedOrigin)) ok = false;
         q.rows.forEach((rowObj, r) => {
           if (!chkNum(tbl.querySelector(`.tz-share-inp[data-row="${r}"]`), rowObj.share)) ok = false;
           if (rowObj.tanzil !== undefined) {
-            const inp = tbl.querySelector(`.tz-inp[data-tz-row="${r}"]`);
-            if (!inp || normAr(inp.value) !== normAr(rowObj.tanzil)) ok = false;
+            const inp = getVisibleTzInput(tbl, r);
+            if (!inp || !matchesTanzil(inp.value, rowObj.tanzil, !!rowObj.optionalTanzil)) ok = false;
+          }
+        });
+
+      } else if (q.type === "tanzil_spouse") {
+        if (!chkNum(tbl.querySelector(".ts-jam-orig-inp"), q.expectedJam)) ok = false;
+        if (!chkNum(tbl.querySelector('.ts-jam-share[data-ts-row="spouse"]'), q.spouse.jamShare)) ok = false;
+        q.rows.forEach((rowObj, r) => {
+          if (!chkNum(tbl.querySelector(`.ts-jam-share[data-ts-row="${r}"]`), rowObj.jamShare)) ok = false;
+          if (rowObj.tanzil !== undefined) {
+            const inp = getVisibleTzInput(tbl, r);
+            if (!inp || !matchesTanzil(inp.value, rowObj.tanzil, !!rowObj.optionalTanzil)) ok = false;
           }
         });
 
       } else if (q.type === "wasiya_dual") {
-        q.expectedTotals.forEach((exp, c) => {
-          if (!chkNum(tbl.querySelector(`input[data-wd-tot="${c}"]`), exp)) ok = false;
+        q.expectedTotals.forEach((expTot, c) => {
+          if (!chkNum(tbl.querySelector(`input[data-wd-tot="${c}"]`), expTot)) ok = false;
         });
-        q.rows.forEach((rowObj, r) => {
-          rowObj.expected.forEach((exp, c) => {
-            if (!chkNum(tbl.querySelector(`input[data-wd-r="${r}"][data-wd-c="${c}"]`), exp)) ok = false;
+        q.expectedCols.forEach((colArr, c) => {
+          colArr.forEach((exp, r) => {
+            if (!chkNum(tbl.querySelector(`input[data-wd-c="${c}"][data-wd-r="${r}"]`), exp)) ok = false;
           });
         });
 
       } else if (q.type === "munasakha") {
-        if (q.firstJs !== undefined && !chkNum(tbl.querySelector(`input[data-m-first-js="1"]`), q.firstJs)) ok = false;
-        if (q.firstOrigin !== undefined && !chkNum(tbl.querySelector(`input[data-m-first-orig="1"]`), q.firstOrigin)) ok = false;
-        q.rows.forEach((rowObj, r) => {
-          if ((rowObj.startDeath ?? -1) === -1) {
-            if (!chkNum(tbl.querySelector(`input[data-m-fshare="${r}"]`), rowObj.firstShare || 0)) ok = false;
-          }
+        if (!chkNum(tbl.querySelector(".mun-final-jam"), q.expectedFinalJam)) ok = false;
+        q.expectedFinalShares.forEach((exp, r) => {
+          if (!chkNum(tbl.querySelector(`.mun-final-share[data-row="${r}"]`), exp)) ok = false;
         });
-
-        q.deaths.forEach((d, idx) => {
-          const isLast = idx === q.deaths.length - 1;
-          if (d.js !== undefined && !chkNum(tbl.querySelector(`input[data-m-js="${idx}"]`), d.js)) ok = false;
-          if (d.origin !== undefined && !chkNum(tbl.querySelector(`input[data-m-orig="${idx}"]`), d.origin)) ok = false;
-
-          tbl.querySelectorAll(`input[data-m-sub^="${idx}-"]`).forEach(inp => {
-            const r = Number(inp.dataset.mSub.split("-")[1]);
-            const exp = (d.subShares && d.subShares[r]) ? d.subShares[r] : 0;
-            if (!chkNum(inp, exp)) ok = false;
-          });
-
-          if (!isLast && d.jamJs !== undefined) {
-            if (!chkNum(tbl.querySelector(`input[data-m-jam-js="${idx}"]`), d.jamJs)) ok = false;
-          }
-
-          const jamInp = tbl.querySelector(`input[data-m-jam="${idx}"]`);
-          const jShareInps = Array.from(tbl.querySelectorAll(`input[data-m-jshare^="${idx}-"]`));
-
-          if (isLast && d.altJam !== undefined) {
-            const matchMain = jamInp && toVal(jamInp.value) === d.jam &&
-              jShareInps.every(inp => toVal(inp.value) === ((d.jamShares && d.jamShares[Number(inp.dataset.mJshare.split("-")[1])]) || 0));
-            const matchAlt = jamInp && toVal(jamInp.value) === d.altJam &&
-              jShareInps.every(inp => toVal(inp.value) === ((d.altJamShares && d.altJamShares[Number(inp.dataset.mJshare.split("-")[1])]) || 0));
-            if (!matchMain && !matchAlt) ok = false;
-          } else {
-            if (d.jam !== undefined && !chkNum(jamInp, d.jam)) ok = false;
-            jShareInps.forEach(inp => {
-              const r = Number(inp.dataset.mJshare.split("-")[1]);
-              const exp = (d.jamShares && d.jamShares[r]) ? d.jamShares[r] : 0;
-              if (!chkNum(inp, exp)) ok = false;
-            });
-          }
-        });
-
         if (q.hasPct) {
-          const totInp = tbl.querySelector(`input[data-m-pct-tot="1"]`);
-          const tv = toPct(totInp ? totInp.value : "");
-          if (isNaN(tv) || Math.abs(tv - (q.pctTotal || 100)) > 0.05) ok = false;
-          Object.entries(q.expectedPct || {}).forEach(([r, exp]) => {
-            const inp = tbl.querySelector(`input[data-m-pct="${r}"]`);
-            const v = toPct(inp ? inp.value : "");
-            if (isNaN(v) || Math.abs(v - exp) > 0.05) ok = false;
+          if (!chkPct(tbl.querySelector('input[data-m-pct-tot="1"]'), 100)) ok = false;
+          q.expectedPct.forEach((exp, r) => {
+            if (!chkPct(tbl.querySelector(`input[data-m-pct="${r}"]`), exp)) ok = false;
           });
         }
 
       } else {
         const lastCol = q.cols - 1;
-        if (!chkNum(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`), q.expectedOrigin)) ok = false;
+        const lastOrigEl = tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`);
+        const raddBaseEl = (q.raddCol === lastCol) ? tbl.querySelector(`.radd-base-inp[data-radd-col="${lastCol}"]`) : null;
+        const origOk = chkNum(lastOrigEl, q.expectedOrigin) ||
+          (raddBaseEl && (!lastOrigEl || !String(lastOrigEl.value || "").trim()) && chkNum(raddBaseEl, q.expectedOrigin));
+        if (!origOk) ok = false;
         q.expectedShares.forEach((exp, r) => {
           if (!chkNum(tbl.querySelector(`.share-inp[data-row="${r}"][data-col="${lastCol}"]`), exp)) ok = false;
         });
@@ -1147,6 +1262,7 @@
       await window.MirasStudent.sync({ examScore: pct });
     }
 
+    try { localStorage.removeItem(storageKey); } catch (_) {}
     sum.style.display = "block";
 
     if (passed) {
@@ -1200,6 +1316,6 @@
 })();
 </script>
 
-<script src="js/script.js?v=7"></script>
+<script src="js/script.js?v=9"></script>
 </body>
 </html>

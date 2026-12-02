@@ -4,6 +4,23 @@
 (function () {
   "use strict";
 
+  /* تحويل فوري للمالك إلى لوحة التحكم قبل تحميل واجهة الطلاب */
+  function redirectOwnerIfNeeded(profile) {
+    if (!profile || profile.role !== "owner") return false;
+    const isAdminPage = /admin\.html$/i.test(location.pathname);
+    const isCertPreview = location.search.includes("testcert=1");
+    if (!isAdminPage && !isCertPreview) {
+      location.replace("admin.html");
+      return true;
+    }
+    return false;
+  }
+
+  try {
+    const cachedOwner = JSON.parse(localStorage.getItem("miras_cached_profile") || "null");
+    if (redirectOwnerIfNeeded(cachedOwner)) return;
+  } catch (_) {}
+
   let currentUser = null;
   let currentProfile = null;
   let appSettings = {
@@ -713,6 +730,7 @@
   }
 
   function onAuthUpdated() {
+    if (redirectOwnerIfNeeded(currentProfile)) return;
     renderStudentBar();
     // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال
     if (currentProfile && (!currentProfile.nationality || !currentProfile.phone)) {
