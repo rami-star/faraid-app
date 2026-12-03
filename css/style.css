@@ -713,9 +713,8 @@ html.book-ready .pg {
   font-size: 13px !important;
 }
 
-/* شطب أصل المسألة القديم في العول والرد بخط أحمر */
-.ec table:has(tr:first-child th[rowspan="2"]) tr:nth-child(2) td:only-child input,
-#p71 input[data-k="ar"] {
+/* شطب أصل المسألة القديم في العول والرد بعد التصحيح فقط */
+.ec input.is-struck {
   text-decoration: line-through !important;
   text-decoration-color: #d92b2b !important;
   text-decoration-thickness: 2px !important;

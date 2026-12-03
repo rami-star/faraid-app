@@ -1,4 +1,4 @@
-const CACHE_NAME = "faraid-app-v1.0.0.8.3";
+const CACHE_NAME = "faraid-app-v1.0.0.8.4";
 
 const CORE_ASSETS = [
   "./",
@@ -80,26 +80,28 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(
-        CORE_ASSETS.map((url) =>
-          cache.add(new Request(encodeURI(url), { cache: "reload" }))
+    caches.open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          CORE_ASSETS.map((url) =>
+            cache.add(new Request(encodeURI(url), { cache: "reload" }))
+          )
         )
       )
-    )
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        )
       )
-    )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (e) => {
@@ -108,10 +110,22 @@ self.addEventListener("fetch", (e) => {
   if (reqUrl.origin !== self.location.origin) return;
   if (reqUrl.pathname.endsWith("/admin.html")) return;
 
+  const isCodeAsset =
+    e.request.mode === "navigate" ||
+    /\.(html|js|css|json)$/i.test(reqUrl.pathname) ||
+    reqUrl.pathname.endsWith("/");
+
+  const fetchReq = isCodeAsset
+    ? new Request(e.request.url, { cache: "no-cache", credentials: "same-origin" })
+    : e.request;
+
   e.respondWith(
-    fetch(e.request)
+    fetch(fetchReq)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (e.request.mode === "navigate" && res.redirected) {
+          return Response.redirect(res.url, 302);
+        }
+        if (res && res.status === 200 && !res.redirected) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
         }

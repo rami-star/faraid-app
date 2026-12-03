@@ -1059,7 +1059,23 @@ document.addEventListener("click", e => {
       if (!good) evaluate(x, true);
     }
     if (good) ok++;
+    /* شطب أصل المسألة القديم في العول والرد بعد الضغط على زر التصحيح فقط */
+    if (table) {
+      const strikeEl = table.classList.contains("x12c") ? q("ar")
+        : (table.classList.contains("x12") ? q("a")
+        : (table.matches('table:has(tr:first-child th[rowspan="2"])')
+            ? table.querySelector('tr:nth-child(2) td:only-child input[data-k]')
+            : null));
+      if (strikeEl) {
+        const k = strikeEl.dataset.k;
+        const rawS = String(strikeEl.value || "").trim();
+        const expS = x.c && x.c[k];
+        const shouldStrike = rawS !== "" && expS !== undefined && nv(rawS) === expS;
+        strikeEl.classList.toggle("is-struck", shouldStrike);
+      }
+    }
     /* عرض نصيب الفرد الواحد تلقائياً بجانب السهام النهائية بعد نجاح التصحيح */
+    
     if (table) {
       table.querySelectorAll(".per-head").forEach(sp => sp.remove());
       table.querySelectorAll("td.has-ph").forEach(td => td.classList.remove("has-ph"));
@@ -1467,11 +1483,15 @@ document.addEventListener("keydown", e => {
 })();
 
 document.addEventListener("input", e => {
-  const td = e.target && e.target.closest && e.target.closest("td.has-ph");
+  const t = e.target;
+  if (t && t.classList && t.classList.contains("is-struck")) {
+    t.classList.remove("is-struck");
+  }
+  const td = t && t.closest && t.closest("td.has-ph");
   if (td) {
     td.querySelectorAll(".per-head").forEach(sp => sp.remove());
     td.classList.remove("has-ph");
-    e.target.style.width = "";
+    t.style.width = "";
   }
 });
 
@@ -1565,7 +1585,7 @@ document.addEventListener("input", e => {
 
     const allOrdered = [];
     tables.forEach(tbl => {
-      if (isTanzeelTable(tbl)) return;
+      if (tbl.offsetParent === null || isTanzeelTable(tbl)) return;
 
       const allInps = Array.from(tbl.querySelectorAll("input"));
       allInps.forEach(inp => {
@@ -1601,9 +1621,9 @@ document.addEventListener("input", e => {
   window.addEventListener("load", applyAllTabOrders);
   window.addEventListener("resize", applyAllTabOrders);
 
-  /* إعادة الترتيب تلقائياً بعد أي دمج أو فك دمج للخلايا */
+  /* إعادة الترتيب تلقائياً بعد الدمج أو فك الدمج أو تبديل أقسام الاختبار */
   document.addEventListener("click", e => {
-    if (e.target && e.target.closest("#kp-s, #kp")) {
+    if (e.target && e.target.closest("#kp-s, #kp, .tab-btn, #btn-next, #btn-prev")) {
       setTimeout(applyAllTabOrders, 30);
     }
   });
