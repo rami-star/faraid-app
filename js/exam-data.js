@@ -3132,3 +3132,180 @@ window.EXAM_DATA = {
     }
   ]
 };
+
+/* ===== أوزان الدرجات وبيانات الأعمدة الوسيطة والأنصباء ===== */
+(function attachFullExamKeys() {
+  const D = window.EXAM_DATA;
+  if (!D) return;
+
+  D.weights = { theory: 0.5, basic: 1, special: 1.25, munasakhat: 2 };
+
+  const extra = {
+    b1:  { expectedAnsiba: ["ع|ب", "غ|ر|م"] },
+    b2:  { expectedAnsiba: ["1/4", "1/2|ب", "غ|ر|م"] },
+    b3:  { expectedAnsiba: ["1/2", "1/6", "ع|ب", "غ|ر|م"] },
+    b4:  {
+      expectedAnsiba: ["1/2", "1/3", "1/6", "1/2", "م"],
+      expectedCols: [
+        { origin: 9, js: 3, shares: [3, 2, 1, 3, 0] },
+        { origin: 27, shares: [9, 6, 8, 4, 0] }
+      ]
+    },
+    b5:  { expectedAnsiba: ["1/8", "2/3", "م", "ع|ب"] },
+    b6:  {
+      expectedAnsiba: ["1/4", "1/6", "1/2", "غ|ر|م"],
+      expectedCols: [
+        { origin: 4, js: 4, shares: [1, null, null, 0], groups: [{ rows: [1, 2], val: 3 }] },
+        { raddBase: 6, origin: 4, js: 3, shares: [0, 1, 3, 0] },
+        { origin: 16, shares: [4, 3, 9, 0] }
+      ]
+    },
+    b7:  { expectedAnsiba: ["1/4", "ع|ب", "غ|ر|م"] },
+    b9:  { expectedAnsiba: ["1/4", "1/2", "1/6", "غ|ر|م", "غ|ر|م", "ع|ب"] },
+    b10: {
+      expectedAnsiba: ["1/2", "1/6", "1/3", "1/2"],
+      expectedCols: [
+        { origin: 9, js: 2, shares: [3, 1, 2, 3] },
+        { origin: 18, shares: [6, 2, 4, 6] }
+      ]
+    },
+    b11: { expectedAnsiba: ["1/2", "1/6", "غ|ر|م", "غ|ر|م", "غ|ر|م"], expectedRaddBase: 6 },
+    b12: {
+      spouseAnsiba: "1/4", spouseSpShare: 1,
+      expectedSpOrig: 4, expectedSpRem: 3, expectedSpJs: 2,
+      expectedTzOrig: 2, expectedTzJs: 3, expectedTzShares: [1, 1, 0]
+    },
+    b13: {
+      expectedAnsiba: ["1/4", "1/6", "1/2", "م", "م"],
+      expectedCols: [
+        { origin: 4, js: 4, shares: [1, null, null, 0, 0], groups: [{ rows: [1, 2], val: 3 }] },
+        { raddBase: 6, origin: 4, js: 3, shares: [0, 1, 3, 0, 0] },
+        { origin: 16, shares: [4, 3, 9, 0, 0] }
+      ]
+    },
+    b14: { expectedAnsiba: ["2/3|ب", "م", "غ|ر|م"] },
+    b15: {
+      expectedAnsiba: ["2/3", "ع|ب", "ع|ب", "ع|ب", "ع|ب"],
+      expectedCols: [
+        { origin: 3, js: 10, shares: [2, null, null, null, null], groups: [{ rows: [1, 2, 3, 4], val: 1 }] },
+        { origin: 30, shares: [20, 2, 2, 4, 2] }
+      ]
+    },
+    b16: { expectedAnsiba: ["1/2", "ع|ب", "غ|ر|م"] },
+    b17: { expectedAnsiba: ["1/8", "م", "1/2", "ع|ب"] },
+    b18: { expectedAnsiba: ["1/2", "1/2", "ع|ب|م", "ع|ب|م"] },
+    b19: { expectedAnsiba: ["1/4", "1/2", "ع|ب|م", "ع|ب|م", "1/6|1/6+ب", "1/6"] },
+    b20: { expectedAnsiba: ["1/8", "1/2|ب", "غ|ر|م", "غ|ر|م"] },
+    b21: {
+      expectedAnsiba: ["2/3", "1/4", "ع|ب", "م"],
+      expectedCols: [
+        { origin: 12, js: 12, shares: [8, 3, 1, 0] },
+        { origin: 144, shares: [96, 36, 12, 0] }
+      ]
+    },
+    b22: { expectedAnsiba: ["غ|ر|م", "غ|ر|م", "غ|ر|م", "ع|ب"] },
+    b23: { expectedAnsiba: ["1/2", "1/6|1/3ب", "2/3|ع|ب", "ع|ب|م"] },
+    b24: {
+      expectedAnsiba: ["2/3", "م", "1/6", "ع|ب"],
+      expectedCols: [
+        { origin: 6, js: 9, shares: [4, 0, 1, 1] },
+        { origin: 54, shares: [36, 0, 9, 9] }
+      ]
+    },
+    b25: {
+      expectedAnsiba: ["2/3", "م", "ع|ب"],
+      expectedCols: [
+        { origin: 3, js: 2, shares: [2, 0, 1] },
+        { origin: 6, shares: [4, 0, 2] }
+      ]
+    },
+    b26: {
+      expectedAnsiba: ["1/8", "1/6", "2/3", "ع|ب"],
+      expectedCols: [
+        { origin: 24, js: 1260, shares: [3, 4, 16, 1] },
+        { origin: 30240, shares: [3780, 5040, 20160, 1260] }
+      ]
+    },
+    b27: { expectedAnsiba: ["1/4", "1/2|ب", "غ|ر|م"] },
+    b28: { expectedAnsiba: ["1/2", "1/6", "1/6|مقاسمة", "1/2|ع|ب", "م|ع|ب"] },
+    b29: {
+      expectedAnsiba: ["1/8", "1/2", "1/6", "غ|ر|م"],
+      expectedCols: [
+        { origin: 8, js: 4, shares: [1, null, null, 0], groups: [{ rows: [1, 2], val: 7 }] },
+        { raddBase: 6, origin: 4, js: 7, shares: [0, 3, 1, 0] },
+        { origin: 32, js: 6, shares: [4, 21, 7, 0] },
+        { origin: 192, shares: [24, 126, 42, 0] }
+      ]
+    },
+    b30: {
+      expectedAnsiba: ["1/6", "2/3", "م", "ع|ب"],
+      expectedCols: [
+        { origin: 6, js: 90, shares: [1, 4, 0, 1] },
+        { origin: 540, shares: [90, 360, 0, 90] }
+      ]
+    },
+    b31: {
+      expectedAnsiba: ["1/4", "مقاسمة|ع|ب", "1/2|ع|ب|مقاسمة", "م", "ع|ب|م"],
+      expectedCols: [
+        { origin: 4, js: 5, shares: [1, null, null, 0, null], groups: [{ rows: [1, 2, 4], val: 3 }] },
+        { origin: 20, shares: [5, 6, 9, 0, 0] }
+      ]
+    },
+    b32: {
+      expectedAnsiba: ["1/8", "1/6", "1/6", "1/2", "1/6"],
+      expectedCols: [
+        { origin: 8, js: 5, shares: [1, null, null, null, null], groups: [{ rows: [1, 2, 3, 4], val: 7 }] },
+        { raddBase: 6, origin: 5, js: 7, shares: [0, null, null, 3, 1], groups: [{ rows: [1, 2], val: 1 }] },
+        { origin: 40, js: 6, shares: [5, null, null, 21, 7], groups: [{ rows: [1, 2], val: 7 }] },
+        { origin: 240, shares: [30, 21, 21, 126, 42] }
+      ]
+    },
+    b33: {
+      expectedAnsiba: ["1/6", "1/3", "ع|ب"],
+      expectedCols: [
+        { origin: 6, js: 315, shares: [1, 2, 3] },
+        { origin: 1890, shares: [315, 630, 945] }
+      ]
+    },
+    b34: {
+      expectedAnsiba: ["1/2", "1/6", "1/3", "1/3|ع|ب"],
+      expectedCols: [
+        { origin: 6, js: 3, shares: [3, 1, null, null], groups: [{ rows: [2, 3], val: 2 }] },
+        { origin: 18, shares: [9, 3, 4, 2] }
+      ]
+    },
+    b36: { expectedAnsiba: ["1/3", "مقاسمة|1/3|ع|ب", "ع|ب|مقاسمة", "م"] },
+    b37: {
+      expectedAnsiba: ["1/4", "1/3ب", "م", "ع|ب", "م", "م", "م"],
+      expectedCols: [
+        { origin: 4, js: 4, shares: [1, 1, 0, 2, 0, 0, 0] },
+        { origin: 16, shares: [4, 4, 0, 8, 0, 0, 0] }
+      ]
+    },
+    b38: { expectedAnsiba: ["1/8", "1/2", "1/6", "م", "ع|ب"] },
+    b39: { expectedAnsiba: ["1/4", "غ|ر|م", "غ|ر|م", "غ|ر|م", "ع|ب"] },
+    b40: { expectedAnsiba: ["1/2", "ع|ب", "م|غ|ر"] },
+    sp12: { expectedAnsiba: ["1/8", "1/2", "ع|ب"] },
+    sp13: { expectedAnsiba: ["1/4", "1/6", "ع|ب"] },
+    sp14: { expectedAnsiba: ["1/8", "2/3", "1/6", "1/6|1/6+ب"] },
+    sp15: { expectedAnsiba: ["1/2", "1/2", "1/6"] },
+    sp16: { expectedAnsiba: ["1/8", "1/2", "ع|ب"] },
+    sp17: { expectedAnsiba: ["1/4", "1/2", "ع|ب"] },
+    sp18: { expectedAnsiba: ["1/8", "1/6", "1/6", "ع|ب"] },
+    sp19: {
+      expectedAnsiba: ["1/3", "1/8", "ع|ب"],
+      expectedCols: [
+        { origin: 3, js: 4, shares: [1, null, null], groups: [{ rows: [1, 2], val: 2 }] },
+        { origin: 12, shares: [4, 1, 7] }
+      ],
+      altExpectedCols: [[
+        { origin: 8, shares: [0, 1, 7] },
+        { origin: 12, shares: [4, 1, 7] }
+      ]]
+    }
+  };
+
+  [...(D.basic || []), ...(D.special || [])].forEach(q => {
+    if (extra[q.id]) Object.assign(q, extra[q.id]);
+  });
+})();

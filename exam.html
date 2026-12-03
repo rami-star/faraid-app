@@ -443,7 +443,7 @@
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=8"></script>
 <script src="js/student.js?v=10"></script>
-<script src="js/exam-data.js?v=8"></script>
+<script src="js/exam-data.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -1153,39 +1153,15 @@
     }
   })();
 
-  /* فحص الأسئلة غير المجاب عنها قبل التسليم النهائي */
+  /* فحص الأسئلة غير المجاب عنها قبل التسليم النهائي (أي خانة معبأة تكفي لاعتبار السؤال مُجاباً) */
   const hasTxt = el => !!(el && String(el.value || "").trim() !== "");
 
   function isShabakAnswered(q) {
     const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
     if (!tbl) return false;
-    if (q.type === "estimation") {
-      return hasTxt(tbl.querySelector(".jam-orig-inp"));
-    }
-    if (q.type === "tanzil") {
-      return hasTxt(tbl.querySelector(".tz-orig-inp"));
-    }
-    if (q.type === "tanzil_spouse") {
-      return hasTxt(tbl.querySelector(".ts-jam-orig-inp")) &&
-        Array.from(tbl.querySelectorAll(".ts-jam-share")).some(hasTxt);
-    }
-    if (q.type === "wasiya_dual") {
-      return q.colLabels.every((_, c) =>
-        hasTxt(tbl.querySelector(`input[data-wd-tot="${c}"]`)) &&
-        Array.from(tbl.querySelectorAll(`input[data-wd-c="${c}"]`)).some(hasTxt)
-      );
-    }
-    if (q.type === "munasakha") {
-      const jamOk = hasTxt(tbl.querySelector(".mun-final-jam"));
-      const pctOk = !q.hasPct || hasTxt(tbl.querySelector(`input[data-m-pct-tot="1"]`));
-      return jamOk && pctOk;
-    }
-    const lastCol = q.cols - 1;
-    const origOk = hasTxt(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`)) ||
-      (q.raddCol === lastCol && hasTxt(tbl.querySelector(`.radd-base-inp[data-radd-col="${lastCol}"]`)));
-    const anyShare = Array.from(tbl.querySelectorAll(`.share-inp[data-col="${lastCol}"]`)).some(hasTxt);
-    const extraOk = !q.extraCol || hasTxt(tbl.querySelector(".extra-total-inp"));
-    return origOk && anyShare && extraOk;
+    const anyInput = Array.from(tbl.querySelectorAll("input")).some(hasTxt);
+    const anyMi = Array.from(tbl.querySelectorAll(".mi")).some(el => !!(el.dataset.v || "").trim());
+    return anyInput || anyMi;
   }
 
   function countUnansweredBySection() {
@@ -1199,7 +1175,13 @@
     return missing;
   }
 
-  /* دالة فحص صامتة لخلية واحدة دون أي تظليل */
+  /* دوال الفحص الصامت لجميع الخانات والخطوات الوسيطة */
+  const normMi = v => String(v || "").replace(/\s+/g, "");
+  const arScore = n => {
+    const rounded = Math.round(n * 100) / 100;
+    return arNum(String(rounded)).replace(".", "٫");
+  };
+
   function chkNum(el, exp) {
     return !!el && toVal(el.value) === exp;
   }
@@ -1212,6 +1194,64 @@
     }
     const v = toPct(el.value);
     return !isNaN(v) && Math.abs(v - exp) <= 0.15;
+  }
+
+  function getVisibleMi(tbl, r) {
+    for (let j = r; j >= 0; j--) {
+      const el = tbl.querySelector(`.mi[data-row="${j}"]`);
+      if (el && el.closest("td")?.style.display !== "none") return el;
+    }
+    return null;
+  }
+
+  function chkAnsiba(tbl, list) {
+    if (!Array.isArray(list)) return true;
+    return list.every((exp, r) => {
+      if (exp === null || exp === undefined || exp === "") return true;
+      const el = getVisibleMi(tbl, r);
+      const val = el ? normMi(el.dataset.v) : "";
+      return val !== "" && String(exp).split("|").some(opt => val === normMi(opt));
+    });
+  }
+
+  function chkShareGroup(tbl, col, rows, expectedVal) {
+    let sum = 0;
+    let anyFilled = false;
+    for (const r of rows) {
+      const el = tbl.querySelector(`.share-inp[data-row="${r}"][data-col="${col}"]`);
+      if (!el || el.closest("td")?.style.display === "none") continue;
+      const raw = String(el.value || "").trim();
+      if (raw !== "") {
+        const v = toVal(raw);
+        if (isNaN(v)) return false;
+        sum += v;
+        anyFilled = true;
+      }
+    }
+    return expectedVal === 0 ? (!anyFilled || sum === 0) : (anyFilled && sum === expectedVal);
+  }
+
+  function chkBasicCol(tbl, c, spec) {
+    if (spec.raddBase !== undefined) {
+      if (!chkNum(tbl.querySelector(`.radd-base-inp[data-radd-col="${c}"]`), spec.raddBase)) return false;
+    }
+    if (!chkNum(tbl.querySelector(`.orig-inp[data-col="${c}"]`), spec.origin)) return false;
+    if (spec.js !== undefined) {
+      if (!chkNum(tbl.querySelector(`.js-inp[data-col="${c}"]`), spec.js)) return false;
+    }
+    if (Array.isArray(spec.shares)) {
+      for (let r = 0; r < spec.shares.length; r++) {
+        const exp = spec.shares[r];
+        if (exp === null || exp === undefined) continue;
+        if (!chkNum(tbl.querySelector(`.share-inp[data-row="${r}"][data-col="${c}"]`), exp)) return false;
+      }
+    }
+    if (Array.isArray(spec.groups)) {
+      for (const grp of spec.groups) {
+        if (!chkShareGroup(tbl, c, grp.rows, grp.val)) return false;
+      }
+    }
+    return true;
   }
 
   function getVisibleTzInput(tbl, r) {
@@ -1231,8 +1271,198 @@
     return String(expectedStr).split("|").some(opt => normAr(opt) === clean);
   }
 
-  /* ===== التسليم والتصحيح الصامت (دون كشف الأخطاء) ===== */
+  function gradeShabakQuestion(q) {
+    const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
+    if (!tbl) return false;
 
+    if (q.type === "estimation") {
+      if (Array.isArray(q.expectedJs)) {
+        for (let c = 0; c < q.expectedJs.length; c++) {
+          if (!chkNum(tbl.querySelector(`input[data-est-js="${c}"]`), q.expectedJs[c])) return false;
+        }
+      }
+      if (Array.isArray(q.expectedOrigs)) {
+        for (let c = 0; c < q.expectedOrigs.length; c++) {
+          if (!chkNum(tbl.querySelector(`input[data-est-orig="${c}"]`), q.expectedOrigs[c])) return false;
+        }
+      }
+      if (Array.isArray(q.expectedCaseShares)) {
+        for (let r = 0; r < q.expectedCaseShares.length; r++) {
+          for (let c = 0; c < q.expectedCaseShares[r].length; c++) {
+            if (!chkNum(tbl.querySelector(`input[data-est-r="${r}"][data-est-c="${c}"]`), q.expectedCaseShares[r][c])) return false;
+          }
+        }
+      }
+      if (!chkNum(tbl.querySelector(".jam-orig-inp"), q.expectedJam)) return false;
+      for (let r = 0; r < q.expectedJamShares.length; r++) {
+        if (!chkNum(tbl.querySelector(`.jam-share-inp[data-row="${r}"]`), q.expectedJamShares[r])) return false;
+      }
+      if (q.hasMawqoofFooter !== false && q.expectedMawqoof !== undefined) {
+        if (!chkNum(tbl.querySelector(".mq-q-inp"), q.expectedMawqoof)) return false;
+      }
+      if (q.hasMawqoofSplit) {
+        if (!chkNum(tbl.querySelector(".mq-total-inp"), q.expectedMawqoof)) return false;
+        if (Array.isArray(q.expectedMawqoofShares)) {
+          for (let r = 0; r < q.expectedMawqoofShares.length; r++) {
+            for (let c = 0; c < q.expectedMawqoofShares[r].length; c++) {
+              if (!chkNum(tbl.querySelector(`.mq-share-inp[data-row="${r}"][data-mc="${c}"]`), q.expectedMawqoofShares[r][c])) return false;
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    if (q.type === "tanzil") {
+      if (!chkNum(tbl.querySelector(".tz-orig-inp"), q.expectedOrigin)) return false;
+      for (let r = 0; r < q.rows.length; r++) {
+        const rowObj = q.rows[r];
+        if (!chkNum(tbl.querySelector(`.tz-share-inp[data-row="${r}"]`), rowObj.share)) return false;
+        if (rowObj.tanzil !== undefined) {
+          const inp = getVisibleTzInput(tbl, r);
+          if (!inp || !matchesTanzil(inp.value, rowObj.tanzil, !!rowObj.optionalTanzil)) return false;
+        }
+      }
+      return true;
+    }
+
+    if (q.type === "tanzil_spouse") {
+      if (q.spouseAnsiba && !chkAnsiba(tbl, [q.spouseAnsiba])) return false;
+      if (q.expectedSpOrig !== undefined && !chkNum(tbl.querySelector(".ts-sp-orig"), q.expectedSpOrig)) return false;
+      if (q.expectedSpJs !== undefined && !chkNum(tbl.querySelector(".ts-sp-js"), q.expectedSpJs)) return false;
+      const spShares = Array.from(tbl.querySelectorAll(".ts-sp-share"));
+      if (q.spouseSpShare !== undefined && !chkNum(spShares[0], q.spouseSpShare)) return false;
+      if (q.expectedSpRem !== undefined) {
+        let sum = 0, any = false;
+        spShares.slice(1).forEach(el => {
+          if (el.closest("td")?.style.display === "none") return;
+          const raw = String(el.value || "").trim();
+          if (raw !== "") { sum += toVal(raw); any = true; }
+        });
+        if (!any || sum !== q.expectedSpRem) return false;
+      }
+      if (q.expectedTzOrig !== undefined && !chkNum(tbl.querySelector(".ts-tz-orig"), q.expectedTzOrig)) return false;
+      if (q.expectedTzJs !== undefined && !chkNum(tbl.querySelector(".ts-tz-js"), q.expectedTzJs)) return false;
+      const tzShares = Array.from(tbl.querySelectorAll(".ts-tz-share"));
+      if (Array.isArray(q.expectedTzShares)) {
+        for (let r = 0; r < q.expectedTzShares.length; r++) {
+          if (!chkNum(tzShares[r], q.expectedTzShares[r])) return false;
+        }
+      }
+      if (!chkNum(tbl.querySelector(".ts-jam-orig-inp"), q.expectedJam)) return false;
+      if (!chkNum(tbl.querySelector('.ts-jam-share[data-ts-row="spouse"]'), q.spouse.jamShare)) return false;
+      for (let r = 0; r < q.rows.length; r++) {
+        const rowObj = q.rows[r];
+        if (!chkNum(tbl.querySelector(`.ts-jam-share[data-ts-row="${r}"]`), rowObj.jamShare)) return false;
+        if (rowObj.tanzil !== undefined) {
+          const inp = getVisibleTzInput(tbl, r);
+          if (!inp || !matchesTanzil(inp.value, rowObj.tanzil, !!rowObj.optionalTanzil)) return false;
+        }
+      }
+      return true;
+    }
+
+    if (q.type === "wasiya_dual") {
+      for (let c = 0; c < q.expectedTotals.length; c++) {
+        if (!chkNum(tbl.querySelector(`input[data-wd-tot="${c}"]`), q.expectedTotals[c])) return false;
+      }
+      for (let r = 0; r < q.rows.length; r++) {
+        const expArr = q.rows[r].expected || [];
+        for (let c = 0; c < expArr.length; c++) {
+          if (!chkNum(tbl.querySelector(`input[data-wd-c="${c}"][data-wd-r="${r}"]`), expArr[c])) return false;
+        }
+      }
+      return true;
+    }
+
+    if (q.type === "munasakha") {
+      if (!chkNum(tbl.querySelector('input[data-m-first-js="1"]'), q.firstJs)) return false;
+      if (!chkNum(tbl.querySelector('input[data-m-first-orig="1"]'), q.firstOrigin)) return false;
+
+      const deadAt = {};
+      q.deaths.forEach((d, idx) => { deadAt[d.deadRow] = idx; });
+
+      for (let r = 0; r < q.rows.length; r++) {
+        if ((q.rows[r].startDeath ?? -1) === -1) {
+          if (!chkNum(tbl.querySelector(`input[data-m-fshare="${r}"]`), q.rows[r].firstShare ?? 0)) return false;
+        }
+      }
+
+      for (let idx = 0; idx < q.deaths.length; idx++) {
+        const d = q.deaths[idx];
+        const isLast = idx === q.deaths.length - 1;
+        if (!chkNum(tbl.querySelector(`input[data-m-js="${idx}"]`), d.js)) return false;
+        if (!chkNum(tbl.querySelector(`input[data-m-orig="${idx}"]`), d.origin)) return false;
+        if (!isLast && d.jamJs !== undefined) {
+          if (!chkNum(tbl.querySelector(`input[data-m-jam-js="${idx}"]`), d.jamJs)) return false;
+        }
+
+        const aliveRows = [];
+        for (let r = 0; r < q.rows.length; r++) {
+          const startD = q.rows[r].startDeath ?? -1;
+          const diedIdx = deadAt[r] !== undefined ? deadAt[r] : 999;
+          if (idx >= startD && idx < diedIdx) aliveRows.push(r);
+        }
+
+        for (const r of aliveRows) {
+          const expSub = (d.subShares && d.subShares[String(r)] !== undefined) ? d.subShares[String(r)] : 0;
+          if (!chkNum(tbl.querySelector(`input[data-m-sub="${idx}-${r}"]`), expSub)) return false;
+        }
+
+        const chkJamVariant = (expJam, expShares) => {
+          if (!chkNum(tbl.querySelector(`input[data-m-jam="${idx}"]`), expJam)) return false;
+          return aliveRows.every(r => {
+            const expJ = (expShares && expShares[String(r)] !== undefined) ? expShares[String(r)] : 0;
+            return chkNum(tbl.querySelector(`input[data-m-jshare="${idx}-${r}"]`), expJ);
+          });
+        };
+
+        const jamOk = chkJamVariant(d.jam, d.jamShares) ||
+          (d.altJam !== undefined && chkJamVariant(d.altJam, d.altJamShares));
+        if (!jamOk) return false;
+      }
+
+      if (q.hasPct) {
+        if (!chkPct(tbl.querySelector('input[data-m-pct-tot="1"]'), q.pctTotal || 100)) return false;
+        for (let r = 0; r < q.rows.length; r++) {
+          if (deadAt[r] !== undefined) continue;
+          const expP = (q.expectedPct && q.expectedPct[String(r)] !== undefined) ? q.expectedPct[String(r)] : 0;
+          if (!chkPct(tbl.querySelector(`input[data-m-pct="${r}"]`), expP)) return false;
+        }
+      }
+      return true;
+    }
+
+    /* الشباك الأساسي + الرد + الانكسار + التركات */
+    if (!chkAnsiba(tbl, q.expectedAnsiba)) return false;
+
+    if (Array.isArray(q.expectedCols) && q.expectedCols.length) {
+      const variants = Array.isArray(q.altExpectedCols) ? [q.expectedCols, ...q.altExpectedCols] : [q.expectedCols];
+      const colsOk = variants.some(cols => cols.every((spec, c) => chkBasicCol(tbl, c, spec)));
+      if (!colsOk) return false;
+    } else {
+      const lastCol = q.cols - 1;
+      if (q.expectedRaddBase !== undefined) {
+        if (!chkNum(tbl.querySelector(`.radd-base-inp[data-radd-col="${lastCol}"]`), q.expectedRaddBase)) return false;
+      }
+      if (!chkNum(tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`), q.expectedOrigin)) return false;
+      for (let r = 0; r < q.expectedShares.length; r++) {
+        if (!chkNum(tbl.querySelector(`.share-inp[data-row="${r}"][data-col="${lastCol}"]`), q.expectedShares[r])) return false;
+      }
+    }
+
+    if (q.extraCol) {
+      if (q.extraCol.expectedTotal !== undefined) {
+        if (!chkNum(tbl.querySelector(".extra-total-inp"), q.extraCol.expectedTotal)) return false;
+      }
+      for (let r = 0; r < q.extraCol.expected.length; r++) {
+        if (!chkNum(tbl.querySelector(`.extra-inp[data-row="${r}"]`), q.extraCol.expected[r])) return false;
+      }
+    }
+    return true;
+  }
+
+  /* ===== التسليم والتصحيح الصامت بالأوزان الموزعة من ١٠٠ ===== */
   btnGrade.onclick = async () => {
     saveDraft();
 
@@ -1261,10 +1491,15 @@
 
     if (!confirm("هل أنت متأكد من تسليم الاختبار واعتماد النتيجة الآن؟")) return;
 
-    let score = 0;
-    const total = DATA.theory.length + allShabak.length;
+    const W = Object.assign({ theory: 0.5, basic: 1, special: 1.25, munasakhat: 2 }, DATA.weights || {});
+    let earned = 0;
+    const totalPoints =
+      DATA.theory.length * W.theory +
+      DATA.basic.length * W.basic +
+      DATA.special.length * W.special +
+      DATA.munasakhat.length * W.munasakhat;
 
-    /* ١. النظري (صامت) */
+    /* ١. النظري (٠٫٥ درجة للسؤال) */
     DATA.theory.forEach(q => {
       let ok = false;
       if (q.type === "multi") {
@@ -1275,95 +1510,27 @@
         const chk = document.querySelector(`input[name="${q.id}"]:checked`);
         ok = !!chk && Number(toEn(chk.value)) === q.ans;
       }
-      if (ok) score++;
+      if (ok) earned += W.theory;
     });
 
-    /* ٢. الشبابيك (صامت) */
-    allShabak.forEach(q => {
-      const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
-      if (!tbl) return;
-      let ok = true;
+    /* ٢. الفروض والانكسار (١ درجة للسؤال) */
+    DATA.basic.forEach(q => { if (gradeShabakQuestion(q)) earned += W.basic; });
 
-      if (q.type === "estimation") {
-        if (!chkNum(tbl.querySelector(".jam-orig-inp"), q.expectedJam)) ok = false;
-        q.expectedJamShares.forEach((exp, r) => {
-          if (!chkNum(tbl.querySelector(`.jam-share-inp[data-row="${r}"]`), exp)) ok = false;
-        });
+    /* ٣. التقديرات والتنزيل والتركات (١٫٢٥ درجة للسؤال) */
+    DATA.special.forEach(q => { if (gradeShabakQuestion(q)) earned += W.special; });
 
-      } else if (q.type === "tanzil") {
-        if (!chkNum(tbl.querySelector(".tz-orig-inp"), q.expectedOrigin)) ok = false;
-        q.rows.forEach((rowObj, r) => {
-          if (!chkNum(tbl.querySelector(`.tz-share-inp[data-row="${r}"]`), rowObj.share)) ok = false;
-          if (rowObj.tanzil !== undefined) {
-            const inp = getVisibleTzInput(tbl, r);
-            if (!inp || !matchesTanzil(inp.value, rowObj.tanzil, !!rowObj.optionalTanzil)) ok = false;
-          }
-        });
-
-      } else if (q.type === "tanzil_spouse") {
-        if (!chkNum(tbl.querySelector(".ts-jam-orig-inp"), q.expectedJam)) ok = false;
-        if (!chkNum(tbl.querySelector('.ts-jam-share[data-ts-row="spouse"]'), q.spouse.jamShare)) ok = false;
-        q.rows.forEach((rowObj, r) => {
-          if (!chkNum(tbl.querySelector(`.ts-jam-share[data-ts-row="${r}"]`), rowObj.jamShare)) ok = false;
-          if (rowObj.tanzil !== undefined) {
-            const inp = getVisibleTzInput(tbl, r);
-            if (!inp || !matchesTanzil(inp.value, rowObj.tanzil, !!rowObj.optionalTanzil)) ok = false;
-          }
-        });
-
-      } else if (q.type === "wasiya_dual") {
-        q.expectedTotals.forEach((expTot, c) => {
-          if (!chkNum(tbl.querySelector(`input[data-wd-tot="${c}"]`), expTot)) ok = false;
-        });
-        q.expectedCols.forEach((colArr, c) => {
-          colArr.forEach((exp, r) => {
-            if (!chkNum(tbl.querySelector(`input[data-wd-c="${c}"][data-wd-r="${r}"]`), exp)) ok = false;
-          });
-        });
-
-      } else if (q.type === "munasakha") {
-        if (!chkNum(tbl.querySelector(".mun-final-jam"), q.expectedFinalJam)) ok = false;
-        q.expectedFinalShares.forEach((exp, r) => {
-          if (!chkNum(tbl.querySelector(`.mun-final-share[data-row="${r}"]`), exp)) ok = false;
-        });
-        if (q.hasPct) {
-          if (!chkPct(tbl.querySelector('input[data-m-pct-tot="1"]'), 100)) ok = false;
-          q.expectedPct.forEach((exp, r) => {
-            if (!chkPct(tbl.querySelector(`input[data-m-pct="${r}"]`), exp)) ok = false;
-          });
-        }
-
-      } else {
-        const lastCol = q.cols - 1;
-        const lastOrigEl = tbl.querySelector(`.orig-inp[data-col="${lastCol}"]`);
-        const raddBaseEl = (q.raddCol === lastCol) ? tbl.querySelector(`.radd-base-inp[data-radd-col="${lastCol}"]`) : null;
-        const origOk = chkNum(lastOrigEl, q.expectedOrigin) ||
-          (raddBaseEl && (!lastOrigEl || !String(lastOrigEl.value || "").trim()) && chkNum(raddBaseEl, q.expectedOrigin));
-        if (!origOk) ok = false;
-        q.expectedShares.forEach((exp, r) => {
-          if (!chkNum(tbl.querySelector(`.share-inp[data-row="${r}"][data-col="${lastCol}"]`), exp)) ok = false;
-        });
-        if (q.extraCol) {
-          if (q.extraCol.expectedTotal !== undefined) {
-            if (!chkNum(tbl.querySelector(".extra-total-inp"), q.extraCol.expectedTotal)) ok = false;
-          }
-          q.extraCol.expected.forEach((exp, r) => {
-            if (!chkNum(tbl.querySelector(`.extra-inp[data-row="${r}"]`), exp)) ok = false;
-          });
-        }
-      }
-
-      if (ok) score++;
-    });
+    /* ٤. المناسخات (٢ درجة للسؤال) */
+    DATA.munasakhat.forEach(q => { if (gradeShabakQuestion(q)) earned += W.munasakhat; });
 
     const minScore = (window.MirasStudent && window.MirasStudent.getSettings().min_exam_score) || 90;
-    const pct = total ? Math.round((score / total) * 100) : 0;
-    const passed = pct >= minScore;
+    const rawPct = totalPoints ? (earned / totalPoints) * 100 : 0;
+    const passed = rawPct >= minScore;
+    const syncPct = passed ? Math.round(rawPct) : Math.min(minScore - 1, Math.floor(rawPct));
 
     clearExamDraftLocal();
 
     if (window.MirasStudent && window.MirasStudent.isLoggedIn()) {
-      await window.MirasStudent.sync({ examScore: pct });
+      await window.MirasStudent.sync({ examScore: syncPct });
     }
 
     sum.style.display = "block";
@@ -1371,7 +1538,7 @@
     if (passed) {
       let statusMsg = "مبارك! درجتك مستحقة للشهادة، وتم رفع طلب شهادتك للإدارة للمراجعة والاعتماد.";
       if (window.MirasStudent && window.MirasStudent.isLoggedIn()) {
-        const res = await window.MirasStudent.requestCertificate(pct);
+        const res = await window.MirasStudent.requestCertificate(syncPct);
         if (res.ok && res.cert && res.cert.status === "approved") {
           statusMsg = "مبارك! شهادتك معتمدة وجاهزة للطباعة أدناه.";
           showApprovedCertificate(res.cert, window.MirasStudent.get().name);
@@ -1388,14 +1555,14 @@
 
       sum.className = "sum-pass";
       sum.innerHTML = `
-        <h2 style="margin:0 0 6px;color:#2e7d32">درجتك: ${arNum(pct)}٪ (${arNum(score)} من ${arNum(total)})</h2>
+        <h2 style="margin:0 0 6px;color:#2e7d32">درجتك: ${arScore(rawPct)}٪ (${arScore(earned)} من ${arScore(totalPoints)})</h2>
         <p style="margin:0;font-weight:700;color:#2e7d32">${statusMsg}</p>
       `;
     } else {
       if (certSec) certSec.style.display = "none";
       sum.className = "sum-fail";
       sum.innerHTML = `
-        <h2 style="margin:0 0 6px;color:#c62828">درجتك: ${arNum(pct)}٪ (${arNum(score)} من ${arNum(total)})</h2>
+        <h2 style="margin:0 0 6px;color:#c62828">درجتك: ${arScore(rawPct)}٪ (${arScore(earned)} من ${arScore(totalPoints)})</h2>
         <p style="margin:0;font-weight:700;color:#c62828">
           لم تجتز الاختبار هذه المرة (درجة النجاح المطلوبة للشهادة ${arNum(minScore)}٪ فأكثر). يرجى المراجعة وإعادة المحاولة.
         </p>
