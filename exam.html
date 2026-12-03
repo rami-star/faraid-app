@@ -97,7 +97,21 @@
     table.ts-tbl td.ts-blank { background: #f8fafc; }
     table.ts-tbl td.ts-jam-orig { background: #a8f0d1; width: 66px; }
     table.ts-tbl td.ts-jam-orig input { width: 60px; }
-
+    table.ts-tbl th.tz-tanzil-h {
+      background: #dfeaff; color: #000; width: 96px; min-width: 0; padding: 0 8px; font-weight: 700;
+    }
+    table.ts-tbl td.tz-tanzil {
+      background: #f6fce8; width: 96px;
+    }
+    table.ts-tbl td.tz-tanzil input {
+      width: 88px; color: #17375e; font-size: 18px;
+    }
+    table.ts-tbl td.tz-share {
+      background: #e8f4ff; width: 66px;
+    }
+    table.ts-tbl td.tz-share input {
+      width: 60px;
+    }
     table.shabak td.cell-extra-total { background: #a8f0d1; width: 92px; max-width: 92px; padding: 0 4px; }
     table.shabak td.cell-extra       { background: #f8fbff; width: 92px; max-width: 92px; padding: 0 4px; }
     table.shabak td.cell-extra-total input,
@@ -299,6 +313,7 @@
       padding: 0 10px !important;
       white-space: nowrap !important;
     }
+
     @media (max-width: 600px) {
       table.shabak[data-type="basic"],
       table.wd-tbl {
@@ -316,7 +331,7 @@
         min-width: 82px !important;
       }
     }
-    
+
     /* ===== الشهادة الإلكترونية والطباعة ===== */
     #cert-section {
       display: none; text-align: center; margin: 16px 0;
@@ -489,9 +504,9 @@
     .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
     .replace(/[,،%٪\s]/g, "")
     .trim();
-  const toVal = raw => {
+    const toVal = raw => {
     const t = toEn(raw);
-    return (t === "" || t === "م" || t === "-" || t === "ت") ? 0 : Number(t);
+    return (t === "" || t === "م" || t === "-" || t === "ت" || t === "." || t === "ـ" || t === "—") ? 0 : Number(t);
   };
   const toPct = raw => {
     const t = String(raw || "")
@@ -1191,10 +1206,14 @@
 
   function chkPct(el, exp) {
     if (!el) return false;
+    const raw = toEn(el.value);
+    if (exp === 0 && (raw === "" || raw === "-" || raw === "م" || raw === "." || raw === "ـ" || raw === "—")) {
+      return true;
+    }
     const v = toPct(el.value);
     return !isNaN(v) && Math.abs(v - exp) <= 0.15;
   }
-
+  
   function getVisibleTzInput(tbl, r) {
     for (let j = r; j >= 0; j--) {
       const inp = tbl.querySelector(`.tz-inp[data-tz-row="${j}"]`);
@@ -1401,7 +1420,322 @@
   };
 })();
 </script>
+<script>
+/* ===== ضبط الترتيب المنطقي للتنقل بين خانات جميع شبابيك الاختبار (جوال + لابتوب) ===== */
+(function initExamTabOrder() {
+  "use strict";
 
+  const isVis = el => {
+    if (!el || el.disabled) return false;
+    const td = el.closest("td");
+    return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
+  };
+
+  const pushVis = (list, el) => {
+    if (isVis(el) && !list.includes(el)) list.push(el);
+  };
+
+  function getExamTableInputs(tbl) {
+    if (!tbl) return [];
+    const type = tbl.dataset.type || "basic";
+    const list = [];
+
+    if (type === "basic") {
+      const cols = tbl.querySelectorAll(".orig-inp").length;
+      for (let c = 0; c < cols; c++) {
+        const raddBase = tbl.querySelector(`.radd-base-inp[data-radd-col="${c}"]`);
+        const orig = tbl.querySelector(`.orig-inp[data-col="${c}"]`);
+        const shares = tbl.querySelectorAll(`.share-inp[data-col="${c}"]`);
+        const js = tbl.querySelector(`.js-inp[data-col="${c}"]`);
+
+        if (raddBase) {
+          /* في الرد: الأصل قبل الرد ← السهام ← المردود إليه ← جزء السهم */
+          pushVis(list, raddBase);
+          shares.forEach(el => pushVis(list, el));
+          pushVis(list, orig);
+          pushVis(list, js);
+        } else {
+          /* العادي/الانكسار: الأصل أو الجامعة ← السهام ← جزء السهم */
+          pushVis(list, orig);
+          shares.forEach(el => pushVis(list, el));
+          pushVis(list, js);
+        }
+      }
+      /* عمود التركات الإضافي إن وجد */
+      pushVis(list, tbl.querySelector(".extra-total-inp"));
+      pushVis(list, tbl.querySelector(".extra-js-inp"));
+      tbl.querySelectorAll(".extra-inp").forEach(el => pushVis(list, el));
+
+    } else if (type === "estimation") {
+      /* ١) حل كل تقدير: أصله ← سهامه */
+      const n = tbl.querySelectorAll("[data-est-orig]").length;
+      for (let c = 0; c < n; c++) {
+        pushVis(list, tbl.querySelector(`[data-est-orig="${c}"]`));
+        tbl.querySelectorAll(`[data-est-c="${c}"]`).forEach(el => pushVis(list, el));
+      }
+      /* ٢) الجامعة ← أجزاء السهام ← سهام الجامعة ← الموقوف ق(...) */
+      pushVis(list, tbl.querySelector(".jam-orig-inp"));
+      for (let c = 0; c < n; c++) {
+        pushVis(list, tbl.querySelector(`[data-est-js="${c}"]`));
+      }
+      tbl.querySelectorAll(".jam-share-inp").forEach(el => pushVis(list, el));
+      pushVis(list, tbl.querySelector(".mq-q-inp"));
+      /* ٣) تقسيم الموقوف إن وجد: الإجمالي ← عمود كل تقدير */
+      pushVis(list, tbl.querySelector(".mq-total-inp"));
+      for (let c = 0; c < n; c++) {
+        tbl.querySelectorAll(`.mq-share-inp[data-mc="${c}"]`).forEach(el => pushVis(list, el));
+      }
+
+    } else if (type === "tanzil") {
+      /* التنزيل ← أصل المسألة ← السهام */
+      tbl.querySelectorAll(".tz-inp").forEach(el => pushVis(list, el));
+      pushVis(list, tbl.querySelector(".tz-orig-inp"));
+      tbl.querySelectorAll(".tz-share-inp").forEach(el => pushVis(list, el));
+
+    } else if (type === "tanzil_spouse") {
+      /* ١) الزوجية ← ٢) التنزيل ومسألته ← ٣) أجزاء السهام والجامعة وسهامها */
+      pushVis(list, tbl.querySelector(".ts-sp-orig"));
+      tbl.querySelectorAll(".ts-sp-share").forEach(el => pushVis(list, el));
+      tbl.querySelectorAll(".tz-inp").forEach(el => pushVis(list, el));
+      pushVis(list, tbl.querySelector(".ts-tz-orig"));
+      tbl.querySelectorAll(".ts-tz-share").forEach(el => pushVis(list, el));
+      pushVis(list, tbl.querySelector(".ts-sp-js"));
+      pushVis(list, tbl.querySelector(".ts-tz-js"));
+      pushVis(list, tbl.querySelector(".ts-jam-orig-inp"));
+      tbl.querySelectorAll(".ts-jam-share").forEach(el => pushVis(list, el));
+
+    } else if (type === "wasiya_dual") {
+      /* الإجازة المطلقة ثم الرد المطلق: الإجمالي ← السهام */
+      const cols = tbl.querySelectorAll("[data-wd-tot]").length;
+      for (let c = 0; c < cols; c++) {
+        pushVis(list, tbl.querySelector(`[data-wd-tot="${c}"]`));
+        tbl.querySelectorAll(`[data-wd-c="${c}"]`).forEach(el => pushVis(list, el));
+      }
+
+    } else if (type === "munasakha") {
+      /* ١) المسألة الأولى: الأصل ← السهام */
+      pushVis(list, tbl.querySelector('[data-m-first-orig="1"]'));
+      tbl.querySelectorAll("[data-m-fshare]").forEach(el => pushVis(list, el));
+
+      /* ٢) كل ميت لاحق: صلات القرابة ← الأصل ← السهام ← جزآ السهم ← الجامعة ← سهام الجامعة */
+      const deaths = tbl.querySelectorAll("[data-m-orig]").length;
+      for (let idx = 0; idx < deaths; idx++) {
+        const subInps = Array.from(tbl.querySelectorAll(`[data-m-sub^="${idx}-"]`));
+        subInps.forEach(sub => {
+          const rel = sub.closest("td")?.previousElementSibling?.querySelector(".mun-rel-inp");
+          pushVis(list, rel);
+        });
+        pushVis(list, tbl.querySelector(`[data-m-orig="${idx}"]`));
+        subInps.forEach(el => pushVis(list, el));
+
+        if (idx === 0) pushVis(list, tbl.querySelector('[data-m-first-js="1"]'));
+        else pushVis(list, tbl.querySelector(`[data-m-jam-js="${idx - 1}"]`));
+        pushVis(list, tbl.querySelector(`[data-m-js="${idx}"]`));
+
+        pushVis(list, tbl.querySelector(`[data-m-jam="${idx}"]`));
+        tbl.querySelectorAll(`[data-m-jshare^="${idx}-"]`).forEach(el => pushVis(list, el));
+      }
+
+      /* ٣) عمود النسبة إن وجد */
+      pushVis(list, tbl.querySelector('[data-m-pct-tot="1"]'));
+      tbl.querySelectorAll("[data-m-pct]").forEach(el => pushVis(list, el));
+    }
+
+    /* احتياط: إضافة أي خانة ظاهرة لم تُدرج بعد */
+    tbl.querySelectorAll("input").forEach(el => pushVis(list, el));
+    return list;
+  }
+
+  function focusNextCard(curCard) {
+    const sec = curCard.closest(".sec");
+    if (!sec) return;
+    const cards = Array.from(sec.querySelectorAll(".q-card"));
+    const nextCard = cards[cards.indexOf(curCard) + 1];
+    if (!nextCard) return;
+
+    const firstMi = Array.from(nextCard.querySelectorAll(".mi")).find(isVis);
+    if (firstMi) {
+      if (!firstMi.hasAttribute("tabindex")) firstMi.tabIndex = 0;
+      firstMi.focus();
+      return;
+    }
+    const nextTbl = nextCard.querySelector("table.shabak");
+    const nextFirst = getExamTableInputs(nextTbl)[0];
+    if (nextFirst) {
+      nextFirst.focus();
+      try { nextFirst.select(); } catch (_) {}
+    }
+  }
+
+  function applyExamTabOrders() {
+    document.querySelectorAll(".sec:not(.active) table.shabak input").forEach(inp => {
+      inp.tabIndex = -1;
+    });
+
+    const activeTables = Array.from(document.querySelectorAll(".sec.active table.shabak"));
+    const allOrdered = [];
+
+    activeTables.forEach(tbl => {
+      tbl.querySelectorAll("input").forEach(inp => {
+        if (!isVis(inp)) inp.tabIndex = -1;
+      });
+      allOrdered.push(...getExamTableInputs(tbl));
+    });
+
+    allOrdered.forEach((inp, idx) => {
+      inp.tabIndex = idx + 1;
+      inp.setAttribute("enterkeyhint", idx === allOrdered.length - 1 ? "done" : "next");
+    });
+  }
+
+  let activeExamMi = null;
+  let lastTapTime = 0;
+  let lastExamInp = null;
+
+  document.addEventListener("pointerdown", () => { lastTapTime = Date.now(); }, true);
+  document.addEventListener("touchstart", () => { lastTapTime = Date.now(); }, { capture: true, passive: true });
+
+  document.addEventListener("click", e => {
+    const mi = e.target.closest && e.target.closest("table.shabak .mi");
+    if (mi) { activeExamMi = mi; return; }
+
+    /* زر «التالي ◄» في كيبورد الفروض عند آخر فرض في الشباك */
+    const nextBtn = e.target.closest && e.target.closest('#kp button[data-a="next"]');
+    if (nextBtn && activeExamMi) {
+      const tbl = activeExamMi.closest("table.shabak");
+      if (!tbl) return;
+      const mis = Array.from(tbl.querySelectorAll(".mi")).filter(isVis);
+      if (mis.length && mis[mis.length - 1] === activeExamMi) {
+        const firstInp = getExamTableInputs(tbl)[0];
+        if (firstInp) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          activeExamMi = null;
+          firstInp.focus();
+          try { firstInp.select(); } catch (_) {}
+        }
+      }
+    }
+  }, true);
+
+  document.addEventListener("focusin", e => {
+    const t = e.target;
+    if (t && t.closest && t.closest("table.shabak") && t.classList.contains("mi")) {
+      activeExamMi = t;
+      lastExamInp = null;
+      return;
+    }
+    if (!t || t.tagName !== "INPUT" || !t.closest("table.shabak")) {
+      lastExamInp = null;
+      return;
+    }
+
+    const prev = lastExamInp;
+    lastExamInp = t;
+
+    /* انتقال زر «التالي» في كيبورد الجوال من آخر خانة في شباك إلى أول فرض في الشباك التالي */
+    if (Date.now() - lastTapTime < 350 || !prev || prev === t) return;
+    const prevCard = prev.closest(".q-card");
+    const curCard = t.closest(".q-card");
+    if (!prevCard || !curCard || prevCard === curCard) return;
+
+    const prevList = getExamTableInputs(prevCard.querySelector("table.shabak"));
+    if (prevList.length && prevList[prevList.length - 1] === prev) {
+      const firstMi = Array.from(curCard.querySelectorAll(".mi")).find(isVis);
+      if (firstMi) {
+        e.stopImmediatePropagation();
+        lastExamInp = null;
+        t.blur();
+        if (!firstMi.hasAttribute("tabindex")) firstMi.tabIndex = 0;
+        setTimeout(() => firstMi.focus(), 60);
+      }
+    }
+  }, true);
+
+  document.addEventListener("keydown", e => {
+    const t = e.target;
+
+    /* زر Enter عند آخر خانة فرض (.mi) ينتقل مباشرة لأول خانة منطقية في الشباك */
+    if (e.key === "Enter" && activeExamMi) {
+      const kp = document.getElementById("kp");
+      if (kp && !kp.hidden) {
+        const tbl = activeExamMi.closest("table.shabak");
+        if (tbl) {
+          const mis = Array.from(tbl.querySelectorAll(".mi")).filter(isVis);
+          if (mis.length && mis[mis.length - 1] === activeExamMi) {
+            const firstInp = getExamTableInputs(tbl)[0];
+            if (firstInp) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              activeExamMi = null;
+              firstInp.focus();
+              try { firstInp.select(); } catch (_) {}
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    if (!t || t.tagName !== "INPUT") return;
+    const tbl = t.closest("table.shabak");
+    if (!tbl) return;
+
+    /* إصلاح التنقل بالأسهم يمين/يسار بين خانتي أصل الرد (radd-pair) */
+    const pair = t.closest(".radd-pair");
+    if (pair && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      const pairInps = Array.from(pair.querySelectorAll("input"));
+      if (e.key === "ArrowLeft" && t === pairInps[0] && pairInps[1]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        pairInps[1].focus();
+        try { pairInps[1].select(); } catch (_) {}
+        return;
+      }
+      if (e.key === "ArrowRight" && t === pairInps[1] && pairInps[0]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        pairInps[0].focus();
+        try { pairInps[0].select(); } catch (_) {}
+        return;
+      }
+    }
+
+    if ((e.key !== "Enter" && e.key !== "Tab") || (e.key === "Tab" && e.shiftKey)) return;
+
+    const ordered = getExamTableInputs(tbl);
+    const idx = ordered.indexOf(t);
+    if (idx === -1) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const nextInp = ordered[idx + 1];
+    if (nextInp) {
+      nextInp.focus();
+      try { nextInp.select(); } catch (_) {}
+    } else {
+      t.blur();
+      focusNextCard(tbl.closest(".q-card"));
+    }
+  }, true);
+
+  const scheduleApply = () => setTimeout(applyExamTabOrders, 80);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleApply);
+  } else {
+    scheduleApply();
+  }
+  window.addEventListener("load", scheduleApply);
+  window.addEventListener("resize", scheduleApply);
+  document.addEventListener("click", e => {
+    if (e.target && e.target.closest(".tab-btn, #btn-next, #btn-prev, #kp, #kp-s")) {
+      scheduleApply();
+    }
+  });
+})();
+</script>
 <script src="js/script.js?v=9"></script>
 </body>
 </html>
