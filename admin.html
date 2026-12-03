@@ -1525,6 +1525,7 @@
     });
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
+      localStorage.removeItem("miras_cached_profile");
       await window.sb.auth.signOut();
       location.reload();
     });

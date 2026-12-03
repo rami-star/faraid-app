@@ -4,22 +4,35 @@
 (function () {
   "use strict";
 
-  /* تحويل فوري للمالك إلى لوحة التحكم قبل تحميل واجهة الطلاب */
-  function redirectOwnerIfNeeded(profile) {
+  let isRedirectingToAdmin = false;
+
+  /* تنظيف أي نسخة قديمة عالقة للمالك في ذاكرة الطلاب المؤقتة */
+  try {
+    const cachedProfile = JSON.parse(localStorage.getItem("miras_cached_profile") || "null");
+    if (cachedProfile && cachedProfile.role === "owner") {
+      localStorage.removeItem("miras_cached_profile");
+    }
+  } catch (_) {}
+
+  /* منع المالك من دخول واجهة الطلاب وتحويله للوحة التحكم مع تنظيف جلسة الطلاب فقط */
+  async function redirectOwnerIfNeeded(profile) {
     if (!profile || profile.role !== "owner") return false;
-    const isAdminPage = /admin\.html$/i.test(location.pathname);
+    const isAdminPage = /admin(?:\.html)?$/i.test(location.pathname);
     const isCertPreview = location.search.includes("testcert=1");
     if (!isAdminPage && !isCertPreview) {
+      isRedirectingToAdmin = true;
+      try {
+        if (window.sb) await window.sb.auth.signOut({ scope: "local" });
+      } catch (_) {}
+      saveCachedProfile(null);
+      localStorage.removeItem("miras_last_uid");
+      currentUser = null;
+      currentProfile = null;
       location.replace("admin.html");
       return true;
     }
     return false;
   }
-
-  try {
-    const cachedOwner = JSON.parse(localStorage.getItem("miras_cached_profile") || "null");
-    if (redirectOwnerIfNeeded(cachedOwner)) return;
-  } catch (_) {}
 
   let currentUser = null;
   let currentProfile = null;
@@ -293,6 +306,9 @@
       alert("عذراً، هذا الحساب موقوف حالياً. يرجى التواصل مع الإدارة.");
       return;
     }
+
+    // تحويل المالك مباشرة إلى لوحة التحكم دون حفظه في واجهة الطلاب
+    if (await redirectOwnerIfNeeded(profile)) return;
 
     currentProfile = profile;
     saveCachedProfile(profile);
@@ -608,7 +624,8 @@
           provider: "google",
           options: {
             redirectTo: "com.faraid.app://auth-callback",
-            skipBrowserRedirect: true
+            skipBrowserRedirect: true,
+            queryParams: { prompt: "select_account" }
           }
         });
         if (error || !data?.url) {
@@ -620,7 +637,10 @@
       } else {
         const { error } = await window.sb.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: window.location.href.split("#")[0] }
+          options: {
+            redirectTo: window.location.href.split("#")[0],
+            queryParams: { prompt: "select_account" }
+          }
         });
         if (error) {
           msgEl.className = "st-msg err";
@@ -766,7 +786,7 @@
   }
 
   function onAuthUpdated() {
-    if (redirectOwnerIfNeeded(currentProfile)) return;
+    if (isRedirectingToAdmin) return;
     renderStudentBar();
     // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال
     if (currentProfile && (!currentProfile.nationality || !currentProfile.phone)) {
