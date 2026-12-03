@@ -281,6 +281,42 @@
       table.wd-tbl td.wd-tot input, table.wd-tbl td.wd-val input { width: 100%; font-size: 16px; }
     }
 
+    /* ===== ضبط عرض عمود الورثة والشبابيك على مقاس النص فقط ===== */
+    table.shabak {
+      width: auto !important;
+      min-width: 0 !important;
+    }
+    table.shabak th.col-heirs,
+    table.shabak td.cell-heir,
+    table.ts-tbl th.ts-heirs-h,
+    table.est-tbl th.est-heirs-h,
+    table.est-tbl td.est-heir,
+    table.tz-tbl th.tz-heirs-h,
+    table.tz-tbl td.tz-heir,
+    table.mun-tbl td.mun-heir {
+      width: auto !important;
+      min-width: 0 !important;
+      padding: 0 10px !important;
+      white-space: nowrap !important;
+    }
+    @media (max-width: 600px) {
+      table.shabak[data-type="basic"],
+      table.wd-tbl {
+        width: auto !important;
+        min-width: 0 !important;
+      }
+      table.shabak[data-type="basic"] th.col-heirs,
+      table.shabak[data-type="basic"] td.cell-heir {
+        min-width: 0 !important;
+        padding: 4px 8px !important;
+        white-space: nowrap !important;
+      }
+      table.shabak[data-type="basic"] td.cell-radd-orig {
+        width: 82px !important;
+        min-width: 82px !important;
+      }
+    }
+    
     /* ===== الشهادة الإلكترونية والطباعة ===== */
     #cert-section {
       display: none; text-align: center; margin: 16px 0;
