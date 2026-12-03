@@ -442,7 +442,7 @@
 
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=8"></script>
-<script src="js/student.js?v=9"></script>
+<script src="js/student.js?v=10"></script>
 <script src="js/exam-data.js?v=8"></script>
 <script>
 (function () {
@@ -1213,7 +1213,7 @@
     const v = toPct(el.value);
     return !isNaN(v) && Math.abs(v - exp) <= 0.15;
   }
-  
+
   function getVisibleTzInput(tbl, r) {
     for (let j = r; j >= 0; j--) {
       const inp = tbl.querySelector(`.tz-inp[data-tz-row="${j}"]`);
