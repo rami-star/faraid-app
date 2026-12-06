@@ -1,4 +1,4 @@
-const CACHE_NAME = "faraid-app-v1.0.0.9.3";
+const CACHE_NAME = "faraid-app-v1.0.0.9.4";
 
 const CORE_ASSETS = [
   "./",
@@ -108,7 +108,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const reqUrl = new URL(e.request.url);
   if (reqUrl.origin !== self.location.origin) return;
-  if (reqUrl.pathname.endsWith("/admin.html")) return;
+  if (/\/admin(?:\.html)?$/i.test(reqUrl.pathname)) return;
 
   const isCodeAsset =
     e.request.mode === "navigate" ||

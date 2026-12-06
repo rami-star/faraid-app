@@ -67,6 +67,69 @@
     try { if (curN) localStorage.setItem("miras_done_" + curN, "1"); } catch (e) {}
   }
 
+  var wasUnitDone = unitDone(curN);
+
+  function showChapterCongrats(n) {
+    if (!document.getElementById("miras-congrats-css")) {
+      var st = document.createElement("style");
+      st.id = "miras-congrats-css";
+      st.textContent =
+        "#miras-congrats{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-24px) scale(.96);" +
+        "z-index:10050;width:min(92vw,420px);background:linear-gradient(135deg,#ffffff,#ecfdf5);" +
+        "border:2px solid #1e8449;border-radius:16px;padding:14px 16px 18px;box-shadow:0 12px 30px rgba(23,55,94,.22);" +
+        "text-align:center;direction:rtl;font-family:'Tajawal','Segoe UI',sans-serif;opacity:0;pointer-events:none;" +
+        "transition:opacity .32s ease,transform .32s ease;overflow:hidden;cursor:pointer}" +
+        "#miras-congrats.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}" +
+        "#miras-congrats .mc-title{font-size:17px;font-weight:800;color:#1e8449;margin-bottom:4px}" +
+        "#miras-congrats .mc-sub{font-size:13.5px;font-weight:700;color:#17375e;line-height:1.65}" +
+        "#miras-congrats .mc-bar{position:absolute;bottom:0;right:0;height:4px;width:100%;background:#1e8449;" +
+        "transform-origin:right;transition:transform 4s linear}" +
+        "#miras-congrats.show .mc-bar{transform:scaleX(0)}";
+      document.head.appendChild(st);
+    }
+
+    var cheers = [
+      "ما شاء الله! خطوة رائعة نحو إتقان علم الفرائض",
+      "أحسنت! همّة عالية وإنجاز متميز",
+      "بارك الله فيك! أتقنت هذا الباب بجدارة",
+      "ممتاز! واصل هذا التألق نحو الباب التالي",
+      "أبدعت! كل باب تُتمّه يقرّبك من الإتقان الكامل"
+    ];
+
+    var name = unitName(n);
+    var title = n === 25
+      ? "🏆 مبارك إتمام الكتاب بالكامل!"
+      : "🎉 " + cheers[(n || 1) % cheers.length];
+    var sub = n === 25
+      ? "أتممت آخر أبواب الكتاب «" + name + "» بنجاح — يمكنك الآن دخول اختبار الشهادة من الرئيسية 🎓"
+      : "أتممت " + (name ? "باب «" + name + "»" : "هذا الباب") + " بنسبة ١٠٠٪، هيّا إلى الباب التالي!";
+
+    var box = document.getElementById("miras-congrats");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "miras-congrats";
+      box.setAttribute("role", "status");
+      document.body.appendChild(box);
+    }
+
+    box.classList.remove("show");
+    box.innerHTML =
+      '<div class="mc-title">' + title + '</div>' +
+      '<div class="mc-sub">' + sub + '</div>' +
+      '<div class="mc-bar"></div>';
+
+    var hide = function () {
+      box.classList.remove("show");
+      clearTimeout(box._timer);
+    };
+    box.onclick = hide;
+
+    void box.offsetWidth;
+    box.classList.add("show");
+    clearTimeout(box._timer);
+    box._timer = setTimeout(hide, 4000);
+  }
+
   function isLocked() {
     return !!(curN && prevN >= 1 && !unitDone(prevN));
   }
@@ -301,6 +364,8 @@
   function update(shouldSync) {
     if (!groups.length) {
       var d1 = unitDone(curN);
+      if (shouldSync && d1 && !wasUnitDone) showChapterCongrats(curN);
+      wasUnitDone = !!d1;
       if (hint) hint.hidden = !!d1;
       if (shouldSync && window.MirasStudent && window.MirasStudent.isLoggedIn()) {
         window.MirasStudent.sync();
@@ -356,7 +421,11 @@
 
     saveState(state);
 
-    if (allDone) markDone();
+    if (allDone) {
+      markDone();
+      if (shouldSync && !wasUnitDone) showChapterCongrats(curN);
+    }
+    wasUnitDone = !!allDone;
     applyLock();
     if (ngLink) {
       ngLink.classList.remove("locked");

@@ -5,6 +5,8 @@
   "use strict";
 
   let isRedirectingToAdmin = false;
+  const isCertPreview = /exam(?:\.html)?$/i.test(location.pathname) &&
+    new URLSearchParams(location.search).get("testcert") === "1";
 
   /* تنظيف أي نسخة قديمة عالقة للمالك في ذاكرة الطلاب المؤقتة */
   try {
@@ -309,6 +311,11 @@
 
     // تحويل المالك مباشرة إلى لوحة التحكم دون حفظه في واجهة الطلاب
     if (await redirectOwnerIfNeeded(profile)) return;
+
+    if (isCertPreview) {
+      currentProfile = profile;
+      return;
+    }
 
     currentProfile = profile;
     saveCachedProfile(profile);
@@ -786,7 +793,7 @@
   }
 
   function onAuthUpdated() {
-    if (isRedirectingToAdmin) return;
+    if (isRedirectingToAdmin || isCertPreview) return;
     renderStudentBar();
     // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال
     if (currentProfile && (!currentProfile.nationality || !currentProfile.phone)) {

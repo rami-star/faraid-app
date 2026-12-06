@@ -44,10 +44,15 @@
       background: #ebf1de;
       color: #17375e;
       font-weight: 700;
-      writing-mode: vertical-rl;
       padding: .3em .1em;
       font-size: .88em;
       white-space: nowrap;
+    }
+    .ak-pair .bx .v-txt span {
+      display: inline-block;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      vertical-align: middle;
     }
     .ak-pair .bx .ft-tx {
       background: #ebf1de;
@@ -83,6 +88,8 @@
       .ak-cond { grid-template-columns: 1fr; }
       #p129 .eg { grid-template-columns: repeat(2, 1fr); }
     }
+    #p129 .ec table.x.ak-tr td.in[rowspan="2"] input { min-height: 3.4em; }
+    #p129 .ec table.x.ak-tr td.in[rowspan="3"] input { min-height: 5.1em; }
   </style>
 </head>
 <body>
@@ -170,7 +177,7 @@
         <col style="width:10%"><col style="width:16%"><col style="width:32%"><col style="width:10%"><col style="width:12%"><col style="width:20%">
       </colgroup>
       <tr>
-        <td class="v-txt" rowspan="2">المحفوظ</td>
+        <td class="v-txt" rowspan="2"><span>المحفوظ</span></td>
         <td class="ah-hd" colspan="2" rowspan="2">القول بالأكدرية</td>
         <td class="t b" colspan="2">٣</td>
         <td class="t b big" rowspan="2">٢٧</td>
@@ -246,7 +253,7 @@
 <!-- رابط الانتقال إلى الباب التالي مباشرة -->
 <div class="nxt-box" id="next-gate">
   <div class="nxt-links">
-    <a class="nxt-btn" id="next-ch-btn" href="الباب_٢٥_الوصية.html">الانتقال إلى الباب ٢٥: الوصية ←</a>
+    <a class="nxt-btn full" id="next-ch-btn" href="الباب_٢٥_الوصية.html">الانتقال إلى الباب ٢٥: الوصية ← 🔓</a>
     <a class="nxt-btn browse" href="index.html">🏠 اللوحة الذكية</a>
   </div>
 </div>
@@ -265,12 +272,22 @@
       { t: 12, hs: [["زوجة", 3], ["أم", 4], ["جد", 5], ["أخت ش", 5]], mergeS: [[2, 3]], c: { ts: 36, c0: 9, c1: 12, c2: 10, c3: 5 } }, // مسألة (٣)
       { t: 6, hs: [["زوج", 3], ["أم أم", 1], ["جد", 2], ["أخت لأب", 2]], mergeS: [[2, 3]], c: { ts: 18, c0: 9, c1: 3, c2: 4, c3: 2 } }, // مسألة (٤)
       { t: 9, hs: [["زوج", 3], ["أم", 2], ["أب أب أب", 1], ["أخت ش", 3]], c: { ts: 27, c0: 9, c1: 6, c2: 8, c3: 4 } }, // مسألة (٥)
-      { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 2], ["٢ أخت ش", 2]], mergeS: [[2, 3]], c: { ts: 12, c0: 6, c1: 2, c2: 2, c3: 2 } }, // مسألة (٦)
-      { t: 6, hs: [["زوج", 3], ["أم أب أب", 1], ["أب أب", 2], ["أخت ش", 2]], mergeS: [[2, 3]], c: { ts: 18, c0: 9, c1: 3, c2: 4, c3: 2 } }, // مسألة (٧)
+      { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 2], ["٢ أخت ش", 2]], mergeS: [[2, 3]], c: { ts: 12, c0: 6, c1: 2, c2: 2, c3: 2 }, alts: [
+        { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["٢ أخت ش", 1]], c: { ts: 12, c0: 6, c1: 2, c2: 2, c3: 2 } }
+      ] }, // مسألة (٦)
+      { t: 6, hs: [["زوج", 3], ["أم أب أب", 1], ["أب أب", 2], ["أخت ش", 2]], mergeS: [[2, 3]], c: { ts: 18, c0: 9, c1: 3, c2: 4, c3: 2 }, alts: [
+        { t: 2, hs: [["زوج", 1], ["أم أب أب", 0], ["أب أب", 1], ["أخت ش", 1]], mergeS: [[2, 3]], c: { ts: 6, c0: 3, c1: Z, c2: 2, c3: 1 } }
+      ] }, // مسألة (٧)
       { t: 12, hs: [["زوجة", 3], ["أم", 2], ["جد", 7], ["٢ أخت لأب", 7]], mergeS: [[2, 3]], c: { ts: 48, c0: 12, c1: 8, c2: 14, c3: 14 } }, // مسألة (٨)
-      { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["أخت ش", 1], ["أخت لأب", 1]], mergeS: [[3, 4]], c: { ts: 6, c0: 3, c1: 1, c2: 1, c3: 1, c4: Z } }, // مسألة (٩)
+      { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["أخت ش", 1], ["أخت لأب", 1]], mergeS: [[3, 4]], c: { ts: 6, c0: 3, c1: 1, c2: 1, c3: 1, c4: Z }, alts: [
+        { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 2], ["أخت ش", 2], ["أخت لأب", 2]], mergeS: [[2, 3, 4]], c: { ts: 6, c0: 3, c1: 1, c2: 1, c3: 1, c4: Z } },
+        { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["أخت ش", 1], ["أخت لأب", 0]], c: { ts: Z, c0: Z, c1: Z, c2: Z, c3: Z, c4: Z } }
+      ] }, // مسألة (٩)
       { t: 4, hs: [["زوجة", 1], ["أم", 1], ["أب", 2], ["أخت لأب", 0], ["٢ ابن أخ ش", 0]], c: { ts: Z, c0: Z, c1: Z, c2: Z, c3: Z, c4: Z } }, // مسألة (١٠)
-      { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["أخت ش", 1], ["٢ أخت لأب", 1]], mergeS: [[3, 4]], c: { ts: 6, c0: 3, c1: 1, c2: 1, c3: 1, c4: Z } }, // مسألة (١١)
+      { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["أخت ش", 1], ["٢ أخت لأب", 1]], mergeS: [[3, 4]], c: { ts: 6, c0: 3, c1: 1, c2: 1, c3: 1, c4: Z }, alts: [
+        { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 2], ["أخت ش", 2], ["٢ أخت لأب", 2]], mergeS: [[2, 3, 4]], c: { ts: 6, c0: 3, c1: 1, c2: 1, c3: 1, c4: Z } },
+        { t: 6, hs: [["زوج", 3], ["أم", 1], ["جد", 1], ["أخت ش", 1], ["٢ أخت لأب", 0]], c: { ts: Z, c0: Z, c1: Z, c2: Z, c3: Z, c4: Z } }
+      ] }, // مسألة (١١)
       { t: 9, hs: [["زوج", 3], ["أم", 2], ["أب أب أب", 1], ["أخت ش", 3], ["ابن أخ ش", 0]], c: { ts: 27, c0: 9, c1: 6, c2: 8, c3: 4, c4: Z } } // مسألة (١٢)
     ]
   };
@@ -302,8 +319,8 @@
 </script>
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=8"></script>
-<script src="js/student.js?v=8"></script>
-<script src="js/script.js?v=5"></script>
-<script src="js/progress.js?v=5"></script>
+<script src="js/student.js?v=10"></script>
+<script src="js/script.js?v=10"></script>
+<script src="js/progress.js?v=6"></script>
 </body>
 </html>

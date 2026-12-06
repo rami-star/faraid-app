@@ -279,10 +279,9 @@ const bookPageFit = (function () {
       const naturalH = pg.offsetHeight || 930;
 
       // على الجوال: ملء عرض الشاشة بالكامل لجميع صفحات الكتاب لتوحيد الشكل
-      const useWidthFit = isMobile || zoomMode === "width" || pg.classList.contains("fit-w");
-      const baseScale = useWidthFit
+      const baseScale = isMobile
         ? Math.min(availW / naturalW, 1.15)
-        : Math.min(availW / naturalW, availH / naturalH, 1.1);
+        : Math.min(availW / naturalW, 1);
 
       const finalScale = Math.max(0.35, Math.min(2.2, baseScale * zoomFactor));
       const scaleVal = `scale(${finalScale})`;
@@ -400,7 +399,8 @@ function checkMandatoryMerge(g, i, item, table, started, paint = true) {
     }
   });
   const expected = required.map(grp => grp.join(","));
-  const ok = actual.length === expected.length && expected.every(e => actual.includes(e));
+  const isZeroGrp = key => key.split(",").every(r => item.hs && item.hs[+r] && item.hs[+r][1] === 0);
+  const ok = expected.every(e => actual.includes(e)) && actual.every(a => expected.includes(a) || isZeroGrp(a));
 
   if (!ok && started && paint) {
     required.flat().forEach(rIdx => {
@@ -556,7 +556,8 @@ function checkMandatoryMergeS(g, i, item, table, started, paint = true) {
     }
   });
   const expected = required.map(grp => grp.join(","));
-  const ok = actual.length === expected.length && expected.every(e => actual.includes(e));
+  const isZeroGrp = key => key.split(",").every(r => item.hs && item.hs[+r] && item.hs[+r][1] === 0);
+  const ok = expected.every(e => actual.includes(e)) && actual.every(a => expected.includes(a) || isZeroGrp(a));
 
   if (!ok && started && paint) {
     required.flat().forEach(rIdx => {
@@ -980,24 +981,29 @@ document.addEventListener("click", e => {
       return null;
     };
 
+    const isZeroMark = v => v === "" || v === "." || v === "-" || v === "ـ" || v === "—";
+
     const evaluate = (sol, paint) => {
       const checkEl = (el, v) => (paint ? mark(el, v) : v);
 
       /* ١. فحص أصل/جامعة المسألة النهائية (t) */
       let isOk = checkEl(tEl, !!tEl && String(tEl.value || "").trim() !== "" && nv(tEl.value) === sol.t);
 
-      /* ٢. فحص سهام وفروض الورثة النهائية (s0, s1... / m0, m1...) مع دعم تعدد الرموز بـ | */
+      /* ٢. فحص سهام وفروض الورثة النهائية (s0, s1... / m0, m1...) مع دعم تعدد الرموز بـ | وقبول ع مكان ب */
       (sol.hs || []).forEach(([n, s, m], k) => {
         if (s !== null && s !== undefined) {
           const qs = qsFn(k);
           const rawS = qs ? String(qs.value || "").trim() : "";
-          const okS = !!qs && ((s === 0 && rawS === "") || (rawS !== "" && nv(rawS) === s));
+          const okS = !!qs && ((s === 0 && isZeroMark(rawS)) || (rawS !== "" && nv(rawS) === s));
           isOk = checkEl(qs, okS) && isOk;
         }
         if (m) {
           const mc = qm(k);
           const uM = mc ? ns(mc.dataset.v) : "";
-          const okM = !!mc && uM !== "" && String(m).split("|").some(opt => uM === ns(opt));
+          const okM = !!mc && uM !== "" && String(m).split("|").some(opt => {
+            const o = ns(opt);
+            return uM === o || (o === "ب" && uM === "ع");
+          });
           isOk = checkEl(mc, okM) && isOk;
         }
       });
@@ -1015,7 +1021,7 @@ document.addEventListener("click", e => {
           );
           isOk = checkEl(el, okStr) && isOk;
         } else if (val === 0) {
-          isOk = checkEl(el, raw === "" || nv(raw) === 0) && isOk;
+          isOk = checkEl(el, isZeroMark(raw) || nv(raw) === 0) && isOk;
         } else {
           isOk = checkEl(el, raw !== "" && nv(raw) === val) && isOk;
         }
@@ -1585,7 +1591,7 @@ document.addEventListener("input", e => {
 
     const allOrdered = [];
     tables.forEach(tbl => {
-      if (tbl.offsetParent === null || isTanzeelTable(tbl)) return;
+      if (tbl.offsetParent === null || tbl.classList.contains("shabak") || isTanzeelTable(tbl)) return;
 
       const allInps = Array.from(tbl.querySelectorAll("input"));
       allInps.forEach(inp => {

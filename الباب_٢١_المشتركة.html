@@ -61,10 +61,15 @@
       background: #ebf1de;
       color: #17375e;
       font-weight: 700;
-      writing-mode: vertical-rl;
       padding: .3em .1em;
       font-size: .88em;
       white-space: nowrap;
+    }
+    .ms-pair .bx .v-txt span {
+      display: inline-block;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      vertical-align: middle;
     }
     .ms-pair .bx .sh-mix {
       display: flex;
@@ -234,11 +239,11 @@
     <!-- يساراً: القول بالتشريك -->
     <table class="bx">
       <colgroup>
-        <col style="width:10%"><col style="width:19%"><col style="width:36%"><col style="width:16%"><col style="width:19%">
+        <col style="width:10%"><col style="width:13%"><col style="width:9%"><col style="width:33%"><col style="width:16%"><col style="width:19%">
       </colgroup>
       <tr>
-        <td class="v-txt" rowspan="2">المحفوظ</td>
-        <td class="mh-hd" colspan="2" rowspan="2">القول بالتشريك قال به<br>(مالك والشافعي) رحمهما الله</td>
+        <td class="v-txt" rowspan="2"><span>المحفوظ</span></td>
+        <td class="mh-hd" colspan="3" rowspan="2">القول بالتشريك قال به<br>(مالك والشافعي) رحمهما الله</td>
         <td class="t b">٢</td>
         <td class="t b big" rowspan="2">١٢</td>
       </tr>
@@ -248,24 +253,20 @@
       <tr>
         <td class="w" rowspan="2"></td>
         <td class="gn"><span class="f"><i>١</i><b>٢</b></span></td>
-        <td class="nm">زوج</td>
+        <td class="nm" colspan="2">زوج</td>
         <td class="gn">٣</td>
         <td class="gn">٦</td>
       </tr>
       <tr>
         <td class="gn"><span class="f"><i>١</i><b>٦</b></span></td>
-        <td class="nm">أم</td>
+        <td class="nm" colspan="2">أم</td>
         <td class="gn">١</td>
         <td class="gn">٢</td>
       </tr>
       <tr>
         <td class="gn" rowspan="4">٢</td>
-        <td class="gn" rowspan="4">
-          <div class="sh-mix">
-            <span class="f"><i>١</i><b>٣</b></span>
-            <span>٤</span>
-          </div>
-        </td>
+        <td class="gn" rowspan="4"><span class="f"><i>١</i><b>٣</b></span></td>
+        <td class="gn" rowspan="4">٤</td>
         <td class="nm">أخ لأم</td>
         <td class="gn" rowspan="4">٢</td>
         <td class="gn">١</td>
@@ -689,8 +690,8 @@
         <colgroup><col style="width:18%"><col style="width:44%"><col style="width:18%"><col style="width:20%"></colgroup>
         <tr>
           <th class="t" colspan="2" rowspan="2">مسألة (١٠)</th>
-          <td class="in"><input inputmode="numeric"></td>
-          <td class="in" rowspan="2"><input inputmode="numeric"></td>
+          <td class="in"><input data-g="g118" data-i="9" data-k="x" inputmode="numeric"></td>
+          <td class="in" rowspan="2"><input data-g="g118" data-i="9" data-k="ct" inputmode="numeric"></td>
         </tr>
         <tr>
           <td class="in"><input data-g="g118" data-i="9" data-k="t" inputmode="numeric"></td>
@@ -815,7 +816,7 @@
 <!-- رابط الانتقال إلى الباب التالي مباشرة -->
 <div class="nxt-box" id="next-gate">
   <div class="nxt-links">
-    <a class="nxt-btn" id="next-ch-btn" href="الباب_٢٢_الجد_مع_الإخوة.html">الانتقال إلى الباب ٢٢: الجد مع الإخوة ←</a>
+    <a class="nxt-btn full" id="next-ch-btn" href="الباب_٢٢_الجد_مع_الإخوة.html">الانتقال إلى الباب ٢٢: الجد مع الإخوة ← 🔓</a>
     <a class="nxt-btn browse" href="index.html">🏠 اللوحة الذكية</a>
   </div>
 </div>
@@ -868,7 +869,7 @@
         hs: [["زوج", 3, "1/2"], ["أم", 1, "1/6"], ["٦ أخت لأم", 2, "1/3"], ["٦ أخ ش", 2, "1/3"], ["٦ أخ لأب", 0, "م"]],
         merge: [[2, 3]],
         mergeS: [[2, 3]],
-        c: { x: 6, a: 6, f0: 18, f1: 6, f2: 6, f3: 6, f4: 0 }
+        c: { x: 6, a: 6, f0: 18, f1: 6, f2: 6, f3: 6, f4: "0|-|" }
       },
       /* مسألة (٧): ليست مشتركة (شقيقات إناث فقط) — عول من ٦ إلى ١٠ وتصحيح ١٠×٥ = ٥٠ */
       {
@@ -894,7 +895,11 @@
       {
         t: 9,
         hs: [["زوج", 3, "1/2"], ["أم أب", 1, "1/6"], ["٢ أخت لأم", 2, "1/3"], ["أخت ش", 3, "1/2"]],
-        c: {}
+        c: { x: "", ct: "" },
+        alts: [
+          { t: 6, hs: [["زوج", 3, "1/2"], ["أم أب", 1, "1/6"], ["٢ أخت لأم", 2, "1/3"], ["أخت ش", 3, "1/2"]], c: { x: 9, ct: "" } },
+          { t: 6, hs: [["زوج", 3, "1/2"], ["أم أب", 1, "1/6"], ["٢ أخت لأم", 2, "1/3"], ["أخت ش", 3, "1/2"]], c: { x: "", ct: 9 } }
+        ]
       },
 
       /* مسألة (١١): ليست مشتركة (زوجة وأخ لأم واحد) — ١٢×٧ = ٨٤ */
@@ -907,16 +912,16 @@
       {
         t: 18,
         hs: [["زوج", 3, "1/2"], ["أم", 1, "1/6"], ["٣ أخت لأم", 2, "1/3"], ["٣ أخ لأب", 0, "ب"]],
-        c: { x: 3, a: 6, f0: 9, f1: 3, f2: 6, f3: 0 }
+        c: { x: 3, a: 6, f0: 9, f1: 3, f2: 6, f3: "0|-|" }
       }
     ]
   };
 </script>
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=8"></script>
-<script src="js/student.js?v=8"></script>
-<script src="js/script.js?v=5"></script>
-<script src="js/progress.js?v=5"></script>
+<script src="js/student.js?v=10"></script>
+<script src="js/script.js?v=10"></script>
+<script src="js/progress.js?v=6"></script>
 <script>
 /* ضبط التنقل العمودي في الجوال وإخراج الخلايا المدموجة المخفية من التنقل — خاص بالباب ٢١ */
 (function () {
@@ -958,9 +963,5 @@
   setTimeout(syncAndOrder, 80);
 })();
 </script>
-</body>
-</html>
-<script src="js/script.js?v=5"></script>
-<script src="js/progress.js?v=5"></script>
 </body>
 </html>
