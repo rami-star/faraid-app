@@ -336,7 +336,11 @@ if (!kp && document.querySelector(".mi, .ec table input, table input[data-k]")) 
 const mergeErrCount = {};
 
 const isTouchDevice = () =>
-  !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  !!(
+    (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  );
 
 const isVisCell = el => {
   if (!el) return false;
@@ -351,7 +355,8 @@ const isMergeableInput = el =>
   !!el && el.tagName === "INPUT" && (/^[sh]\d+$/.test(el.dataset.k || "") || !!el.dataset.mergeCol);
 
 function isNumericTableInput(el) {
-  if (!el || el.tagName !== "INPUT" || el.disabled || el.readOnly) return false;
+  if (!el || el.tagName !== "INPUT" || el.disabled) return false;
+  if (el.readOnly && el.dataset.kpReadonly !== "1") return false;
   if (el.closest("#st-form, #st-overlay")) return false;
   if (!el.closest("table")) return false;
   const type = (el.getAttribute("type") || "text").toLowerCase();
@@ -374,23 +379,35 @@ function isNumericTableInput(el) {
   return true;
 }
 
+function lockNativeKeyboard(inp) {
+  if (!inp || !isNumericTableInput(inp)) return;
+  inp.setAttribute("inputmode", "none");
+  inp.setAttribute("autocomplete", "off");
+  if (isTouchDevice()) {
+    inp.readOnly = true;
+    inp.dataset.kpReadonly = "1";
+  }
+}
+
 function applyNumericInputModes() {
   document.querySelectorAll("table input").forEach(inp => {
     if (isNumericTableInput(inp)) {
-      inp.setAttribute("inputmode", "none");
-      inp.setAttribute("autocomplete", "off");
-    } else if (inp.getAttribute("inputmode") === "none") {
-      inp.removeAttribute("inputmode");
+      lockNativeKeyboard(inp);
+    } else if (inp.dataset.kpReadonly === "1") {
+      inp.readOnly = false;
+      delete inp.dataset.kpReadonly;
+      if (inp.getAttribute("inputmode") === "none") inp.removeAttribute("inputmode");
     }
   });
 }
 
 function focusInputClean(el) {
   if (!el) return;
+  lockNativeKeyboard(el);
   el.focus();
   if (!isTouchDevice()) {
     try { el.select(); } catch (_) {}
-  } else {
+  } else if (el.dataset.kpReadonly !== "1") {
     try {
       const len = el.value.length;
       el.setSelectionRange(len, len);
@@ -767,6 +784,13 @@ function insertCharToInput(inp, ch) {
   const val = inp.value || "";
   if (ch === "." && val.includes(".")) return;
 
+  if (inp.dataset.kpReadonly === "1") {
+    inp.value = ar(val + ch);
+    inp.style.outline = "";
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+
   let start = val.length, end = val.length;
   try {
     if (inp.selectionStart != null) start = inp.selectionStart;
@@ -784,6 +808,13 @@ function backspaceInput(inp) {
   if (!inp) return;
   const val = inp.value || "";
   if (!val.length) return;
+
+  if (inp.dataset.kpReadonly === "1") {
+    inp.value = val.slice(0, -1);
+    inp.style.outline = "";
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
 
   let start = val.length, end = val.length;
   try {
@@ -890,13 +921,21 @@ if (kp) {
   };
 }
 
-/* ----- تفعيل اللوحة عند التركيز أو النقر وإغلاقها عند الخروج ----- */
+/* ----- قفل كيبورد الجوال قبل لحظة التركيز ثم تفعيل اللوحة الموحّدة ----- */
+const preLockNativeKb = e => {
+  const inp = e.target && e.target.closest && e.target.closest("input");
+  if (inp && isNumericTableInput(inp)) lockNativeKeyboard(inp);
+};
+document.addEventListener("touchstart", preLockNativeKb, { capture: true, passive: true });
+document.addEventListener("pointerdown", preLockNativeKb, { capture: true });
+
 document.addEventListener("focusin", e => {
   const t = e.target;
   if (!kp) return;
   if (t && t.classList && t.classList.contains("mi")) {
     openKpFor(t, "frac");
   } else if (isNumericTableInput(t)) {
+    lockNativeKeyboard(t);
     openKpFor(t, "num");
   } else if (!kp.contains(t)) {
     closeKp();
@@ -914,6 +953,7 @@ document.addEventListener("click", e => {
   }
   const inpEl = e.target.closest && e.target.closest("input");
   if (inpEl && isNumericTableInput(inpEl)) {
+    lockNativeKeyboard(inpEl);
     openKpFor(inpEl, "num");
     return;
   }

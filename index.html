@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title> الفوائد في تسهيل مسائل الفرائض</title>
+  <script>
+    if (location.hostname === "rami-star.github.io" && !window.Capacitor?.isNativePlatform?.()) {
+      const storeUrl = "https://play.google.com/apps/testing/com.rami.faraid";
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+      }
+      if ("caches" in window) {
+        caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+      }
+      window.location.replace(storeUrl);
+      document.addEventListener("DOMContentLoaded", () => {
+        document.body.innerHTML = `<div style="max-width:420px;margin:80px auto;padding:28px 20px;background:#fff;border-radius:16px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.08);">
+          <h2 style="margin-bottom:12px;color:#121826;">انتقل التطبيق إلى متجر Google Play</h2>
+          <p style="color:#6c7589;margin-bottom:20px;">تم إيقاف هذه النسخة القديمة. يرجى تحميل التطبيق الرسمي لمتابعة التعلم.</p>
+          <a href="${storeUrl}" style="display:inline-block;padding:12px 24px;background:#1d56d8;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;">فتح التطبيق في Google Play</a>
+        </div>`;
+      });
+    }
+  </script>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d56d8">
   <link rel="apple-touch-icon" href="images/icon-192.png">
