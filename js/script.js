@@ -322,12 +322,83 @@ if (document.fonts && document.fonts.ready) {
 }
 
 /* ==========================================================================
-   ٥. نظام دمج الخلايا العمودي ولوحة مفاتيح الفروض (#kp) والتنقل بالأسهم
+   ٥. نظام الدمج العمودي ولوحة المفاتيح الموحّدة (#kp: كسور + أرقام) والتنقل
    ========================================================================== */
 let ki = null;
-const kp = document.getElementById("kp");
+let kpMode = null;
+let kp = document.getElementById("kp");
+if (!kp && document.querySelector(".mi, .ec table input, table input[data-k]")) {
+  kp = document.createElement("div");
+  kp.id = "kp";
+  kp.hidden = true;
+  document.body.appendChild(kp);
+}
 const mergeErrCount = {};
 
+const isTouchDevice = () =>
+  !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+
+const isVisCell = el => {
+  if (!el) return false;
+  const td = el.closest("td");
+  return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
+};
+
+const isTanzeelTbl = tbl =>
+  !!tbl && Array.from(tbl.querySelectorAll("th, td")).some(c => c.textContent.trim() === "التنزيل");
+
+const isMergeableInput = el =>
+  !!el && el.tagName === "INPUT" && (/^[sh]\d+$/.test(el.dataset.k || "") || !!el.dataset.mergeCol);
+
+function isNumericTableInput(el) {
+  if (!el || el.tagName !== "INPUT" || el.disabled || el.readOnly) return false;
+  if (el.closest("#st-form, #st-overlay")) return false;
+  if (!el.closest("table")) return false;
+  const type = (el.getAttribute("type") || "text").toLowerCase();
+  if (type !== "text" && type !== "number" && type !== "tel") return false;
+  if (el.dataset.kb === "native") return false;
+
+  /* إذا كانت الإجابة المتوقعة في EXD تحتوي حروفاً عربية (كلمات)، نترك كيبورد الجهاز العادي */
+  if (typeof EXD !== "undefined" && el.dataset.g && el.dataset.i !== undefined && el.dataset.k) {
+    const item = EXD[el.dataset.g] && EXD[el.dataset.g][Number(el.dataset.i)];
+    if (item) {
+      const sols = Array.isArray(item.alts) ? [item, ...item.alts] : [item];
+      for (const sol of sols) {
+        const val = sol && sol.c && sol.c[el.dataset.k];
+        if (typeof val === "string" && /[\u0621-\u063A\u0641-\u064A]/.test(val)) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+function applyNumericInputModes() {
+  document.querySelectorAll("table input").forEach(inp => {
+    if (isNumericTableInput(inp)) {
+      inp.setAttribute("inputmode", "none");
+      inp.setAttribute("autocomplete", "off");
+    } else if (inp.getAttribute("inputmode") === "none") {
+      inp.removeAttribute("inputmode");
+    }
+  });
+}
+
+function focusInputClean(el) {
+  if (!el) return;
+  el.focus();
+  if (!isTouchDevice()) {
+    try { el.select(); } catch (_) {}
+  } else {
+    try {
+      const len = el.value.length;
+      el.setSelectionRange(len, len);
+    } catch (_) {}
+  }
+}
+
+/* ----- دمج وفك دمج خانات الفروض (.mi) ----- */
 function getMiRows(table) {
   return Array.from(table.querySelectorAll("tr"))
     .map(tr => ({ tr, td: tr.querySelector("td:has(.mi)") }))
@@ -414,68 +485,7 @@ function checkMandatoryMerge(g, i, item, table, started, paint = true) {
   return ok;
 }
 
-/* ===== نظام دمج وفك دمج خانات السهام (قابل للسحب والتحريك) ===== */
-let si = null;
-const kpS = document.createElement("div");
-kpS.id = "kp-s";
-kpS.hidden = true;
-kpS.innerHTML = `
-  <span class="kp-drag" title="اسحب لتحريك الشريط" style="cursor:grab;padding:0 6px;user-select:none;touch-action:none;font-size:16px;color:#546e7a">⠿</span>
-  <button type="button" class="kp-merge" data-a="merge-s">دمج السهام ↕</button>
-  <button type="button" class="kp-unmerge" data-a="unmerge-s">فك ⤢</button>
-  <button type="button" data-a="close-s" style="padding:4px 8px;border:none;background:transparent;color:#666;cursor:pointer;font-weight:700">✕</button>
-`;
-document.body.appendChild(kpS);
-
-/* تفعيل السحب والتحريك (ماوس + لمس) */
-(function makeDraggable(bar) {
-  const handle = bar.querySelector(".kp-drag");
-  let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
-
-  handle.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    dragging = true;
-    const rect = bar.getBoundingClientRect();
-    bar.style.left = rect.left + "px";
-    bar.style.top = rect.top + "px";
-    bar.style.right = "auto";
-    bar.style.bottom = "auto";
-    bar.style.transform = "none";
-    startX = e.clientX;
-    startY = e.clientY;
-    origLeft = rect.left;
-    origTop = rect.top;
-    handle.setPointerCapture(e.pointerId);
-    handle.style.cursor = "grabbing";
-  });
-
-  handle.addEventListener("pointermove", e => {
-    if (!dragging) return;
-    const maxL = window.innerWidth - bar.offsetWidth - 6;
-    const maxT = window.innerHeight - bar.offsetHeight - 6;
-    const newL = Math.max(6, Math.min(maxL, origLeft + (e.clientX - startX)));
-    const newT = Math.max(6, Math.min(maxT, origTop + (e.clientY - startY)));
-    bar.style.left = newL + "px";
-    bar.style.top = newT + "px";
-  });
-
-  const stop = () => { dragging = false; handle.style.cursor = "grab"; };
-  handle.addEventListener("pointerup", stop);
-  handle.addEventListener("pointercancel", stop);
-})(kpS);
-
-kpS.addEventListener("pointerdown", e => {
-  if (!e.target.closest(".kp-drag")) e.preventDefault();
-});
-kpS.onclick = e => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  if (b.dataset.a === "close-s") { kpS.hidden = true; return; }
-  if (!si) return;
-  if (b.dataset.a === "merge-s") mergeDownS(si);
-  if (b.dataset.a === "unmerge-s") unmergeCellS(si);
-};
-
+/* ----- دمج وفك دمج خانات السهام والمحفوظات (input) ----- */
 function getShareRows(table, target = "s") {
   if (typeof target === "string") {
     const re = new RegExp("^" + target + "\\d+$");
@@ -570,25 +580,26 @@ function checkMandatoryMergeS(g, i, item, table, started, paint = true) {
   return ok;
 }
 
-/* إظهار الشريط المصغر عند التركيز على خانة سهم أو محفوظ */
-document.addEventListener("focusin", e => {
-  const t = e.target;
-  if (t.tagName === "INPUT" && (/^[sh]\d+$/.test(t.dataset.k || "") || !!t.dataset.mergeCol)) {
-    si = t;
-    kpS.hidden = false;
-  } else if (!kpS.contains(t)) {
-    si = null;
-    kpS.hidden = true;
-  }
-});
-
+/* ----- فتح وإغلاق وتبديل وضع اللوحة الموحّدة ----- */
 let kpOpenedAt = 0;
+
+function updateMergeButtons(el) {
+  if (!kp) return;
+  const mergeBtn = kp.querySelector('button[data-a="merge"]');
+  const unmergeBtn = kp.querySelector('button[data-a="unmerge"]');
+  if (!mergeBtn || !unmergeBtn) return;
+
+  const allow = !!(el && (el.classList.contains("mi") || isMergeableInput(el)));
+  mergeBtn.disabled = !allow;
+  unmergeBtn.disabled = !allow;
+}
 
 const closeKp = () => {
   if (!kp) return;
   kp.hidden = true;
   if (ki && document.activeElement === ki) ki.blur();
   ki = null;
+  kpMode = null;
   document.body.style.paddingBottom = "";
 };
 
@@ -604,15 +615,20 @@ const showCard = el => requestAnimationFrame(() => {
   }
 });
 
-const openKpFor = el => {
+const openKpFor = (el, forcedMode = null) => {
   if (!kp || !el) return;
+  const mode = forcedMode || (el.classList.contains("mi") ? "frac" : "num");
   ki = el;
+  kpMode = mode;
   kpOpenedAt = Date.now();
+  kp.dataset.mode = mode;
   kp.hidden = false;
+  updateMergeButtons(el);
   document.body.style.paddingBottom = (kp.offsetHeight + 24) + "px";
   showCard(el);
 };
 
+/* ----- ترتيب التنقل بين الخانات ----- */
 const hasCustomOrder = tbl =>
   !!tbl && (
     tbl.classList.contains("x12c") ||
@@ -622,21 +638,24 @@ const hasCustomOrder = tbl =>
 
 const getOrderedInputs = card => {
   if (!card) return [];
-  const isVis = el => {
-    const td = el.closest("td");
-    return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
-  };
   const tbl = card.matches && card.matches("table")
     ? card
     : card.querySelector("table.x12c, table.x13, table.x12");
 
   if (!hasCustomOrder(tbl)) {
-    return Array.from(card.querySelectorAll("input:not(:disabled)")).filter(isVis);
+    const getBox = el => (el.closest("td") || el).getBoundingClientRect();
+    return Array.from(card.querySelectorAll("input:not(:disabled)"))
+      .filter(isVisCell)
+      .sort((a, b) => {
+        const ra = getBox(a), rb = getBox(b);
+        const dx = ((rb.left + rb.right) / 2) - ((ra.left + ra.right) / 2);
+        return Math.abs(dx) > 10 ? dx : ra.top - rb.top;
+      });
   }
 
   const byK = {};
   tbl.querySelectorAll("input[data-k]:not(:disabled)").forEach(el => {
-    if (isVis(el)) byK[el.dataset.k] = el;
+    if (isVisCell(el)) byK[el.dataset.k] = el;
   });
   const sortedKeys = prefix =>
     Object.keys(byK)
@@ -645,125 +664,265 @@ const getOrderedInputs = card => {
 
   let keys = [];
   if (tbl.classList.contains("x12c")) {
-    /* الرد مع أحد الزوجين: ٤ -> ٥ -> ٦ -> ٧ -> (٩،١٠..) -> ١١ -> ١٢ -> ١٣ -> ١٤ -> (١٥،١٦،١٧..) */
     keys = ["az", "zs", "rem", "ar", ...sortedKeys("o"), "rt", "mr", "mz", "t", ...sortedKeys("s")];
   } else if (tbl.classList.contains("x13")) {
-    /* الانكسار (جنس واحد وأجناس): ١ -> (٢،٣،٤..) -> (٥،٦،٧..) -> ٨ -> ٩ -> (١٠،١١،١٢..) */
     keys = ["a", ...sortedKeys("s"), ...sortedKeys("h"), "x", "t", ...sortedKeys("f")];
   } else {
-    /* الرد بدون أحد الزوجين (بأصل قديم ومردود إليه): الأصل -> السهام -> المردود إليه */
     keys = ["a", ...sortedKeys("s"), "t"];
   }
   return keys.map(k => byK[k]).filter(Boolean);
 };
 
+function focusTargetField(target) {
+  if (!target) {
+    closeKp();
+    return;
+  }
+  if (target.classList && target.classList.contains("mi")) {
+    if (!target.hasAttribute("tabindex")) target.tabIndex = 0;
+    kpOpenedAt = Date.now();
+    target.focus();
+    openKpFor(target, "frac");
+  } else if (target.tagName === "INPUT") {
+    if (isNumericTableInput(target)) {
+      kpOpenedAt = Date.now();
+      focusInputClean(target);
+      openKpFor(target, "num");
+    } else {
+      closeKp();
+      target.focus();
+    }
+  }
+}
+
 const moveToNextMi = currentEl => {
-  const card = currentEl.closest(".ec");
+  const card = currentEl.closest(".ec") || currentEl.closest("table");
   if (card) {
-    const cardMis = Array.from(card.querySelectorAll(".mi")).filter(el => {
-      const td = el.closest("td");
-      return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
-    });
+    const cardMis = Array.from(card.querySelectorAll(".mi")).filter(isVisCell);
     const idxInCard = cardMis.indexOf(currentEl);
     if (idxInCard > -1 && idxInCard < cardMis.length - 1) {
-      const nextMi = cardMis[idxInCard + 1];
-      if (!nextMi.hasAttribute("tabindex")) nextMi.tabIndex = 0;
-      kpOpenedAt = Date.now();
-      nextMi.focus();
-      openKpFor(nextMi);
-      return;
+      return focusTargetField(cardMis[idxInCard + 1]);
     }
-    const firstInput = hasCustomOrder(card.querySelector("table"))
-      ? getOrderedInputs(card)[0]
-      : card.querySelector('input[data-k="t"]:not(:disabled), input:not(:disabled)');
-    if (firstInput) {
-      closeKp();
-      firstInput.focus();
-      firstInput.select();
-      return;
+    const orderedInps = getOrderedInputs(card);
+    if (orderedInps.length) {
+      return focusTargetField(orderedInps[0]);
     }
   }
 
   const scope = currentEl.closest(".eg") || currentEl.closest("section.pg") || document;
-  const list = Array.from(scope.querySelectorAll(".mi")).filter(el => {
-    const td = el.closest("td");
-    return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
-  });
-  if (!list.length) return;
+  const list = Array.from(scope.querySelectorAll(".mi")).filter(isVisCell);
+  if (!list.length) return closeKp();
   const idx = list.indexOf(currentEl);
-  const nextEl = list[(idx + 1) % list.length];
-  if (nextEl) {
-    if (!nextEl.hasAttribute("tabindex")) nextEl.tabIndex = 0;
-    kpOpenedAt = Date.now();
-    nextEl.focus();
-    openKpFor(nextEl);
-  }
+  focusTargetField(list[idx + 1] || null);
 };
 
+const moveToNextInput = currentInp => {
+  const table = currentInp.closest("table");
+  if (!table) return closeKp();
+
+  /* جداول التنزيل (ص ١١٣) */
+  if (isTanzeelTbl(table)) {
+    const getBox = el => (el.closest("td") || el).getBoundingClientRect();
+    const allTanzeel = [];
+    Array.from(document.querySelectorAll("table")).filter(isTanzeelTbl).forEach(tbl => {
+      allTanzeel.push(
+        ...Array.from(tbl.querySelectorAll("input:not(:disabled)"))
+          .filter(isVisCell)
+          .sort((a, b) => {
+            const ra = getBox(a), rb = getBox(b);
+            const dx = rb.right - ra.right;
+            return Math.abs(dx) > 4 ? dx : ra.top - rb.top;
+          })
+      );
+    });
+    const idx = allTanzeel.indexOf(currentInp);
+    return focusTargetField(allTanzeel[idx + 1] || null);
+  }
+
+  const hasEc = !!currentInp.closest(".ec");
+  const card = hasEc ? currentInp.closest(".ec") : table;
+  const ordered = getOrderedInputs(card);
+  const idx = ordered.indexOf(currentInp);
+
+  if (idx !== -1 && idx < ordered.length - 1) {
+    return focusTargetField(ordered[idx + 1]);
+  }
+
+  /* الانتقال إلى الشباك / البطاقة التالية */
+  const scope = card.closest(".eg") || card.closest("section.pg") || document;
+  const cards = Array.from(scope.querySelectorAll(hasEc ? ".ec" : "table"));
+  const nextCard = cards[cards.indexOf(card) + 1];
+  if (!nextCard) return closeKp();
+
+  const firstMi = Array.from(nextCard.querySelectorAll(".mi")).find(isVisCell);
+  if (firstMi) return focusTargetField(firstMi);
+
+  const nextInps = getOrderedInputs(nextCard);
+  focusTargetField(nextInps[0] || null);
+};
+
+/* ----- إدخال وحذف الأرقام من اللوحة ----- */
+function insertCharToInput(inp, ch) {
+  if (!inp) return;
+  const val = inp.value || "";
+  if (ch === "." && val.includes(".")) return;
+
+  let start = val.length, end = val.length;
+  try {
+    if (inp.selectionStart != null) start = inp.selectionStart;
+    if (inp.selectionEnd != null) end = inp.selectionEnd;
+  } catch (_) {}
+
+  const nextVal = val.slice(0, start) + ch + val.slice(end);
+  inp.value = ar(nextVal);
+  inp.style.outline = "";
+  try { inp.setSelectionRange(start + ch.length, start + ch.length); } catch (_) {}
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function backspaceInput(inp) {
+  if (!inp) return;
+  const val = inp.value || "";
+  if (!val.length) return;
+
+  let start = val.length, end = val.length;
+  try {
+    if (inp.selectionStart != null) start = inp.selectionStart;
+    if (inp.selectionEnd != null) end = inp.selectionEnd;
+  } catch (_) {}
+
+  let nextVal, pos;
+  if (start !== end) {
+    nextVal = val.slice(0, start) + val.slice(end);
+    pos = start;
+  } else if (start > 0) {
+    nextVal = val.slice(0, start - 1) + val.slice(end);
+    pos = start - 1;
+  } else {
+    return;
+  }
+  inp.value = nextVal;
+  inp.style.outline = "";
+  try { inp.setSelectionRange(pos, pos); } catch (_) {}
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+/* ----- بناء أزرار اللوحة الموحّدة ----- */
 if (kp) {
   kp.hidden = true;
-  kp.innerHTML =
+  kp.dataset.mode = "frac";
+
+  const fracButtons =
     ["1/2", "1/3", "1/4", "1/6", "1/8", "2/3", "1/3ب", "1/6+ب", "مقاسمة"]
-      .map(v => `<button type="button" class="w" data-v="${v}">${MKV[v]}</button>`).join("") +
+      .map(v => `<button type="button" class="kp-frac w" data-v="${v}">${MKV[v]}</button>`).join("") +
     ["ع", "ب", "م", "غ", "ر"]
-      .map(v => `<button type="button" data-v="${v}">${v}</button>`).join("") +
+      .map(v => `<button type="button" class="kp-frac kp-sym" data-v="${v}">${v}</button>`).join("");
+
+  const numButtons =
+    ["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"]
+      .map(d => `<button type="button" class="kp-num kp-digit" data-n="${d}">${d}</button>`).join("") +
+    `<button type="button" class="kp-num kp-aux" data-n="." title="فاصلة عشرية">.</button>` +
+    `<button type="button" class="kp-num kp-digit" data-n="٠">٠</button>` +
+    `<button type="button" class="kp-num kp-aux" data-n="ـ" title="محجوب / لا شيء">ـ</button>`;
+
+  const actionButtons =
     `<button type="button" data-a="next" title="الانتقال للخانة التالية">التالي ◄</button>` +
     `<button type="button" class="kp-merge" data-a="merge">دمج ↕</button>` +
     `<button type="button" class="kp-unmerge" data-a="unmerge">فك ⤢</button>` +
-    `<button type="button" data-a="d">⌫</button>` +
+    `<button type="button" data-a="d" title="مسح">⌫</button>` +
     `<button type="button" data-a="x">تصحيح</button>`;
+
+  kp.innerHTML = fracButtons + numButtons + actionButtons;
 
   kp.addEventListener("pointerdown", e => e.preventDefault());
   kp.onclick = e => {
     const b = e.target.closest("button");
-    if (!b) return;
+    if (!b || b.disabled) return;
+
     if (b.dataset.a === "x") {
       const g = ki && ki.dataset.g;
+      const fallbackBtn = !g && ki && ki.closest("section.pg")?.querySelector("[data-chk]");
       closeKp();
-      if (g) {
-        const chkBtn = document.querySelector(`[data-chk="${g}"]`);
-        if (chkBtn) chkBtn.click();
+      const chkBtn = g ? document.querySelector(`[data-chk="${g}"]`) : fallbackBtn;
+      if (chkBtn) chkBtn.click();
+      return;
+    }
+
+    if (!ki) return;
+
+    if (b.dataset.a === "next") {
+      return kpMode === "frac" ? moveToNextMi(ki) : moveToNextInput(ki);
+    }
+
+    if (b.dataset.a === "merge") {
+      if (kpMode === "frac") mergeDown(ki);
+      else if (isMergeableInput(ki)) mergeDownS(ki);
+      return;
+    }
+
+    if (b.dataset.a === "unmerge") {
+      if (kpMode === "frac") unmergeCell(ki);
+      else if (isMergeableInput(ki)) unmergeCellS(ki);
+      return;
+    }
+
+    if (b.dataset.a === "d") {
+      if (kpMode === "frac") {
+        ki.innerHTML = "";
+        delete ki.dataset.v;
+        ki.style.outline = "";
+      } else {
+        backspaceInput(ki);
       }
       return;
     }
-    if (!ki) return;
-    if (b.dataset.a === "next") return moveToNextMi(ki);
-    if (b.dataset.a === "merge") return mergeDown(ki);
-    if (b.dataset.a === "unmerge") return unmergeCell(ki);
-    if (b.dataset.a === "d") {
-      ki.innerHTML = "";
-      delete ki.dataset.v;
+
+    if (b.dataset.v !== undefined && kpMode === "frac") {
+      ki.innerHTML = MKV[b.dataset.v] || b.dataset.v;
+      ki.dataset.v = b.dataset.v;
       ki.style.outline = "";
       return;
     }
-    ki.innerHTML = MKV[b.dataset.v] || b.dataset.v;
-    ki.dataset.v = b.dataset.v;
-    ki.style.outline = "";
+
+    if (b.dataset.n !== undefined && kpMode === "num") {
+      insertCharToInput(ki, b.dataset.n);
+    }
   };
 }
 
+/* ----- تفعيل اللوحة عند التركيز أو النقر وإغلاقها عند الخروج ----- */
 document.addEventListener("focusin", e => {
   const t = e.target;
-  if (t && t.classList && t.classList.contains("mi") && kp) {
-    openKpFor(t);
-  } else if (!kp || !kp.contains(t)) {
+  if (!kp) return;
+  if (t && t.classList && t.classList.contains("mi")) {
+    openKpFor(t, "frac");
+  } else if (isNumericTableInput(t)) {
+    openKpFor(t, "num");
+  } else if (!kp.contains(t)) {
     closeKp();
   }
 });
 
 document.addEventListener("click", e => {
+  if (!kp) return;
   const miEl = e.target.closest && e.target.closest(".mi");
-  if (miEl && kp) {
+  if (miEl) {
+    if (!miEl.hasAttribute("tabindex")) miEl.tabIndex = 0;
     miEl.focus();
-    openKpFor(miEl);
+    openKpFor(miEl, "frac");
     return;
   }
-  if (kp && !kp.hidden && !kp.contains(e.target)) {
+  const inpEl = e.target.closest && e.target.closest("input");
+  if (inpEl && isNumericTableInput(inpEl)) {
+    openKpFor(inpEl, "num");
+    return;
+  }
+  if (!kp.hidden && !kp.contains(e.target)) {
     closeKp();
   }
 });
 
-/* إخفاء الكيبورد تلقائياً عند التمرير بعيداً عن التدريب إلى صفحات الشرح */
+/* إخفاء اللوحة تلقائياً عند التمرير بعيداً عن التدريب */
 window.addEventListener("scroll", () => {
   if (!kp || kp.hidden || !ki) return;
   if (Date.now() - kpOpenedAt < 650) return;
@@ -775,41 +934,76 @@ window.addEventListener("scroll", () => {
   }
 }, { passive: true });
 
+/* تحويل الأرقام الإنجليزية إلى عربية تلقائياً عند الكتابة من كيبورد اللابتوب */
 document.addEventListener("input", e => {
   const t = e.target;
   const type = (t.getAttribute("type") || "text").toLowerCase();
   if (t.tagName === "INPUT" && type === "text" && !!t.closest("table")) {
     const p = t.selectionStart;
-    t.value = ar(t.value);
-    try { t.setSelectionRange(p, p); } catch (_) {}
+    const converted = ar(t.value);
+    if (converted !== t.value) {
+      t.value = converted;
+      try { t.setSelectionRange(p, p); } catch (_) {}
+    }
   }
 });
 
+/* اختصارات اللابتوب في وضع الكسور (.mi) */
 document.addEventListener("keydown", e => {
-  const keys = ["Enter", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-  if (!keys.includes(e.key) || (e.key === "Tab" && e.shiftKey)) return;
+  if (!ki || !ki.classList || !ki.classList.contains("mi") || (kp && kp.hidden)) return;
+
+  if (["ع", "ب", "م", "غ", "ر"].includes(e.key)) {
+    e.preventDefault();
+    const btn = kp.querySelector(`button[data-v="${e.key}"]`);
+    if (btn) btn.click();
+    return;
+  }
+  if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    moveToNextMi(ki);
+  } else if (e.key === "Backspace" || e.key === "Delete") {
+    e.preventDefault();
+    const delBtn = kp.querySelector('button[data-a="d"]');
+    if (delBtn) delBtn.click();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    closeKp();
+  }
+});
+
+/* اختصارات اللابتوب في خانات الأرقام (الأسهم + Enter + Tab + Esc) */
+document.addEventListener("keydown", e => {
   const t = e.target;
   if (!t || t.tagName !== "INPUT") return;
+
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeKp();
+    return;
+  }
+
+  const keys = ["Enter", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+  if (!keys.includes(e.key) || (e.key === "Tab" && e.shiftKey)) return;
 
   const table = t.closest("table");
   if (!table) return;
   e.preventDefault();
 
-  const allInputs = Array.from(table.querySelectorAll("input:not(:disabled)"));
+  if (e.key === "Enter" || e.key === "Tab") {
+    return moveToNextInput(t);
+  }
+
+  const allInputs = Array.from(table.querySelectorAll("input:not(:disabled)")).filter(isVisCell);
   const boxOf = el => (el.closest("td") || el).getBoundingClientRect();
   const curRect = boxOf(t);
   const cx = (curRect.left + curRect.right) / 2;
   const cy = (curRect.top + curRect.bottom) / 2;
   const tolX = curRect.width * 0.6;
   const tolY = curRect.height * 0.6;
-
   let target = null;
 
-  if (hasCustomOrder(table) && (e.key === "Enter" || e.key === "Tab")) {
-    const ordered = getOrderedInputs(t.closest(".ec") || table);
-    const idx = ordered.indexOf(t);
-    target = (idx !== -1 && idx < ordered.length - 1) ? ordered[idx + 1] : null;
-  } else if (e.key === "ArrowDown" || e.key === "Enter" || e.key === "Tab") {
+  if (e.key === "ArrowDown") {
     const below = allInputs
       .filter(el => {
         if (el === t) return false;
@@ -818,17 +1012,6 @@ document.addEventListener("keydown", e => {
       })
       .sort((a, b) => boxOf(a).top - boxOf(b).top);
     target = below[0];
-
-    if (!target) {
-      const nextCol = allInputs
-        .filter(el => ((boxOf(el).left + boxOf(el).right) / 2) < cx - tolX)
-        .sort((a, b) => {
-          const ra = boxOf(a), rb = boxOf(b);
-          const dx = rb.right - ra.right;
-          return Math.abs(dx) > 8 ? dx : ra.top - rb.top;
-        });
-      target = nextCol[0];
-    }
   } else if (e.key === "ArrowUp") {
     const above = allInputs
       .filter(el => {
@@ -864,49 +1047,15 @@ document.addEventListener("keydown", e => {
     target = rights[0];
   }
 
-  if (target) {
-    target.focus();
-    target.select();
-  } else if (e.key === "Enter" || e.key === "Tab") {
-    const hasEc = !!t.closest(".ec");
-    const card = hasEc ? t.closest(".ec") : table;
-    const scope = card && (card.closest(".eg") || card.closest("section.pg") || document);
-    if (card && scope) {
-      const cards = Array.from(scope.querySelectorAll(hasEc ? ".ec" : "table"));
-      const nextCard = cards[cards.indexOf(card) + 1];
-      const isVis = el => {
-        const td = el.closest("td");
-        return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
-      };
-      const firstMi = nextCard && Array.from(nextCard.querySelectorAll(".mi")).find(isVis);
-      if (firstMi) {
-        e.stopImmediatePropagation();
-        t.blur();
-        if (!firstMi.hasAttribute("tabindex")) firstMi.tabIndex = 0;
-        firstMi.focus();
-        openKpFor(firstMi);
-      } else if (nextCard) {
-        const nextTbl = nextCard.matches && nextCard.matches("table")
-          ? nextCard
-          : nextCard.querySelector("table");
-        const getBox = el => (el.closest("td") || el).getBoundingClientRect();
-        const firstInp = hasCustomOrder(nextTbl)
-          ? getOrderedInputs(nextTbl)[0]
-          : Array.from(nextCard.querySelectorAll("input:not(:disabled)"))
-              .filter(isVis)
-              .sort((a, b) => {
-                const ra = getBox(a), rb = getBox(b);
-                const dx = rb.right - ra.right;
-                return Math.abs(dx) > 8 ? dx : ra.top - rb.top;
-              })[0];
-        if (firstInp) {
-          firstInp.focus();
-          firstInp.select();
-        }
-      }
-    }
-  }
+  if (target) focusTargetField(target);
 });
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", applyNumericInputModes);
+} else {
+  applyNumericInputModes();
+}
+window.addEventListener("load", applyNumericInputModes);
 
 /* ==========================================================================
    ٦. محرك تصحيح مسائل التمارين ([data-chk]) — مع الدمج الإلزامي وحماية الفارغ
@@ -1231,15 +1380,23 @@ document.addEventListener("click", e => {
   const chkBtn  = document.getElementById("qz-chk-btn");
   const hintEl  = document.getElementById("g1-hint");
 
-  function setGate(unlocked) {
-    if (hintEl) hintEl.hidden = !!unlocked;
+  function isBab1DoneSaved() {
+    if (localStorage.getItem("miras_done_1") === "1") return true;
     try {
-      if (unlocked) {
+      const st = JSON.parse(localStorage.getItem("miras_prog_الباب_١_المدخل") || "{}");
+      return !!(st.g1 && (st.g1.done || (st.g1.total && st.g1.ok === st.g1.total)));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setGate(unlocked) {
+    const done = !!unlocked || isBab1DoneSaved();
+    if (hintEl) hintEl.hidden = done;
+    try {
+      if (done) {
         localStorage.setItem("miras_done_1", "1");
         localStorage.setItem("miras_prog_الباب_١_المدخل", JSON.stringify({ g1: { ok: 30, total: 30, done: true } }));
-      } else {
-        localStorage.removeItem("miras_done_1");
-        localStorage.removeItem("miras_prog_الباب_١_المدخل");
       }
     } catch (_) {}
   }
@@ -1284,58 +1441,25 @@ document.addEventListener("click", e => {
   if (chkBtn) chkBtn.addEventListener("click", () => gradeQuiz(true));
   if (nextBtn) nextBtn.addEventListener("click", e => { if (nextBtn.classList.contains("locked")) e.preventDefault(); });
 
-  if (Object.keys(userAns).length === QUESTIONS.length) gradeQuiz(true);
-  else setGate(false);
-})();
-
-
-/* انتقال زر التالي في كيبورد الجوال (أندرويد/آيفون) من آخر خانة رقمية إلى أول فرض في الشباك التالي */
-(function () {
-  let lastTapTime = 0;
-  let lastInput = null;
-
-  document.addEventListener("pointerdown", () => { lastTapTime = Date.now(); }, true);
-  document.addEventListener("touchstart", () => { lastTapTime = Date.now(); }, { capture: true, passive: true });
-
-  document.addEventListener("focusin", (e) => {
-    const inp = e.target;
-    if (!inp || inp.tagName !== "INPUT") {
-      lastInput = null;
-      return;
-    }
-
-    const prevInp = lastInput;
-    lastInput = inp;
-
-    /* إذا ضغط الطالب بإصبعه مباشرة على الخانة فلا تتدخل */
-    if (Date.now() - lastTapTime < 350) return;
-    if (!prevInp || prevInp === inp) return;
-
-    const prevCard = prevInp.closest(".ec");
-    const curCard = inp.closest(".ec");
-    if (!prevCard || !curCard || prevCard === curCard) return;
-
-    const prevInputs = getOrderedInputs(prevCard);
-
-    /* إذا كان الطالب في آخر خانة رقمية من الشباك السابق وانتقل عبر زر التالي في الكيبورد */
-    if (prevInputs.length && prevInputs[prevInputs.length - 1] === prevInp) {
-      const firstMi = Array.from(curCard.querySelectorAll(".mi")).find(el => {
-        const td = el.closest("td");
-        return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
-      });
-      if (firstMi) {
-        lastInput = null;
-        inp.blur();
-        if (!firstMi.hasAttribute("tabindex")) firstMi.tabIndex = 0;
-        setTimeout(() => {
-          firstMi.focus();
-          if (typeof openKpFor === "function") openKpFor(firstMi);
-        }, 60);
+  function syncBab1Banner() {
+    if (Object.keys(userAns).length === QUESTIONS.length) {
+      gradeQuiz(true);
+    } else if (isBab1DoneSaved()) {
+      if (progEl) {
+        progEl.querySelector(".prog-txt").textContent = "أتممت هذا التدريب سابقاً بشكل كامل ✓";
+        progEl.querySelector(".prog-fill").style.width = "100%";
+        progEl.classList.remove("low", "mid", "full");
+        progEl.classList.add("full");
       }
+      setGate(true);
+    } else {
+      setGate(false);
     }
-  });
-})();
+  }
 
+  syncBab1Banner();
+  window.addEventListener("miras:auth-changed", syncBab1Banner);
+})();
 
 /* ===== الحفظ والاستعادة التلقائية لخانات الجداول (الأرقام + الفروض + الدمج) ===== */
 (function () {
@@ -1423,70 +1547,6 @@ document.addEventListener("click", e => {
   }
 })();
 
-/* تفعيل زر Enter وكتابة الحروف (ع، ب، م، غ، ر) مباشرة في العمود الأول على اللابتوب */
-document.addEventListener("keydown", e => {
-  if (!ki || (kp && kp.hidden)) return;
-
-  if (["ع", "ب", "م", "غ", "ر"].includes(e.key)) {
-    e.preventDefault();
-    const btn = kp.querySelector(`button[data-v="${e.key}"]`);
-    if (btn) btn.click();
-    return;
-  }
-
-  if (e.key === "Enter") {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-    e.preventDefault();
-    const tbl = ki.closest("table");
-    const mis = tbl ? Array.from(tbl.querySelectorAll(".mi")).filter(el => {
-      const td = el.closest("td");
-      return el.offsetParent !== null && (!td || getComputedStyle(td).display !== "none");
-    }) : [];
-
-    const idx = mis.indexOf(ki);
-    if (idx !== -1 && idx < mis.length - 1) {
-      // الانتقال للسطر التالي في العمود الأول
-      const nextMi = mis[idx + 1];
-      if (!nextMi.hasAttribute("tabindex")) nextMi.tabIndex = 0;
-      nextMi.focus();
-      openKpFor(nextMi);
-    } else if (tbl) {
-      // آخر سطر في العمود الأول -> إغلاق الكيبورد والانتقال مباشرة لأول خانة في العمود الثاني (الأصل)
-      closeKp();
-      const firstInp = hasCustomOrder(tbl)
-        ? getOrderedInputs(tbl.closest(".ec") || tbl)[0]
-        : tbl.querySelector("input");
-      if (firstInp) {
-        firstInp.focus();
-        firstInp.select();
-      }
-    }
-  }
-});
-
-
-/* رفع شريط دمج السهام (#kp-s) تلقائياً فوق كيبورد الجوال */
-(function () {
-  if (!window.visualViewport) return;
-
-  function keepBarAboveKeyboard() {
-    const bar = document.getElementById("kp-s");
-    if (!bar || bar.hidden) return;
-
-    const vv = window.visualViewport;
-    // حساب ارتفاع الكيبورد الظاهر حالياً
-    const kbHeight = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
-
-    bar.style.top = "auto";
-    bar.style.bottom = (kbHeight + 12) + "px";
-  }
-
-  window.visualViewport.addEventListener("resize", keepBarAboveKeyboard);
-  window.visualViewport.addEventListener("scroll", keepBarAboveKeyboard);
-  document.addEventListener("focusin", () => setTimeout(keepBarAboveKeyboard, 120));
-})();
 
 document.addEventListener("input", e => {
   const t = e.target;

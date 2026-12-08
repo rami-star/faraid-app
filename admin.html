@@ -766,9 +766,19 @@
         return "أتمّ جميع الأبواب ✓";
       }
       if (doneSet.size > 0) {
+        const maxDone = Math.max(...doneSet);
+        let firstMissing = 1;
         for (let i = 1; i <= 25; i++) {
-          if (!doneSet.has(i)) return CHAPTER_TITLES[i];
+          if (!doneSet.has(i)) {
+            firstMissing = i;
+            break;
+          }
         }
+        if (firstMissing < maxDone) {
+          const nextCh = Math.min(25, maxDone + 1);
+          return `${CHAPTER_TITLES[nextCh]} (لم يُكمل الباب ${firstMissing})`;
+        }
+        return CHAPTER_TITLES[firstMissing];
       }
       const pct = Number(pr.training_percent || 0);
       if (pct > 0) {

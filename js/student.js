@@ -108,7 +108,13 @@
       examDraftClearedAt = Number(localStorage.getItem(EXAM_CLEARED_PREFIX + currentUser.id) || 0);
     }
 
-    return { doneChapters, groups, examDraft, examDraftClearedAt };
+    let bab1Quiz = null;
+    try {
+      const rawBab1 = localStorage.getItem("miras_quiz_bab1_v1");
+      if (rawBab1) bab1Quiz = JSON.parse(rawBab1);
+    } catch (_) {}
+
+    return { doneChapters, groups, examDraft, examDraftClearedAt, bab1Quiz };
   }
 
   function applyCloudProgress(progressData) {
@@ -149,6 +155,15 @@
       } else if (cloudDraft && cloudTs > Math.max(localTs, localClearedAt)) {
         try { localStorage.setItem(draftKey, JSON.stringify(cloudDraft)); } catch (_) {}
       }
+    }
+
+    if (progressData.bab1Quiz && typeof progressData.bab1Quiz === "object") {
+      try {
+        const localBab1 = JSON.parse(localStorage.getItem("miras_quiz_bab1_v1") || "{}");
+        if (Object.keys(progressData.bab1Quiz).length > Object.keys(localBab1).length) {
+          localStorage.setItem("miras_quiz_bab1_v1", JSON.stringify(progressData.bab1Quiz));
+        }
+      } catch (_) {}
     }
 
     if (countCompletedChapters() >= 25) {

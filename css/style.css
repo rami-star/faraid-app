@@ -785,7 +785,7 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
 .kt td:last-child { text-align: right; }
 
 /* ==========================================================================
-   ٨. لوحة مفاتيح الفروض (#kp) وشريط دمج السهام (#kp-s)
+   ٨. لوحة المفاتيح الموحّدة (#kp) — وضع الكسور والرموز + وضع الأرقام
    ========================================================================== */
 #kp {
   position: fixed !important;
@@ -809,6 +809,8 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
 }
 
 #kp[hidden] { display: none !important; }
+#kp[data-mode="frac"] .kp-num { display: none !important; }
+#kp[data-mode="num"] .kp-frac { display: none !important; }
 
 #kp::before {
   content: "";
@@ -843,18 +845,25 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .05s, background .1s;
+  transition: transform .05s, background .1s, opacity .15s;
 }
 
-#kp button:active {
+#kp button:active:not(:disabled) {
   transform: translateY(2px);
   border-bottom-width: 1px;
   background: #dbe6f6;
 }
 
+#kp button:disabled {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.45);
+}
+
+/* أزرار وضع الكسور والرموز */
 #kp button.w { grid-column: span 20 !important; }
 
-#kp button[data-v]:not(.w) {
+#kp button.kp-sym {
   grid-column: span 12 !important;
   font-size: 16px !important;
   color: #2b4a1a;
@@ -862,7 +871,7 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
   border-color: #b9d08a;
   border-bottom-color: #97b45e;
 }
-#kp button[data-v]:not(.w):active { background: #d3e6b4; }
+#kp button.kp-sym:active { background: #d3e6b4; }
 
 #kp button[data-v="مقاسمة"] {
   color: #5a3a00;
@@ -871,6 +880,27 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
   border-bottom-color: #cfa93f;
 }
 
+/* أزرار وضع الأرقام */
+#kp button.kp-digit {
+  grid-column: span 20 !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif !important;
+  color: #14233a;
+  background: linear-gradient(#ffffff, #f3f6fb);
+}
+
+#kp button.kp-aux {
+  grid-column: span 20 !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #334e68;
+  background: linear-gradient(#f2f6fc, #e3ecf7);
+  border-color: #b0c4de;
+  border-bottom-color: #8aa4c8;
+}
+
+/* شريط التحكم الثابت في الوضعين */
 #kp button[data-a="next"] {
   grid-column: span 14 !important;
   background: linear-gradient(#eef6ff, #d6e8ff) !important;
@@ -920,6 +950,12 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
 #kp .cmb { gap: .3em; }
 #kp .bq { font-size: .85em; }
 
+/* إبراز الخانة الرقمية النشطة أثناء الكتابة من اللوحة */
+.ec table input:focus {
+  outline: 2px solid #2f5597;
+  outline-offset: -2px;
+}
+
 .merge-hint {
   margin-top: 6px;
   padding: 6px 10px;
@@ -931,26 +967,6 @@ td.has-ph input { display: inline-block !important; padding: 0 !important; text-
   font-weight: 700;
   text-align: center;
 }
-
-/* الشريط المصغر لدمج وفك دمج خانات السهام */
-#kp-s {
-  position: fixed;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9999;
-  display: flex;
-  gap: 8px;
-  padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #b8c9e8;
-  border-radius: 12px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
-}
-#kp-s[hidden] { display: none !important; }
-#kp-s button { padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
-#kp-s .kp-merge { background: #e8f0fe; color: #17375e; border: 1px solid #2f5597; }
-#kp-s .kp-unmerge { background: #fdecea; color: #8b1e1e; border: 1px solid #c0504d; }
 
 /* ==========================================================================
    ٩. تدريبات الباب الأول (اختيار من متعدد + صح وخطأ)
