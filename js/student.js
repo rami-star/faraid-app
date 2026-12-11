@@ -49,6 +49,20 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
 
+  /* فحص تكرار رقم الجوال عبر دالة Supabase قبل التسجيل أو التعديل */
+  async function checkPhoneTaken(phone, excludeId = null) {
+    const cleanPhone = String(phone || "").trim();
+    if (!cleanPhone || !window.sb || !navigator.onLine) {
+      return { ok: true, taken: false };
+    }
+    const { data, error } = await window.sb.rpc("is_phone_taken", {
+      p_phone: cleanPhone,
+      p_exclude_id: excludeId
+    });
+    if (error) return { ok: false, error };
+    return { ok: true, taken: !!data };
+  }
+
   function unitNum(name) {
     try { name = decodeURIComponent(name); } catch (_) {}
     const m = /(?:الباب|الوحدة)[_\s-]*([٠-٩0-9]+)/.exec(name);
@@ -219,7 +233,10 @@
     const style = document.createElement("style");
     style.id = "st-inline-css";
     style.textContent = `
-      #st-announce{max-width:960px;margin:8px auto 0;padding:10px 14px;background:#fff8e1;border:1px solid #f5d061;border-radius:10px;color:#7a4f01;font-size:13.5px;font-weight:700;line-height:1.6;direction:rtl;text-align:right;font-family:"Tajawal","Segoe UI",sans-serif}
+      #st-announce{max-width:960px;margin:8px auto 0;padding:10px 14px;background:#fff8e1;border:1px solid #f5d061;border-radius:10px;color:#7a4f01;font-size:13.5px;font-weight:700;line-height:1.6;direction:rtl;text-align:right;font-family:"Tajawal","Segoe UI",sans-serif;display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}
+      a#st-announce{cursor:pointer;transition:background .15s ease,transform .15s ease}
+      a#st-announce:active{transform:scale(.99);background:#fef0c7}
+      #st-announce .st-ann-cta{flex-shrink:0;background:#1b4d3e;color:#fff;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:800;white-space:nowrap}
       #st-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:960px;margin:8px auto 6px;padding:10px 14px;background:#f0f5fc;border:1px solid #b8c9e8;border-radius:12px;font-size:13.5px;color:#17375e;direction:rtl;font-family:"Tajawal","Segoe UI",sans-serif}
       #st-bar .st-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
       #st-bar .st-name{font-weight:800}
@@ -369,6 +386,15 @@
       return { ok: false, error: "يرجى تعبئة جميع الحقول المطلوبة." };
     }
 
+    // التحقق من عدم تكرار رقم الجوال (مع استثناء حساب الطالب الحالي)
+    const phoneCheck = await checkPhoneTaken(clean.phone, currentUser.id);
+    if (!phoneCheck.ok) {
+      return { ok: false, error: "تعذّر التحقق من رقم الجوال حالياً، حاول مرة أخرى." };
+    }
+    if (phoneCheck.taken) {
+      return { ok: false, error: "رقم الجوال مسجّل مسبقاً بحساب آخر، يُرجى استخدام رقم آخر أو تسجيل الدخول بحسابك السابق." };
+    }
+
     const { data, error } = await window.sb
       .from("profiles")
       .update(clean)
@@ -377,7 +403,11 @@
       .single();
 
     if (error || !data) {
-      return { ok: false, error: error ? error.message : "تعذّر تحديث البيانات في قاعدة البيانات." };
+      const raw = String(error?.message || "");
+      if (error?.code === "23505" || /profiles_unique_active_phone_idx|duplicate key/i.test(raw)) {
+        return { ok: false, error: "رقم الجوال مسجّل مسبقاً بحساب آخر، يُرجى استخدام رقم آخر." };
+      }
+      return { ok: false, error: error ? ("تعذّر حفظ البيانات: " + raw) : "تعذّر تحديث البيانات في قاعدة البيانات." };
     }
 
     currentProfile = data;
@@ -499,12 +529,38 @@
       if (box) box.remove();
       return;
     }
+
+    const raw = String(appSettings.announcement || "").trim();
+    const urlMatch = raw.match(/https?:\/\/\S+/i);
+    const linkUrl = urlMatch ? urlMatch[0].replace(/[.,،؛)\]]+$/, "") : "";
+    const textOnly = raw.replace(/https?:\/\/\S+/gi, "").replace(/\s{2,}/g, " ").trim();
+    const desiredTag = linkUrl ? "A" : "DIV";
+
+    if (box && box.tagName !== desiredTag) {
+      box.remove();
+      box = null;
+    }
+
     if (!box) {
-      box = document.createElement("div");
+      box = document.createElement(desiredTag.toLowerCase());
       box.id = "st-announce";
       document.body.prepend(box);
     }
-    box.textContent = "📢 " + appSettings.announcement;
+
+    box.textContent = "";
+    const textSpan = document.createElement("span");
+    textSpan.textContent = "📢 " + (textOnly || "يتوفر تحديث جديد للتطبيق على متجر Google Play");
+    box.appendChild(textSpan);
+
+    if (linkUrl) {
+      box.href = linkUrl;
+      box.target = "_blank";
+      box.rel = "noopener noreferrer";
+      const cta = document.createElement("span");
+      cta.className = "st-ann-cta";
+      cta.textContent = /play\.google\.com/i.test(linkUrl) ? "تحديث الآن ⬅" : "فتح الرابط ⬅";
+      box.appendChild(cta);
+    }
   }
 
   function renderStudentBar() {
@@ -700,6 +756,22 @@
         const nationality = String(fd.get("nationality") || "").trim();
         const phone = String(fd.get("phone") || "").trim();
 
+        // ١. التحقق من تكرار رقم الجوال قبل إنشاء الحساب
+        const phoneCheck = await checkPhoneTaken(phone, null);
+        if (!phoneCheck.ok) {
+          submitBtn.disabled = false;
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "تعذّر التحقق من رقم الجوال حالياً، حاول مرة أخرى.";
+          return;
+        }
+        if (phoneCheck.taken) {
+          submitBtn.disabled = false;
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "رقم الجوال مسجّل مسبقاً بحساب آخر، يُرجى تسجيل الدخول بحسابك أو استخدام رقم آخر.";
+          return;
+        }
+
+        // ٢. إنشاء الحساب في Supabase Auth
         const { data, error } = await window.sb.auth.signUp({
           email,
           password,
@@ -711,8 +783,22 @@
 
         submitBtn.disabled = false;
         if (error) {
+          const raw = String(error.message || "").toLowerCase();
           msgEl.className = "st-msg err";
-          msgEl.textContent = "تعذّر إنشاء الحساب: " + error.message;
+          if (raw.includes("already registered") || raw.includes("already exists") || raw.includes("user_already_exists")) {
+            msgEl.textContent = "هذا البريد الإلكتروني مسجّل مسبقاً، يُرجى تسجيل الدخول بدلاً من إنشاء حساب جديد.";
+          } else if (raw.includes("profiles_unique_active_phone_idx") || raw.includes("duplicate key")) {
+            msgEl.textContent = "رقم الجوال مسجّل مسبقاً بحساب آخر.";
+          } else {
+            msgEl.textContent = "تعذّر إنشاء الحساب: " + error.message;
+          }
+          return;
+        }
+
+        // كشف البريد المكرر عندما يكون تأكيد البريد مفعّلاً في Supabase
+        if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          msgEl.className = "st-msg err";
+          msgEl.textContent = "هذا البريد الإلكتروني مسجّل مسبقاً، يُرجى تسجيل الدخول بحسابك.";
           return;
         }
 
@@ -774,6 +860,7 @@
       const msg = overlay.querySelector("#st-prof-msg");
       btn.disabled = true;
       btn.textContent = "جارٍ الحفظ...";
+      msg.textContent = "";
 
       const res = await updateProfile({
         full_name: fd.get("full_name"),
@@ -786,7 +873,7 @@
 
       if (!res.ok) {
         msg.className = "st-msg err";
-        msg.textContent = "تعذّر حفظ البيانات: " + res.error;
+        msg.textContent = res.error;
         return;
       }
 
