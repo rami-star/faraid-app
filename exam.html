@@ -384,7 +384,6 @@
       }
     }
 
-
     /* ===== تمييز الأخطاء في وضع التصحيح التجريبي ===== */
     .ex-wrong {
       outline: 2px solid #c0392b !important;
@@ -404,7 +403,7 @@
     .q-dbg-mark.no   { background: #fdecea; color: #c0392b; }
     .q-dbg-mark.skip { background: #f1f5f9; color: #64748b; }
 
-    /* ===== الشهادة الإلكترونية والطباعة ===== */
+    /* ===== الشهادة الإلكترونية والطباعة (بوحدة cqw لتتطابق على الجوال واللابتوب والطباعة) ===== */
     #cert-section {
       display: none; text-align: center; margin: 16px 0;
       background: #fff; padding: 16px; border-radius: 12px;
@@ -412,24 +411,43 @@
     }
     .cert-box {
       position: relative; width: 100%; max-width: 820px; margin: 12px auto;
+      container-type: inline-size;
       font-family: "Amiri", "Traditional Arabic", serif;
       color: #1b3f9c; font-weight: 700;
     }
     .cert-box img { width: 100%; display: block; border-radius: 6px; }
-    .cert-field { position: absolute; text-align: center; white-space: nowrap; }
+    .cert-field { position: absolute; text-align: center; white-space: nowrap; line-height: 1.2; }
 
     #cert-name {
-      top: 25.5%; left: 46%; width: 39%;
+      top: 35%; left: 47%; width: 35%;
+      transform: translateY(-100%);
       font-family: "Aref Ruqaa", "Amiri", serif;
-      font-size: clamp(18px, 3.8vw, 38px);
+      font-size: 3.9cqw;
       color: #1b3f9c;
     }
-    #cert-hijri { top: 60.5%; right: 15%; width: 15%; font-size: clamp(11px, 1.9vw, 19px); direction: rtl; }
-    #cert-greg  { top: 61%; left: 10%; width: 17%; font-size: clamp(11px, 1.9vw, 19px); direction: ltr; }
+    #cert-hijri {
+      top: 62.5%; right: 16%; width: 14%;
+      font-size: 2.05cqw;
+      direction: rtl;
+    }
+    #cert-greg {
+      top: 62.5%; left: 11%; width: 16%;
+      font-size: 2.05cqw;
+      direction: ltr;
+    }
     #cert-serial {
-      top: 10.5%; left: 17.5%;
-      font-size: clamp(10px, 1.4vw, 14px);
-      color: #374151; direction: rtl;
+      top: 10.5%; left: 10.5%;
+      font-size: 1.5cqw;
+      color: #374151;
+      direction: rtl;
+      text-align: left;
+    }
+
+    #cert-serial {
+      top: 10.5%; left: 10.5%;
+      font-size: 1.5cqw;
+      color: #374151;
+      direction: rtl;
       text-align: left;
     }
 
@@ -459,15 +477,49 @@
         position: relative;
         width: 100%; height: 100%;
         max-width: none; margin: 0;
+        container-type: inline-size;
       }
       #cert-print-area img {
         width: 100%; height: 100%;
         max-width: none; max-height: none;
         display: block; border-radius: 0;
       }
-      .btn-print, .cert-tuner { display: none !important; }
+      .btn-print, .cert-preview-note { display: none !important; }
     }
+
+    #kp, #kp button, #kp-rel, #kp-rel button {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html.cert-mode .tabs,
+    html.cert-mode .sec,
+    html.cert-mode .footer-actions {
+      display: none !important;
+    }
+    #cert-loading {
+      display: none;
+      text-align: center;
+      padding: 40px 16px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #d5e0f2;
+      font-weight: 700;
+      font-size: 16px;
+      color: #17375e;
+    }
+    html.cert-mode #cert-loading { display: block; }
+    html.cert-mode.cert-ready #cert-loading { display: none; }
+
+  
   </style>
+    <script>
+      if (/[?&](?:cert_id=|viewcert=1)/.test(location.search)) {
+        document.documentElement.classList.add("cert-mode");
+      }
+    </script>
+  
 </head>
 <body>
 <div class="wrap">
@@ -478,6 +530,9 @@
 
   <div id="summary-box"></div>
 
+  <div id="cert-loading">⏳ جارٍ تحميل الشهادة...</div>
+
+
   <div id="cert-section">
     <div id="cert-print-area" class="cert-box">
       <img src="./images/certificate_electronic.jpg" alt="شهادة إلكترونية">
@@ -486,7 +541,7 @@
       <div id="cert-greg" class="cert-field"></div>
       <div id="cert-serial" class="cert-field"></div>
     </div>
-    <button type="button" class="btn-print" onclick="window.print()">طباعة الشهادة / حفظ PDF</button>
+    <button type="button" id="btn-print-cert" class="btn-print" onclick="window.print()">طباعة الشهادة / حفظ PDF</button>
   </div>
 
   <div class="tabs">
@@ -514,14 +569,14 @@
 <div id="kp-rel" hidden></div>
 
 <script src="js/supabase.min.js"></script>
-<script src="js/supabase-client.js?v=10"></script>
+<script src="js/supabase-client.js?v=11"></script>
 <script src="js/student.js?v=11"></script>
 <script src="js/exam-data.js?v=10"></script>
 <script>
 (function () {
   "use strict";
-  // true = ፈተና 
-  const EXAM_DEBUG_MODE = false; 
+  // true = ፈተና (أغلقه إلى false قبل بناء نسخة المتجر النهائية)
+  const EXAM_DEBUG_MODE = true;
 
   const SECTION_IDS = ["sec-theory", "sec-basic", "sec-special", "sec-munasakhat"];
   const SECTION_NAMES = ["القسم النظري", "الفروض والانكسار", "التقديرات والتنزيل والتركات", "المناسخات"];
@@ -565,12 +620,23 @@
       hijriDate = `${d} / ${m} / ${y}`;
     } catch (_) {}
 
-    document.getElementById("cert-name").textContent = studentName || "الطالب";
+    const nameEl = document.getElementById("cert-name");
+    const cleanName = (studentName || "").trim();
+    nameEl.textContent = cleanName;
+    nameEl.style.fontSize = cleanName.length > 28 ? "3.1cqw" : (cleanName.length > 20 ? "3.6cqw" : "");
+
     document.getElementById("cert-hijri").textContent = hijriDate;
     document.getElementById("cert-greg").textContent = gregDate;
     const serEl = document.getElementById("cert-serial");
     if (serEl) serEl.textContent = cert.serial_number ? `الرقم التسلسلي: ${cert.serial_number}` : "";
     certSec.style.display = "block";
+
+    document.documentElement.classList.add("cert-ready");
+    if (document.documentElement.classList.contains("cert-mode")) {
+      const h1 = document.querySelector(".top-bar h1");
+      if (h1) h1.textContent = "الشهادة الإلكترونية — علم الفرائض";
+    }
+
   }
 
   const arNum = s => String(s).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -579,7 +645,7 @@
     .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
     .replace(/[,،%٪\s]/g, "")
     .trim();
-    const toVal = raw => {
+  const toVal = raw => {
     const t = toEn(raw);
     return (t === "" || t === "م" || t === "-" || t === "ت" || t === "." || t === "ـ" || t === "—") ? 0 : Number(t);
   };
@@ -754,7 +820,7 @@
 
     const body = q.rows.map((rowObj, r) => {
       const tzCell = rowObj.tanzil !== undefined
-        ? `<td class="tz-tanzil" rowspan="${rowObj.tanzilSpan || 1}"><input type="text" class="tz-inp" data-tz-row="${r}" data-merge-col="tz"></td>`
+        ? `<td class="tz-tanzil" rowspan="${rowObj.tanzilSpan || 1}"><input type="text" class="tz-inp" data-kb="native" data-tz-row="${r}" data-merge-col="tz"></td>`
         : "";
       return `
         <tr>
@@ -806,7 +872,7 @@
     const body = q.rows.map((rowObj, r) => {
       const span = rowObj.tanzilSpan || 1;
       const tzCell = rowObj.tanzil !== undefined
-        ? `<td class="tz-tanzil" rowspan="${span}"><input type="text" class="tz-inp" data-tz-row="${r}"></td>`
+        ? `<td class="tz-tanzil" rowspan="${span}"><input type="text" class="tz-inp" data-kb="native" data-tz-row="${r}"></td>`
         : "";
       const baseShareCell = rowObj.tanzil !== undefined
         ? `<td class="cell-share" rowspan="${span}"><input type="text" class="tzm-base-share" data-base-row="${r}"></td>`
@@ -864,13 +930,14 @@
       <tr>
         <td colspan="2" class="cell-heir">${rowObj.heir}</td>
         <td class="cell-share"><input type="text" class="ts-sp-share" data-merge-col="tssp"></td>
-        <td class="tz-tanzil"><input type="text" class="tz-inp" data-tz-row="${r}" data-merge-col="tstz"></td>
+        <td class="tz-tanzil"><input type="text" class="tz-inp" data-kb="native" data-tz-row="${r}" data-merge-col="tstz"></td>
         <td class="cell-share"><input type="text" class="ts-tz-share" data-merge-col="tstzs"></td>
         <td class="tz-share"><input type="text" class="ts-jam-share" data-ts-row="${r}"></td>
       </tr>`).join("");
 
     return `<table class="shabak ts-tbl" data-qid="${q.id}" data-type="tanzil_spouse">${row1}${row2}${spouseRow}${bodyRows}</table>`;
   }
+
   /* ج-٢) هيكل الوصية بعمودي الإجازة المطلقة والرد المطلق */
   function buildWasiyaDualTable(q) {
     const head = `
@@ -910,7 +977,7 @@
     let r1 = `<th class="mun-h-blue">التصحيح</th><td class="mun-js"><input type="text" data-m-first-js="1"></td>`;
     D.forEach((d, idx) => {
       const isLast = idx === D.length - 1;
-      r1 += `<th rowspan="2" class="mun-h-blue mun-blank-h"></th>`;
+      r1 += `<th rowspan="2" class="mun-h-blue mun-blank-h">القرابة</th>`;
       r1 += `<td class="mun-js"><input type="text" data-m-js="${idx}"></td>`;
       r1 += isLast
         ? `<th class="mun-jam-h">الجامعة</th>`
@@ -960,7 +1027,7 @@
 
         const labelTd = (idx === startD)
           ? `<td class="mun-new">${rowObj.name}</td>`
-          : `<td class="mun-rel"><input type="text" class="mun-rel-inp" data-m-rel="${idx}-${r}" readonly inputmode="none" placeholder="اختر"></td>`;
+          : `<td class="mun-rel"><input type="text" class="mun-rel-inp" data-m-rel="${idx}-${r}" readonly inputmode="none"></td>`;
         const subShareTd = `<td><input type="text" data-m-sub="${idx}-${r}"></td>`;
         const jamTd = `<td class="mun-jam"><input type="text" data-m-jshare="${idx}-${r}" ${isLast ? `class="mun-final-share" data-row="${r}"` : ""}></td>`;
         cells += labelTd + subShareTd + jamTd;
@@ -1051,12 +1118,14 @@
 
   let loadedDraftTs = 0;
   let cloudSyncTimer = null;
+  let draftSaveTimer = null;
 
   function getClearedKey() {
     return storageKey.replace("miras_cert_exam_v5_", "miras_cert_exam_cleared_v5_");
   }
 
   function clearExamDraftLocal() {
+    clearTimeout(draftSaveTimer);
     clearTimeout(cloudSyncTimer);
     try {
       localStorage.removeItem(storageKey);
@@ -1109,6 +1178,7 @@
   const allShabak = [...DATA.basic, ...DATA.special, ...DATA.munasakhat];
 
   function saveDraft(scheduleCloud = true) {
+    clearTimeout(draftSaveTimer);
     const now = Date.now();
     const state = { updatedAt: now, secIdx: currentSecIdx, theory: {}, shabak: {} };
     DATA.theory.forEach(q => {
@@ -1215,9 +1285,14 @@
     } catch (_) {}
   }
 
+  function scheduleDraftSave() {
+    clearTimeout(draftSaveTimer);
+    draftSaveTimer = setTimeout(() => saveDraft(true), 350);
+  }
+
   document.addEventListener("input", e => {
     if (e.target && e.target.classList) e.target.classList.remove("ex-wrong");
-    saveDraft(true);
+    scheduleDraftSave();
   });
   document.addEventListener("focusin", e => {
     if (e.target && e.target.classList && e.target.classList.contains("mi")) {
@@ -1227,9 +1302,11 @@
   document.addEventListener("change", e => {
     const card = e.target && e.target.closest && e.target.closest(".q-card");
     if (card) card.classList.remove("ex-ok", "ex-no");
-    saveDraft(true);
+    scheduleDraftSave();
   });
-  document.addEventListener("click", e => { if (e.target.closest("#kp, #kp-s")) setTimeout(() => saveDraft(true), 40); });
+  document.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest("#kp, #kp-s, #kp-rel")) scheduleDraftSave();
+  });
   window.addEventListener("pagehide", () => { saveDraft(false); syncExamDraftNow(); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
@@ -1244,7 +1321,7 @@
     loadDraft();
   }
 
-  /* التحقق الآمن عبر Supabase وتحميل مسودة الطالب */
+  /* التحقق الآمن عبر Supabase وعرض شهادة الطالب الحقيقي */
   (async function verifyExamAccess() {
     if (!window.MirasStudent) {
       loadDraft();
@@ -1252,62 +1329,76 @@
     }
     await window.MirasStudent.ready;
 
-    const isCertPreview = new URLSearchParams(location.search).get("testcert") === "1";
+    const urlParams = new URLSearchParams(location.search);
+    const adminCertId = urlParams.get("cert_id");
+    const isStudentCertView = urlParams.get("viewcert") === "1";
 
-    if (isCertPreview) {
-      const stPrev = window.MirasStudent.get();
-      if (!stPrev || !["owner", "super_admin"].includes(stPrev.role)) {
-        alert("معاينة الشهادة مخصصة للمالك والمدير العام فقط.");
+    /* ١. فتح شهادة طالب محدّد من لوحة التحكم (معاينة قبل الاعتماد أو عرض بعد الاعتماد) */
+    if (adminCertId) {
+      const stAdmin = window.MirasStudent.get();
+      if (!stAdmin || !["owner", "super_admin", "moderator"].includes(stAdmin.role)) {
+        alert("عرض شهادات الطلاب مخصص للإدارة والمشرفين فقط.");
+        location.replace("index.html");
+        return;
+      }
+
+      const { data: certRow, error: certErr } = await window.sb
+        .from("certificate_requests")
+        .select("*")
+        .eq("id", adminCertId)
+        .single();
+
+      if (certErr || !certRow || !["pending", "approved"].includes(certRow.status)) {
+        alert("تعذّر العثور على شهادة صالحة لهذا الطلب.");
         location.replace("admin.html");
         return;
       }
 
-      showApprovedCertificate({
-        reviewed_at: new Date().toISOString(),
-        serial_number: "MIRAS-2026-0001"
-      }, stPrev.name || "رامي فرج صالح");
+      const { data: profRow } = await window.sb
+        .from("profiles")
+        .select("full_name")
+        .eq("id", certRow.user_id)
+        .single();
+
+      const studentFullName = (profRow?.full_name || "").trim();
+      if (!studentFullName) {
+        alert("اسم الطالب غير مسجّل في ملفه الشخصي.");
+        location.replace("admin.html");
+        return;
+      }
+
+      const displayCert = certRow.status === "approved"
+        ? certRow
+        : {
+            ...certRow,
+            serial_number: "سيصدر عند الاعتماد",
+            reviewed_at: new Date().toISOString()
+          };
+
+      document.title = `شهادة — ${studentFullName}`;
+      showApprovedCertificate(displayCert, studentFullName);
 
       document.querySelector(".tabs").style.display = "none";
       document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
+
+      if (certRow.status === "pending") {
+        const printBtn = document.getElementById("btn-print-cert");
+        if (printBtn) printBtn.style.display = "none";
+        const box = document.querySelector(".cert-box");
+        if (box) {
+          const note = document.createElement("div");
+          note.className = "cert-preview-note";
+          note.style.cssText = "background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:12px;text-align:center;font-weight:700;font-size:14px;";
+          note.textContent = `👁️ معاينة الشهادة قبل الاعتماد — الاسم المسجّل للطالب: ${studentFullName}`;
+          box.parentElement.insertBefore(note, box);
+        }
+      }
+
       const backLink = document.querySelector(".top-bar a");
       if (backLink) {
         backLink.href = "admin.html";
         backLink.textContent = "العودة للوحة التحكم";
       }
-
-      const certSec = document.getElementById("cert-section");
-      const elName  = document.getElementById("cert-name");
-      const elHijri = document.getElementById("cert-hijri");
-      const elGreg  = document.getElementById("cert-greg");
-
-      const tuner = document.createElement("div");
-      tuner.className = "cert-tuner";
-      tuner.style.cssText = "margin:12px auto;padding:12px;max-width:740px;background:#f4f8ff;border:1px dashed #17375e;border-radius:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;";
-      tuner.innerHTML = `
-        <div><b>الاسم:</b> أعلى <input type="number" step="0.5" id="t-nt" value="25.5" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-nl" value="46" style="width:55px">٪</div>
-        <div><b>الهجري:</b> أعلى <input type="number" step="0.5" id="t-ht" value="60.5" style="width:55px">٪ | يمين <input type="number" step="0.5" id="t-hr" value="15" style="width:55px">٪</div>
-        <div><b>الميلادي:</b> أعلى <input type="number" step="0.5" id="t-gt" value="61" style="width:55px">٪ | يسار <input type="number" step="0.5" id="t-gl" value="10" style="width:55px">٪</div>
-        <button type="button" id="t-copy" style="padding:6px 12px;background:#17375e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;">نسخ كود CSS</button>
-      `;
-      certSec.appendChild(tuner);
-
-      const valEn = id => String(document.getElementById(id).value || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
-      tuner.addEventListener("input", e => {
-        e.stopPropagation();
-        elName.style.top    = valEn("t-nt") + "%";
-        elName.style.left   = valEn("t-nl") + "%";
-        elHijri.style.top   = valEn("t-ht") + "%";
-        elHijri.style.right = valEn("t-hr") + "%";
-        elGreg.style.top    = valEn("t-gt") + "%";
-        elGreg.style.left   = valEn("t-gl") + "%";
-      });
-
-      document.getElementById("t-copy").onclick = () => {
-        const css = `#cert-name  { top: ${valEn("t-nt")}%; left: ${valEn("t-nl")}%; width: 39%; font-family: "Aref Ruqaa", "Amiri", serif; font-size: clamp(18px, 3.8vw, 38px); color: #1b3f9c; }\n` +
-                    `#cert-hijri { top: ${valEn("t-ht")}%; right: ${valEn("t-hr")}%; width: 15%; font-size: clamp(11px, 1.9vw, 19px); direction: rtl; }\n` +
-                    `#cert-greg  { top: ${valEn("t-gt")}%; left: ${valEn("t-gl")}%; width: 17%; font-size: clamp(11px, 1.9vw, 19px); direction: ltr; }`;
-        navigator.clipboard.writeText(css).then(() => alert("تم نسخ الكود! الصقه مكان القيم القديمة داخل <style>."));
-      };
       return;
     }
 
@@ -1318,6 +1409,20 @@
     }
 
     const st = window.MirasStudent.get();
+
+    /* ٢. فتح الطالب لشهادته المعتمدة من تبويب «حسابي» */
+    if (isStudentCertView) {
+      const cert = await window.MirasStudent.getCertificate();
+      if (cert && cert.status === "approved") {
+        const studentFullName = (st?.full_name || st?.name || "").trim();
+        document.title = `شهادة — ${studentFullName}`;
+        showApprovedCertificate(cert, studentFullName);
+        document.querySelector(".tabs").style.display = "none";
+        document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
+        return;
+      }
+    }
+
     const userKey = "miras_cert_exam_v5_" + st.id;
     if (storageKey !== userKey) {
       const prevRaw = localStorage.getItem(storageKey);
@@ -1542,7 +1647,6 @@
       }
       return allOk;
     }
-    
 
     if (q.type === "tanzil") {
       if (!chkNum(tbl.querySelector(".tz-orig-inp"), q.expectedOrigin, paint)) allOk = false;
@@ -1677,7 +1781,12 @@
         for (const r of aliveRows) {
           if (d.expectedRels && d.expectedRels[String(r)] !== undefined) {
             const relInp = tbl.querySelector(`input[data-m-rel="${idx}-${r}"]`);
-            const okRel = !!relInp && matchesTanzil(relInp.value, d.expectedRels[String(r)], false);
+            const expRel = d.expectedRels[String(r)];
+            const allowEmptyRel = String(expRel).split("|").some(opt => {
+              const o = normAr(opt);
+              return o === "ذو رحم" || o === "اجنبي" || o === "اجنبيه";
+            });
+            const okRel = !!relInp && matchesTanzil(relInp.value, expRel, allowEmptyRel);
             if (!markCell(relInp, okRel, paint)) allOk = false;
           }
           const expSub = (d.subShares && d.subShares[String(r)] !== undefined) ? d.subShares[String(r)] : 0;
@@ -1887,7 +1996,8 @@
         const res = await window.MirasStudent.requestCertificate(syncPct);
         if (res.ok && res.cert && res.cert.status === "approved") {
           statusMsg = "مبارك! شهادتك معتمدة وجاهزة للطباعة أدناه.";
-          showApprovedCertificate(res.cert, window.MirasStudent.get().name);
+          const stNow = window.MirasStudent.get();
+          showApprovedCertificate(res.cert, stNow?.full_name || stNow?.name || "");
         } else if (res.ok && res.alreadyExists) {
           statusMsg = "مبارك! درجتك مستحقة للشهادة، وطلبك مسجّل بالفعل وقيد المراجعة من الإدارة.";
           if (certSec) certSec.style.display = "none";
@@ -2087,6 +2197,8 @@
     return list;
   }
 
+  window.getExamTableInputs = getExamTableInputs;
+
   function focusNextCard(curCard) {
     const sec = curCard.closest(".sec");
     if (!sec) return;
@@ -2271,7 +2383,7 @@
   window.addEventListener("load", scheduleApply);
   window.addEventListener("resize", scheduleApply);
   document.addEventListener("click", e => {
-    if (e.target && e.target.closest(".tab-btn, #btn-next, #btn-prev, #kp, #kp-s")) {
+    if (e.target && e.target.closest('.tab-btn, #btn-next, #btn-prev, #kp button[data-a="merge"], #kp button[data-a="unmerge"], #kp-s')) {
       scheduleApply();
     }
   });
@@ -2283,7 +2395,7 @@
     "use strict";
     const kpRel = document.getElementById("kp-rel");
     if (!kpRel) return;
-  
+
     const REL_ITEMS = [
       { v: "زوج" }, { v: "زوجة" }, { v: "أب" }, { v: "أم" }, { v: "جدة" },
       { v: "ابن" }, { v: "بنت" }, { v: "ابن ابن" }, { v: "بنت ابن" }, { v: "بنت ابن ابن" },
@@ -2291,7 +2403,7 @@
       { v: "أخ لأم" }, { v: "أخت لأم" }, { v: "عم ش" }, { v: "عم لأب" }, { v: "ابن عم ش" },
       { v: "ذو رحم", non: true }, { v: "أجنبي", non: true }
     ];
-  
+
     kpRel.innerHTML = `
       <div class="kpr-head">
         <span class="kpr-title">اختر صلة القرابة بالميت</span>
@@ -2305,34 +2417,47 @@
         ${REL_ITEMS.map(it => `<button type="button" class="kpr-btn${it.non ? " kpr-non" : ""}" data-val="${it.v}">${it.v}</button>`).join("")}
       </div>
     `;
-  
+
     let activeInp = null;
-  
+    let _relPointerAt = 0;
+    const pageWrap = document.querySelector(".wrap");
+
     function closePicker() {
       if (activeInp) activeInp.classList.remove("rel-active");
       activeInp = null;
       kpRel.hidden = true;
+      if (pageWrap) pageWrap.style.paddingBottom = "";
     }
-  
+
     function openPicker(inp) {
       const kp = document.getElementById("kp");
       if (kp) kp.hidden = true;
+      if (activeInp === inp && !kpRel.hidden) return;
       if (activeInp) activeInp.classList.remove("rel-active");
       activeInp = inp;
       activeInp.classList.add("rel-active");
       kpRel.hidden = false;
-      setTimeout(() => {
-        try { inp.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
-      }, 60);
+      requestAnimationFrame(() => {
+        const h = kpRel.offsetHeight || 260;
+        if (pageWrap) pageWrap.style.paddingBottom = (h + 120) + "px";
+        const r = inp.getBoundingClientRect();
+        const vh = (window.visualViewport ? visualViewport.height : innerHeight) - h;
+        const padTop = 24;
+        const padBottom = 64;
+        if (r.top < padTop || r.bottom > vh - padBottom) {
+          const targetY = Math.max(padTop, (vh - r.height) * 0.4);
+          window.scrollBy({ top: r.top - targetY, behavior: "auto" });
+        }
+      });
     }
-  
+
     function moveToNextRel() {
       if (!activeInp) return;
       const tbl = activeInp.closest("table.mun-tbl");
       const relKey = activeInp.dataset.mRel || "";
       const deathIdx = relKey.split("-")[0];
       if (!tbl || deathIdx === "") { closePicker(); return; }
-  
+
       const colRels = Array.from(tbl.querySelectorAll(`input.mun-rel-inp[data-m-rel^="${deathIdx}-"]`));
       const pos = colRels.indexOf(activeInp);
       if (pos !== -1 && colRels[pos + 1]) {
@@ -2346,35 +2471,48 @@
         }
       }
     }
-  
+
+    function handleRelBtn(btn) {
+      const act = btn.dataset.act;
+      if (act === "close") { closePicker(); return; }
+      if (act === "clear" && activeInp) {
+        activeInp.value = "";
+        activeInp.classList.remove("ex-wrong");
+        activeInp.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
+      if (act === "next") { moveToNextRel(); return; }
+      if (btn.dataset.val && activeInp) {
+        activeInp.value = btn.dataset.val;
+        activeInp.classList.remove("ex-wrong");
+        activeInp.dispatchEvent(new Event("input", { bubbles: true }));
+        moveToNextRel();
+      }
+    }
+
+    kpRel.addEventListener("pointerdown", e => {
+      const btn = e.target.closest && e.target.closest("button");
+      if (!btn) return;
+      e.preventDefault();
+      _relPointerAt = Date.now();
+      handleRelBtn(btn);
+    });
+
     document.addEventListener("click", e => {
       const inp = e.target.closest && e.target.closest("input.mun-rel-inp");
       if (inp) { openPicker(inp); return; }
-  
+
       const btn = e.target.closest && e.target.closest("#kp-rel button");
       if (btn) {
         e.preventDefault();
-        const act = btn.dataset.act;
-        if (act === "close") { closePicker(); return; }
-        if (act === "clear" && activeInp) {
-          activeInp.value = "";
-          activeInp.classList.remove("ex-wrong");
-          activeInp.dispatchEvent(new Event("input", { bubbles: true }));
-          return;
-        }
-        if (act === "next") { moveToNextRel(); return; }
-        if (btn.dataset.val && activeInp) {
-          activeInp.value = btn.dataset.val;
-          activeInp.classList.remove("ex-wrong");
-          activeInp.dispatchEvent(new Event("input", { bubbles: true }));
-          moveToNextRel();
-        }
+        if (Date.now() - _relPointerAt < 450) return;
+        handleRelBtn(btn);
         return;
       }
-  
+
       if (!kpRel.hidden && !e.target.closest("#kp-rel")) closePicker();
     });
-  
+
     document.addEventListener("focusin", e => {
       const t = e.target;
       if (t && t.classList && t.classList.contains("mun-rel-inp")) {
@@ -2384,7 +2522,7 @@
       }
     });
   })();
-  </script>
-  <script src="js/script.js?v=10"></script>
-  </body>
+</script>
+<script src="js/script.js?v=11"></script>
+</body>
 </html>

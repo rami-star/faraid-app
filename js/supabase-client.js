@@ -2,10 +2,10 @@
 const SUPABASE_URL = "https://jbsizdswtefnqcvzezgg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bL79BWmLR4E2uIELvDxHMA_OoyiWFd9";
 
-// إنشاء العميل العام ليُستخدم في التطبيق ولوحة التحكم ومعاينة الشهادة
+// إنشاء العميل العام ليُستخدم في التطبيق ولوحة التحكم ومعاينة/عرض الشهادة
 const isAdminPage = /admin(?:\.html)?$/i.test(location.pathname);
 const isCertPreview = /exam(?:\.html)?$/i.test(location.pathname) &&
-  new URLSearchParams(location.search).get("testcert") === "1";
+  new URLSearchParams(location.search).has("cert_id");
 
 window.sb = window.supabase.createClient(
   SUPABASE_URL,

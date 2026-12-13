@@ -6,7 +6,7 @@
 
   let isRedirectingToAdmin = false;
   const isCertPreview = /exam(?:\.html)?$/i.test(location.pathname) &&
-    new URLSearchParams(location.search).get("testcert") === "1";
+    new URLSearchParams(location.search).has("cert_id");
 
   /* تنظيف أي نسخة قديمة عالقة للمالك في ذاكرة الطلاب المؤقتة */
   try {
@@ -20,7 +20,6 @@
   async function redirectOwnerIfNeeded(profile) {
     if (!profile || profile.role !== "owner") return false;
     const isAdminPage = /admin(?:\.html)?$/i.test(location.pathname);
-    const isCertPreview = location.search.includes("testcert=1");
     if (!isAdminPage && !isCertPreview) {
       isRedirectingToAdmin = true;
       try {
@@ -227,7 +226,6 @@
     }
   }
 
-
   /* ==================== حقن التنسيقات ==================== */
   if (!document.getElementById("st-inline-css")) {
     const style = document.createElement("style");
@@ -418,6 +416,7 @@
 
   /* ==================== المزامنة مع Supabase ==================== */
   async function syncProgress(extra = {}) {
+    if (isCertPreview) return false;
     if (!window.sb || !currentUser || !currentProfile || !navigator.onLine) return false;
     if (["owner", "super_admin"].includes(currentProfile.role)) return false;
 
@@ -525,12 +524,19 @@
 
   function renderAnnouncement() {
     let box = document.getElementById("st-announce");
-    if (!isHomePage() || !appSettings.announcement) {
+    const raw = String(appSettings.announcement || "").trim();
+    if (!isHomePage() || !raw) {
       if (box) box.remove();
       return;
     }
 
-    const raw = String(appSettings.announcement || "").trim();
+    const isPlayAnnouncement = /play\.google\.com|google\s*play|جوجل\s*بلاي|قوقل\s*بلاي/i.test(raw);
+    const isAndroidDevice = /Android/i.test(navigator.userAgent) || window.Capacitor?.getPlatform?.() === "android";
+    if (isPlayAnnouncement && !isAndroidDevice) {
+      if (box) box.remove();
+      return;
+    }
+
     const urlMatch = raw.match(/https?:\/\/\S+/i);
     const linkUrl = urlMatch ? urlMatch[0].replace(/[.,،؛)\]]+$/, "") : "";
     const textOnly = raw.replace(/https?:\/\/\S+/gi, "").replace(/\s{2,}/g, " ").trim();
@@ -962,7 +968,7 @@
     }
     await Promise.all([loadAppSettings(), loadUserAndProfile()]);
     onAuthUpdated();
-    if (currentProfile) syncProgress();
+    if (currentProfile && !isCertPreview) syncProgress();
     resolveReady(window.MirasStudent.get());
   }
 
@@ -973,7 +979,7 @@
   }
 
   window.addEventListener("online", () => {
-    if (currentProfile) syncProgress();
+    if (currentProfile && !isCertPreview) syncProgress();
   });
 
   window.addEventListener("pageshow", () => {

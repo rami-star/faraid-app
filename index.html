@@ -5,24 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title> الفوائد في تسهيل مسائل الفرائض</title>
   <script>
-    if (location.hostname === "rami-star.github.io" && !window.Capacitor?.isNativePlatform?.()) {
-      const storeUrl = "https://play.google.com/apps/testing/com.rami.faraid";
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+    (function () {
+      const isGithub = location.hostname === "rami-star.github.io";
+      const isNative = !!window.Capacitor?.isNativePlatform?.();
+      const isAndroid = /Android/i.test(navigator.userAgent);
+
+      if (isGithub && !isNative && isAndroid) {
+        window.__mirasRedirected = true;
+        const storeUrl = "https://play.google.com/apps/testing/com.rami.faraid";
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+        }
+        if ("caches" in window) {
+          caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+        }
+
+        window.location.replace(storeUrl);
+
+        document.addEventListener("DOMContentLoaded", () => {
+          document.body.innerHTML = `<div style="max-width:420px;margin:80px auto;padding:28px 20px;background:#fff;border-radius:16px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.08);">
+            <h2 style="margin-bottom:12px;color:#121826;">انتقل التطبيق إلى متجر Google Play</h2>
+            <p style="color:#6c7589;margin-bottom:20px;">لمتابعة التعلم على أجهزة أندرويد، يرجى تحميل التطبيق الرسمي من المتجر.</p>
+            <a href="${storeUrl}" style="display:inline-block;padding:12px 24px;background:#1d56d8;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;">فتح التطبيق في Google Play</a>
+          </div>`;
+        });
       }
-      if ("caches" in window) {
-        caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-      }
-      window.location.replace(storeUrl);
-      document.addEventListener("DOMContentLoaded", () => {
-        document.body.innerHTML = `<div style="max-width:420px;margin:80px auto;padding:28px 20px;background:#fff;border-radius:16px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.08);">
-          <h2 style="margin-bottom:12px;color:#121826;">انتقل التطبيق إلى متجر Google Play</h2>
-          <p style="color:#6c7589;margin-bottom:20px;">تم إيقاف هذه النسخة القديمة. يرجى تحميل التطبيق الرسمي لمتابعة التعلم.</p>
-          <a href="${storeUrl}" style="display:inline-block;padding:12px 24px;background:#1d56d8;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;">فتح التطبيق في Google Play</a>
-        </div>`;
-      });
-    }
+    })();
   </script>
+
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d56d8">
   <link rel="apple-touch-icon" href="images/icon-192.png">
@@ -723,7 +734,8 @@
         </div>
       </div>
 
-      <div class="card" style="text-align:center; padding:18px; margin-top:14px; background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.05);">
+      <div id="exam-card" class="card" style="text-align:center; padding:18px; margin-top:14px; background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.05);">
+
         <h3 style="margin:0 0 10px; color:#17375e; font-size:17px;">اختبار الشهادة الختامي</h3>
         <p id="exam-lock-msg" style="margin:0 0 14px; color:#c62828; font-size:14px; font-weight:700; line-height:1.6;">
           🔒 يجب إكمال جميع الأبواب والتدريبات (١٠٠٪) لفتح اختبار الشهادة.
@@ -1143,21 +1155,25 @@
       location.reload();
     }
 
-    // عرض حالة الشهادة في تبويب «حسابي»
+    // عرض حالة الشهادة في تبويب «حسابي» وإخفاء بطاقة الاختبار المكررة عند وجود طلب
     async function renderCertStatus() {
       const card = document.getElementById("cert-status-card");
       const body = document.getElementById("cert-status-body");
+      const examCard = document.getElementById("exam-card");
       if (!card || !body || !window.MirasStudent || !window.MirasStudent.isLoggedIn()) {
         if (card) card.style.display = "none";
+        if (examCard) examCard.style.display = "block";
         return;
       }
 
       const cert = await window.MirasStudent.getCertificate();
       if (!cert) {
         card.style.display = "none";
+        if (examCard) examCard.style.display = "block";
         return;
       }
 
+      if (examCard) examCard.style.display = "none";
       card.style.display = "block";
       if (cert.status === "approved") {
         body.innerHTML = `
@@ -1173,17 +1189,19 @@
       } else {
         body.innerHTML = `
           <div style="color:#c0392b; font-weight:800; margin-bottom:4px;">✗ تم رفض طلب الشهادة</div>
-          <div style="color:#6b7280; font-size:13px; margin-bottom:10px;">ملاحظة الإدارة: ${cert.admin_note || "يرجى مراجعة الإدارة أو إعادة المحاولة."}</div>
-          <a href="exam.html" class="action-btn" style="text-decoration:none;">إعادة الاختبار</a>
+          <div style="color:#6b7280; font-size:13px; margin-bottom:12px;">ملاحظة الإدارة: ${cert.admin_note || "يرجى مراجعة الإدارة أو إعادة المحاولة."}</div>
+          <a href="exam.html" class="action-btn" style="background:#17375e; color:#fff; border-color:#17375e; text-decoration:none;">🎓 إعادة الاختبار</a>
         `;
       }
     }
+
 
     window.addEventListener("miras:auth-changed", () => {
       renderUnits(document.getElementById("searchInput").value.trim());
       renderAccountView();
       renderCertStatus();
     });
+
     // ٢. مشاركة تقرير الإنجاز عبر واتساب
     function shareWhatsAppReport() {
       const stats = computeProgress();
@@ -1287,10 +1305,10 @@
 }
   </script>
 <script src="js/supabase.min.js"></script>
-<script src="js/supabase-client.js?v=8"></script>
-<script src="js/student.js?v=10"></script>
+<script src="js/supabase-client.js?v=11"></script>
+<script src="js/student.js?v=11"></script>
 <script>
-  if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
+  if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.() && !window.__mirasRedirected) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
   }
 </script>

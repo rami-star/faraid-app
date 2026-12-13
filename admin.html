@@ -337,12 +337,21 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
 
-    .stat-card:hover {
+    .stat-card.clickable {
+      cursor: pointer;
+    }
+
+    .stat-card.clickable:hover {
       transform: translateY(-2px);
       box-shadow: var(--shadow-md);
+      border-color: var(--primary);
+    }
+
+    .stat-card.clickable:active {
+      transform: scale(0.99);
     }
 
     .stat-card .label {
@@ -1063,21 +1072,21 @@
     <div class="container">
       <!-- الإحصائيات -->
       <div class="stats">
-        <div class="stat-card">
+        <div class="stat-card clickable" data-stat-nav="students" title="عرض قائمة الطلاب">
           <div>
             <div class="label">إجمالي الطلاب</div>
             <div class="value" id="statStudents">0</div>
           </div>
           <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);">👥</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card clickable" data-stat-nav="certs-pending" title="عرض طلبات الشهادات المعلّقة">
           <div>
             <div class="label">طلبات شهادات معلّقة</div>
             <div class="value" id="statPendingCerts" style="color: var(--warning);">0</div>
           </div>
           <div class="stat-icon" style="background: var(--warning-soft); color: var(--warning);">⏳</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card clickable" data-stat-nav="certs-approved" title="عرض الشهادات المعتمدة">
           <div>
             <div class="label">الشهادات المعتمدة</div>
             <div class="value" id="statApprovedCerts" style="color: var(--success);">0</div>
@@ -1179,11 +1188,8 @@
             <option value="rejected">المرفوضة</option>
             <option value="all">الكل</option>
           </select>
-          <a id="certPreviewBtn" href="exam.html?testcert=1" target="_blank" rel="noopener" class="btn-primary btn-sm hidden"
-             style="text-decoration:none; border-radius:8px; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-            🎓 معاينة وضبط الشهادة
-          </a>
         </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -1866,7 +1872,7 @@
       document.getElementById("staffTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("trashTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("saveSettingsBtn").classList.toggle("hidden", !canManage);
-      document.getElementById("certPreviewBtn").classList.toggle("hidden", !canManage);
+      
       document.getElementById("filterStaffRole").classList.toggle("hidden", profile.role !== "owner");
       document.getElementById("filterStaffRole").value = "all";
       ["settingAnnouncement", "settingMinScore", "settingRegOpen"].forEach(id => {
@@ -2266,14 +2272,21 @@
         const reqDate = new Date(c.requested_at).toLocaleDateString("ar-SA");
         let decisionHtml = `<span style="color:var(--muted); font-size:12px;">—</span>`;
 
-        if (canApprove && c.status === "pending") {
+        if (c.status === "pending") {
           decisionHtml = `
             <div class="actions">
-              <button class="btn-soft-success btn-sm" onclick="approveCert(${c.id})">اعتماد</button>
-              <button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">رفض</button>
+              <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm btn-edit-primary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">👁️ معاينة الشهادة</a>
+              ${canApprove ? `
+                <button class="btn-soft-success btn-sm" onclick="approveCert(${c.id})">اعتماد</button>
+                <button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">رفض</button>
+              ` : ""}
             </div>`;
-        } else if (canApprove && c.status === "approved") {
-          decisionHtml = `<button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">إلغاء الشهادة</button>`;
+        } else if (c.status === "approved") {
+          decisionHtml = `
+            <div class="actions">
+              <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">🎓 عرض الشهادة</a>
+              ${canApprove ? `<button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">إلغاء الشهادة</button>` : ""}
+            </div>`;
         }
 
         return `
@@ -2367,14 +2380,38 @@
       a.click();
     });
 
+    function switchAdminTab(tabId) {
+      if (typeof window.closeMobileActionSheet === "function") window.closeMobileActionSheet();
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      ["usersTab", "staffTab", "certsTab", "settingsTab", "trashTab"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== tabId);
+      });
+    }
+
     document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (typeof window.closeMobileActionSheet === "function") window.closeMobileActionSheet();
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        ["usersTab", "staffTab", "certsTab", "settingsTab", "trashTab"].forEach(id => {
-          document.getElementById(id).classList.toggle("hidden", id !== btn.dataset.tab);
-        });
+      btn.addEventListener("click", () => switchAdminTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll(".stat-card[data-stat-nav]").forEach(card => {
+      card.addEventListener("click", () => {
+        const target = card.dataset.statNav;
+        if (target === "students") {
+          document.getElementById("filterStudentStatus").value = "all";
+          switchAdminTab("usersTab");
+          renderUsers();
+        } else if (target === "certs-pending") {
+          document.getElementById("filterCertStatus").value = "pending";
+          switchAdminTab("certsTab");
+          renderCerts();
+        } else if (target === "certs-approved") {
+          document.getElementById("filterCertStatus").value = "approved";
+          switchAdminTab("certsTab");
+          renderCerts();
+        }
+        const activePanel = document.querySelector(".card:not(.hidden)");
+        if (activePanel) activePanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     });
 
