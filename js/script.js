@@ -311,9 +311,12 @@ const refreshLayout = () => {
 };
 
 let _resizeTimer;
+let _lastWinW = window.innerWidth;
 refreshLayout();
 window.addEventListener("load", () => requestAnimationFrame(refreshLayout));
 window.addEventListener("resize", () => {
+  if (window.innerWidth === _lastWinW) return;
+  _lastWinW = window.innerWidth;
   clearTimeout(_resizeTimer);
   _resizeTimer = setTimeout(() => requestAnimationFrame(refreshLayout), 120);
 });
@@ -341,7 +344,6 @@ const isTouchDevice = () =>
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
   );
-
 
 const isVisCell = el => {
   if (!el) return false;
@@ -406,7 +408,7 @@ function applyNumericInputModes() {
 function focusInputClean(el) {
   if (!el) return;
   lockNativeKeyboard(el);
-  el.focus();
+  try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
   if (!isTouchDevice()) {
     try { el.select(); } catch (_) {}
   } else if (el.dataset.kpReadonly !== "1") {
@@ -635,7 +637,6 @@ const showCard = el => requestAnimationFrame(() => {
   }
 });
 
-
 const openKpFor = (el, forcedMode = null) => {
   if (!kp || !el) return;
   const mode = forcedMode || (el.classList.contains("mi") ? "frac" : "num");
@@ -717,7 +718,7 @@ function focusTargetField(target) {
   if (target.classList && target.classList.contains("mi")) {
     if (!target.hasAttribute("tabindex")) target.tabIndex = 0;
     kpOpenedAt = Date.now();
-    target.focus();
+    try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
     openKpFor(target, "frac");
   } else if (target.tagName === "INPUT") {
     if (isNumericTableInput(target)) {
@@ -906,7 +907,13 @@ if (kp) {
 
   kp.innerHTML = fracButtons + numButtons + actionButtons;
 
-  let _kpPointerAt = 0;
+  let _kpPointerHandled = false;
+  let _kpResetTimer = null;
+
+  const resetKpGuard = () => {
+    clearTimeout(_kpResetTimer);
+    _kpResetTimer = setTimeout(() => { _kpPointerHandled = false; }, 120);
+  };
 
   function handleKpButton(b) {
     if (!b || b.disabled) return;
@@ -965,12 +972,19 @@ if (kp) {
     e.preventDefault();
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
-    _kpPointerAt = Date.now();
+    clearTimeout(_kpResetTimer);
+    _kpPointerHandled = true;
     handleKpButton(b);
   });
 
+  kp.addEventListener("pointerup", resetKpGuard);
+  kp.addEventListener("pointercancel", resetKpGuard);
+
   kp.onclick = e => {
-    if (Date.now() - _kpPointerAt < 450) return;
+    if (_kpPointerHandled || (e.isTrusted && (e.detail !== 0 || e.pointerType))) {
+      _kpPointerHandled = false;
+      return;
+    }
     const b = e.target.closest("button");
     handleKpButton(b);
   };
@@ -1002,7 +1016,7 @@ document.addEventListener("click", e => {
   const miEl = e.target.closest && e.target.closest(".mi");
   if (miEl) {
     if (!miEl.hasAttribute("tabindex")) miEl.tabIndex = 0;
-    miEl.focus();
+    try { miEl.focus({ preventScroll: true }); } catch (_) { miEl.focus(); }
     openKpFor(miEl, "frac");
     return;
   }
@@ -1099,7 +1113,6 @@ document.addEventListener("keydown", e => {
       return;
     }
   }
-
 
   const keys = ["Enter", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
   if (!keys.includes(e.key) || (e.key === "Tab" && e.shiftKey)) return;
@@ -1621,7 +1634,7 @@ document.addEventListener("click", e => {
 
   function scheduleChDraft() {
     clearTimeout(chDraftTimer);
-    chDraftTimer = setTimeout(saveDraft, 300);
+    chDraftTimer = setTimeout(saveDraft, 600);
   }
 
   function restoreDraft() {
@@ -1663,7 +1676,9 @@ document.addEventListener("click", e => {
 
   /* حفظ مؤجّل عند الاختيار أو الدمج أو الفك من كيبورد الفروض أو شريط دمج السهام */
   document.addEventListener("pointerdown", (e) => {
-    if (e.target && e.target.closest("#kp, .kp, #kp-s")) scheduleChDraft();
+    const btn = e.target && e.target.closest("#kp button, .kp button, #kp-s button");
+    if (!btn || btn.dataset.a === "next") return;
+    scheduleChDraft();
   });
 
   window.addEventListener("pagehide", () => {
@@ -1816,7 +1831,13 @@ document.addEventListener("input", e => {
     requestAnimationFrame(applyAllTabOrders);
   }
   window.addEventListener("load", applyAllTabOrders);
-  window.addEventListener("resize", applyAllTabOrders);
+
+  let _lastTabW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === _lastTabW) return;
+    _lastTabW = window.innerWidth;
+    applyAllTabOrders();
+  });
 
   /* إعادة الترتيب تلقائياً فقط بعد الدمج أو فك الدمج أو تبديل أقسام الاختبار */
   document.addEventListener("click", e => {
