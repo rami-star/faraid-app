@@ -44,6 +44,9 @@
   };
 
   const nv = s => parseInt(String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
+  const toEnDigits = s => String(s ?? "")
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
@@ -246,8 +249,9 @@
       .st-head h3{margin:0;color:#17375e;font-size:18px;font-weight:800}
       .st-close{border:none;background:#f1f5f9;color:#333;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:700;font-size:15px}
       .st-sub{margin:0 0 14px;font-size:13px;color:#555;line-height:1.6}
-      .st-google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 14px;border:1.5px solid #d5e0f2;background:#fff;color:#1f2937;border-radius:10px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px;transition:.15s}
+      .st-google-btn{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:11px 14px;border:1.5px solid #d5e0f2;background:#fff;color:#1f2937;border-radius:10px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px;transition:.15s}
       .st-google-btn:hover{background:#f8faff;border-color:#1d56d8}
+      .st-google-tag{font-size:11px;font-weight:700;color:#1e8449;background:#eafaf1;padding:2px 8px;border-radius:999px}
       .st-divider{display:flex;align-items:center;gap:10px;color:#8c96a9;font-size:12px;margin:10px 0 14px}
       .st-divider::before,.st-divider::after{content:"";flex:1;height:1px;background:#e5e7eb}
       .st-tabs{display:flex;gap:6px;margin-bottom:14px;background:#f1f5f9;padding:4px;border-radius:10px}
@@ -257,9 +261,19 @@
       .st-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#17375e}
       .st-form input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;font-family:inherit}
       .st-form input:focus{outline:2px solid #1d56d8;border-color:transparent}
+      .st-pw-wrap{position:relative;display:flex;align-items:center}
+      .st-pw-wrap input{padding-left:44px}
+      .st-pw-toggle{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#64748b;cursor:pointer;padding:4px 8px;font-size:15px;border-radius:6px;line-height:1}
+      .st-pw-toggle:hover{background:#f1f5f9;color:#17375e}
+      .st-forgot-row{display:flex;justify-content:flex-end;margin-top:-4px}
+      .st-link-btn{border:none;background:transparent;color:#1d56d8;font-size:13px;font-weight:700;cursor:pointer;padding:4px 2px;font-family:inherit;text-decoration:underline;text-underline-offset:3px}
+      .st-link-btn:disabled{color:#94a3b8;text-decoration:none;cursor:not-allowed}
+      .st-otp-input{text-align:center !important;letter-spacing:6px;font-weight:800;font-size:20px !important}
+      .st-reset-note{background:#f0f5fc;border:1px solid #cddff8;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#17375e;line-height:1.65;margin-bottom:4px}
+      .st-reset-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap}
       .st-submit{margin-top:4px;padding:11px;background:#1d56d8;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
       .st-submit:disabled{opacity:.65;cursor:wait}
-      .st-msg{font-size:13px;font-weight:700;text-align:center;min-height:18px;margin-top:4px}
+      .st-msg{font-size:13px;font-weight:700;text-align:center;min-height:18px;margin-top:4px;line-height:1.55}
       .st-msg.err{color:#c0392b}
       .st-msg.ok{color:#1e8449}
     `;
@@ -615,13 +629,16 @@
     bar.querySelector("#st-login-btn").onclick = () => openAuthModal("login");
   }
 
-  /* ==================== نافذة تسجيل الدخول / إنشاء الحساب ==================== */
+  /* ==================== نافذة تسجيل الدخول / إنشاء الحساب / استعادة كلمة المرور ==================== */
   function openAuthModal(defaultMode = "login") {
     let overlay = document.getElementById("st-overlay");
     if (overlay) overlay.remove();
 
     const canRegister = appSettings.registration_open;
     let mode = (defaultMode === "signup" && canRegister) ? "signup" : "login";
+    let resendTimer = null;
+    let resetTargetEmail = "";
+    let otpVerifiedEmail = "";
 
     overlay = document.createElement("div");
     overlay.id = "st-overlay";
@@ -631,59 +648,163 @@
           <h3 id="st-auth-title">تسجيل الدخول</h3>
           <button type="button" class="st-close" aria-label="إغلاق">✕</button>
         </div>
-        <p class="st-sub">سجّل دخولك لحفظ تقدمك في التدريبات ومزامنته بين أجهزتك وفتح الاختبار النهائي.</p>
 
-        <button type="button" class="st-google-btn" id="st-google-btn">
-          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-          <span>المتابعة بحساب جوجل</span>
-        </button>
+        <!-- اللوحة ١: الدخول وإنشاء الحساب -->
+        <div id="st-auth-panel">
+          <p class="st-sub">سجّل دخولك لحفظ تقدمك في التدريبات ومزامنته بين أجهزتك وفتح الاختبار النهائي.</p>
 
-        <div class="st-divider">أو عبر البريد الإلكتروني</div>
+          <button type="button" class="st-google-btn" id="st-google-btn">
+            <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+            <span>المتابعة بحساب جوجل</span>
+            <span class="st-google-tag">الأسرع — بدون كلمة مرور</span>
+          </button>
 
-        ${canRegister ? `
-          <div class="st-tabs">
-            <button type="button" class="st-tab ${mode === "login" ? "active" : ""}" data-mode="login">تسجيل الدخول</button>
-            <button type="button" class="st-tab ${mode === "signup" ? "active" : ""}" data-mode="signup">حساب جديد</button>
+          <div class="st-divider">أو عبر البريد الإلكتروني</div>
+
+          ${canRegister ? `
+            <div class="st-tabs">
+              <button type="button" class="st-tab ${mode === "login" ? "active" : ""}" data-mode="login">تسجيل الدخول</button>
+              <button type="button" class="st-tab ${mode === "signup" ? "active" : ""}" data-mode="signup">حساب جديد</button>
+            </div>
+          ` : `<p style="font-size:12px;color:#b45309;margin:0 0 10px;text-align:center">التسجيل الذاتي مغلق مؤقتاً من الإدارة — الدخول متاح للحسابات المسجلة.</p>`}
+
+          <form id="st-auth-form" class="st-form">
+            <div id="st-signup-fields" style="display:${mode === "signup" ? "flex" : "none"};flex-direction:column;gap:11px">
+              <label>الاسم الكامل (كما سيظهر في الشهادة) *
+                <input type="text" name="full_name" placeholder="مثال: عبد الله بن محمد السالم">
+              </label>
+              <label>الجنسية *
+                <input type="text" name="nationality" placeholder="مثال: سعودي">
+              </label>
+              <label>رقم الجوال *
+                <input type="tel" name="phone" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx">
+              </label>
+            </div>
+            <label>البريد الإلكتروني *
+              <input type="email" name="email" id="st-auth-email" required dir="ltr" style="text-align:right" placeholder="name@email.com">
+            </label>
+            <label>كلمة المرور *
+              <div class="st-pw-wrap">
+                <input type="password" name="password" id="st-auth-password" required minlength="6" dir="ltr" style="text-align:right" placeholder="••••••">
+                <button type="button" class="st-pw-toggle" data-target="st-auth-password" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+              </div>
+            </label>
+            <div id="st-forgot-row" class="st-forgot-row">
+              <button type="button" class="st-link-btn" id="st-forgot-btn">نسيت كلمة المرور؟</button>
+            </div>
+            <button type="submit" class="st-submit" id="st-auth-submit">${mode === "signup" ? "إنشاء الحساب" : "دخول"}</button>
+            <div id="st-auth-msg" class="st-msg"></div>
+          </form>
+        </div>
+
+        <!-- اللوحة ٢: استعادة كلمة المرور برمز التحقق (OTP) -->
+        <div id="st-reset-panel" style="display:none">
+          <!-- الخطوة ١: إدخال البريد -->
+          <form id="st-reset-step1" class="st-form">
+            <p class="st-sub">أدخل بريدك الإلكتروني المسجّل، وسنرسل لك رمز تحقق لإعادة تعيين كلمة المرور مباشرةً داخل التطبيق.</p>
+            <label>البريد الإلكتروني *
+              <input type="email" id="st-reset-email" required dir="ltr" style="text-align:right" placeholder="name@email.com">
+            </label>
+            <button type="submit" class="st-submit" id="st-send-otp-btn">إرسال رمز التحقق</button>
+          </form>
+
+          <!-- الخطوة ٢: إدخال الرمز وكلمة المرور الجديدة -->
+          <form id="st-reset-step2" class="st-form" style="display:none">
+            <div class="st-reset-note" id="st-reset-sent-note"></div>
+            <label id="st-otp-label">رمز التحقق (من البريد الإلكتروني) *
+              <input type="text" id="st-reset-otp" class="st-otp-input" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" placeholder="••••••">
+            </label>
+            <label>كلمة المرور الجديدة (٦ أحرف على الأقل) *
+              <div class="st-pw-wrap">
+                <input type="password" id="st-reset-new-pw" required minlength="6" autocomplete="new-password" dir="ltr" style="text-align:right" placeholder="••••••">
+                <button type="button" class="st-pw-toggle" data-target="st-reset-new-pw" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+              </div>
+            </label>
+            <label>تأكيد كلمة المرور الجديدة *
+              <div class="st-pw-wrap">
+                <input type="password" id="st-reset-confirm-pw" required minlength="6" autocomplete="new-password" dir="ltr" style="text-align:right" placeholder="••••••">
+                <button type="button" class="st-pw-toggle" data-target="st-reset-confirm-pw" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+              </div>
+            </label>
+            <button type="submit" class="st-submit" id="st-save-new-pw-btn">حفظ كلمة المرور الجديدة</button>
+          </form>
+
+          <div id="st-reset-msg" class="st-msg"></div>
+
+          <div class="st-reset-actions">
+            <button type="button" class="st-link-btn" id="st-back-login">← العودة لتسجيل الدخول</button>
+            <button type="button" class="st-link-btn" id="st-resend-otp" style="display:none">إعادة إرسال الرمز</button>
           </div>
-        ` : `<p style="font-size:12px;color:#b45309;margin:0 0 10px;text-align:center">التسجيل الذاتي مغلق مؤقتاً من الإدارة — الدخول متاح للحسابات المسجلة.</p>`}
-
-        <form id="st-auth-form" class="st-form">
-          <div id="st-signup-fields" style="display:${mode === "signup" ? "flex" : "none"};flex-direction:column;gap:11px">
-            <label>الاسم الكامل (كما سيظهر في الشهادة) *
-              <input type="text" name="full_name" placeholder="مثال: عبد الله بن محمد السالم">
-            </label>
-            <label>الجنسية *
-              <input type="text" name="nationality" placeholder="مثال: سعودي">
-            </label>
-            <label>رقم الجوال *
-              <input type="tel" name="phone" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx">
-            </label>
-          </div>
-          <label>البريد الإلكتروني *
-            <input type="email" name="email" required dir="ltr" style="text-align:right" placeholder="name@email.com">
-          </label>
-          <label>كلمة المرور *
-            <input type="password" name="password" required minlength="6" dir="ltr" style="text-align:right" placeholder="••••••">
-          </label>
-          <button type="submit" class="st-submit" id="st-auth-submit">${mode === "signup" ? "إنشاء الحساب" : "دخول"}</button>
-          <div id="st-auth-msg" class="st-msg"></div>
-        </form>
+        </div>
       </div>
     `;
     document.body.appendChild(overlay);
 
-    overlay.querySelector(".st-close").onclick = () => overlay.remove();
-    overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
+    const closeOverlay = () => {
+      clearInterval(resendTimer);
+      overlay.remove();
+    };
 
+    overlay.querySelector(".st-close").onclick = closeOverlay;
+    overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(); });
+
+    // أزرار إظهار / إخفاء كلمة المرور
+    overlay.querySelectorAll(".st-pw-toggle").forEach(btn => {
+      btn.onclick = () => {
+        const inp = overlay.querySelector("#" + btn.dataset.target);
+        if (!inp) return;
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁️";
+      };
+    });
+
+    const authPanel = overlay.querySelector("#st-auth-panel");
+    const resetPanel = overlay.querySelector("#st-reset-panel");
     const signupFields = overlay.querySelector("#st-signup-fields");
+    const forgotRow = overlay.querySelector("#st-forgot-row");
     const submitBtn = overlay.querySelector("#st-auth-submit");
     const titleEl = overlay.querySelector("#st-auth-title");
     const msgEl = overlay.querySelector("#st-auth-msg");
 
+    const resetStep1 = overlay.querySelector("#st-reset-step1");
+    const resetStep2 = overlay.querySelector("#st-reset-step2");
+    const resetEmailInp = overlay.querySelector("#st-reset-email");
+    const resetOtpInp = overlay.querySelector("#st-reset-otp");
+    const resetOtpLabel = overlay.querySelector("#st-otp-label");
+    const resetNewPwInp = overlay.querySelector("#st-reset-new-pw");
+    const resetConfirmPwInp = overlay.querySelector("#st-reset-confirm-pw");
+    const resetSentNote = overlay.querySelector("#st-reset-sent-note");
+    const resetMsgEl = overlay.querySelector("#st-reset-msg");
+    const sendOtpBtn = overlay.querySelector("#st-send-otp-btn");
+    const saveNewPwBtn = overlay.querySelector("#st-save-new-pw-btn");
+    const resendOtpBtn = overlay.querySelector("#st-resend-otp");
+
+    function startResendCooldown(seconds = 60) {
+      clearInterval(resendTimer);
+      let left = seconds;
+      resendOtpBtn.style.display = "inline-block";
+      resendOtpBtn.disabled = true;
+      resendOtpBtn.textContent = `إعادة الإرسال بعد ${left} ث`;
+      resendTimer = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearInterval(resendTimer);
+          resendOtpBtn.disabled = false;
+          resendOtpBtn.textContent = "إعادة إرسال الرمز";
+        } else {
+          resendOtpBtn.textContent = `إعادة الإرسال بعد ${left} ث`;
+        }
+      }, 1000);
+    }
+
     function setMode(m) {
       mode = m;
+      authPanel.style.display = "block";
+      resetPanel.style.display = "none";
       signupFields.style.display = m === "signup" ? "flex" : "none";
       signupFields.querySelectorAll("input").forEach(i => { i.required = (m === "signup"); });
+      if (forgotRow) forgotRow.style.display = m === "login" ? "flex" : "none";
       submitBtn.textContent = m === "signup" ? "إنشاء الحساب" : "دخول";
       titleEl.textContent = m === "signup" ? "إنشاء حساب طالب جديد" : "تسجيل الدخول";
       msgEl.textContent = "";
@@ -691,9 +812,184 @@
     }
     setMode(mode);
 
+    function openResetPanel() {
+      authPanel.style.display = "none";
+      resetPanel.style.display = "block";
+      titleEl.textContent = "استعادة كلمة المرور";
+      resetMsgEl.textContent = "";
+      resetStep1.style.display = "flex";
+      resetStep2.style.display = "none";
+      resendOtpBtn.style.display = "none";
+      resetOtpLabel.style.display = "flex";
+      resetOtpInp.required = true;
+      resetOtpInp.value = "";
+      resetNewPwInp.value = "";
+      resetConfirmPwInp.value = "";
+      otpVerifiedEmail = "";
+      const typedEmail = overlay.querySelector("#st-auth-email")?.value?.trim() || "";
+      if (typedEmail) resetEmailInp.value = typedEmail;
+      resetEmailInp.focus();
+    }
+
     overlay.querySelectorAll(".st-tab").forEach(btn => {
       btn.onclick = () => setMode(btn.dataset.mode);
     });
+
+    overlay.querySelector("#st-forgot-btn").onclick = openResetPanel;
+    overlay.querySelector("#st-back-login").onclick = () => {
+      clearInterval(resendTimer);
+      setMode("login");
+    };
+
+    async function sendRecoveryOtp(email) {
+      if (!navigator.onLine) {
+        return { ok: false, error: "يرجى التحقق من اتصالك بالإنترنت أولاً." };
+      }
+      const { error } = await window.sb.auth.resetPasswordForEmail(email);
+      if (error) {
+        const raw = String(error.message || "").toLowerCase();
+        if (raw.includes("rate limit") || raw.includes("security purposes") || raw.includes("too many")) {
+          return { ok: false, error: "تم إرسال عدة محاولات مؤخراً، يرجى الانتظار قليلاً ثم المحاولة مجدداً." };
+        }
+        return { ok: false, error: "تعذّر إرسال الرمز: " + error.message };
+      }
+      return { ok: true };
+    }
+
+    // الخطوة ١ من استعادة كلمة المرور: إرسال رمز التحقق
+    resetStep1.onsubmit = async e => {
+      e.preventDefault();
+      if (!window.sb) return;
+      const email = resetEmailInp.value.trim();
+      if (!email) return;
+
+      sendOtpBtn.disabled = true;
+      sendOtpBtn.textContent = "جارٍ الإرسال...";
+      resetMsgEl.className = "st-msg";
+      resetMsgEl.textContent = "";
+
+      const res = await sendRecoveryOtp(email);
+      sendOtpBtn.disabled = false;
+      sendOtpBtn.textContent = "إرسال رمز التحقق";
+
+      if (!res.ok) {
+        resetMsgEl.className = "st-msg err";
+        resetMsgEl.textContent = res.error;
+        return;
+      }
+
+      resetTargetEmail = email;
+      otpVerifiedEmail = "";
+      resetSentNote.innerHTML = `✓ تم إرسال رمز التحقق إلى <strong dir="ltr">${esc(email)}</strong>.<br>افتح بريدك (وتحقّق أيضاً من الرسائل غير المرغوب فيها Spam) ثم أدخل الرمز أدناه.`;
+      resetStep1.style.display = "none";
+      resetStep2.style.display = "flex";
+      resetOtpLabel.style.display = "flex";
+      resetOtpInp.required = true;
+      startResendCooldown(60);
+      resetOtpInp.focus();
+    };
+
+    // إعادة إرسال الرمز
+    resendOtpBtn.onclick = async () => {
+      if (!resetTargetEmail || resendOtpBtn.disabled) return;
+      resendOtpBtn.disabled = true;
+      resetMsgEl.className = "st-msg";
+      resetMsgEl.textContent = "جارٍ إعادة إرسال الرمز...";
+      const res = await sendRecoveryOtp(resetTargetEmail);
+      if (!res.ok) {
+        resendOtpBtn.disabled = false;
+        resetMsgEl.className = "st-msg err";
+        resetMsgEl.textContent = res.error;
+        return;
+      }
+      otpVerifiedEmail = "";
+      resetOtpLabel.style.display = "flex";
+      resetOtpInp.required = true;
+      resetOtpInp.value = "";
+      resetMsgEl.className = "st-msg ok";
+      resetMsgEl.textContent = "✓ تم إرسال رمز تحقق جديد إلى بريدك.";
+      startResendCooldown(60);
+    };
+
+    // الخطوة ٢ من استعادة كلمة المرور: التحقق من الرمز وحفظ كلمة المرور الجديدة
+    resetStep2.onsubmit = async e => {
+      e.preventDefault();
+      if (!window.sb) return;
+      if (!navigator.onLine) {
+        resetMsgEl.className = "st-msg err";
+        resetMsgEl.textContent = "يرجى التحقق من اتصالك بالإنترنت أولاً.";
+        return;
+      }
+
+      const token = toEnDigits(resetOtpInp.value).replace(/\s+/g, "").trim();
+      const newPassword = resetNewPwInp.value;
+      const confirmPassword = resetConfirmPwInp.value;
+
+      if (otpVerifiedEmail !== resetTargetEmail && token.length < 6) {
+        resetMsgEl.className = "st-msg err";
+        resetMsgEl.textContent = "يرجى إدخال رمز التحقق المكوّن من الأرقام المرسلة لبريدك.";
+        return;
+      }
+      if (newPassword.length < 6) {
+        resetMsgEl.className = "st-msg err";
+        resetMsgEl.textContent = "كلمة المرور الجديدة يجب أن تكون ٦ أحرف على الأقل.";
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        resetMsgEl.className = "st-msg err";
+        resetMsgEl.textContent = "كلمتا المرور غير متطابقتين، يرجى التأكد.";
+        return;
+      }
+
+      saveNewPwBtn.disabled = true;
+      saveNewPwBtn.textContent = "جارٍ التحقق والحفظ...";
+      resetMsgEl.className = "st-msg";
+      resetMsgEl.textContent = "";
+
+      // التحقق من الرمز (يُنفّذ مرة واحدة فقط ولا يُعاد لو احتاج الطالب تغيير كلمة المرور)
+      if (otpVerifiedEmail !== resetTargetEmail) {
+        const { error: verifyErr } = await window.sb.auth.verifyOtp({
+          email: resetTargetEmail,
+          token,
+          type: "recovery"
+        });
+        if (verifyErr) {
+          saveNewPwBtn.disabled = false;
+          saveNewPwBtn.textContent = "حفظ كلمة المرور الجديدة";
+          resetMsgEl.className = "st-msg err";
+          resetMsgEl.textContent = "رمز التحقق غير صحيح أو انتهت صلاحيته، تأكد من الرمز أو اطلب رمزاً جديداً.";
+          return;
+        }
+        otpVerifiedEmail = resetTargetEmail;
+        resetOtpLabel.style.display = "none";
+        resetOtpInp.required = false;
+      }
+
+      // تحديث كلمة المرور
+      const { error: updateErr } = await window.sb.auth.updateUser({ password: newPassword });
+      if (updateErr) {
+        saveNewPwBtn.disabled = false;
+        saveNewPwBtn.textContent = "حفظ كلمة المرور الجديدة";
+        const raw = String(updateErr.message || "").toLowerCase();
+        resetMsgEl.className = "st-msg err";
+        if (raw.includes("different from the old") || raw.includes("same_password")) {
+          resetMsgEl.textContent = "كلمة المرور الجديدة مطابقة للقديمة، اختر كلمة مرور مختلفة.";
+        } else {
+          resetMsgEl.textContent = "تعذّر حفظ كلمة المرور الجديدة: " + updateErr.message;
+        }
+        return;
+      }
+
+      resetMsgEl.className = "st-msg ok";
+      resetMsgEl.textContent = "✓ تم تحديث كلمة المرور بنجاح، جارٍ تسجيل دخولك...";
+      await loadUserAndProfile();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      setTimeout(() => {
+        closeOverlay();
+        onAuthUpdated();
+        if (currentProfile && !isCertPreview) syncProgress();
+      }, 700);
+    };
 
     // الدخول بحساب جوجل (يدعم الويب وتطبيق Capacitor)
     overlay.querySelector("#st-google-btn").onclick = async () => {
@@ -754,9 +1050,9 @@
         }
         await loadUserAndProfile();
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        overlay.remove();
+        closeOverlay();
         onAuthUpdated();
-        if (currentProfile) syncProgress();
+        if (currentProfile && !isCertPreview) syncProgress();
       } else {
         const full_name = String(fd.get("full_name") || "").trim();
         const nationality = String(fd.get("nationality") || "").trim();
@@ -810,9 +1106,9 @@
 
         if (data.session) {
           await loadUserAndProfile();
-          overlay.remove();
+          closeOverlay();
           onAuthUpdated();
-          if (currentProfile) syncProgress();
+          if (currentProfile && !isCertPreview) syncProgress();
         } else {
           msgEl.className = "st-msg ok";
           msgEl.textContent = "✓ تم إنشاء الحساب! يرجى فتح بريدك الإلكتروني والضغط على رابط التفعيل ثم تسجيل الدخول.";
@@ -884,7 +1180,6 @@
       }
 
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-
       overlay.remove();
     };
   }
@@ -963,7 +1258,7 @@
         if (ov) ov.remove();
         await loadUserAndProfile();
         onAuthUpdated();
-        if (currentProfile) syncProgress();
+        if (currentProfile && !isCertPreview) syncProgress();
       });
     }
     await Promise.all([loadAppSettings(), loadUserAndProfile()]);

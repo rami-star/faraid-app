@@ -443,14 +443,6 @@
       text-align: left;
     }
 
-    #cert-serial {
-      top: 10.5%; left: 10.5%;
-      font-size: 1.5cqw;
-      color: #374151;
-      direction: rtl;
-      text-align: left;
-    }
-
     .btn-print {
       padding: 10px 24px; border: none; border-radius: 10px;
       background: #2e7d32; color: #fff; font-size: 15px; font-weight: 700;
@@ -570,7 +562,7 @@
 
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=11"></script>
-<script src="js/student.js?v=11"></script>
+<script src="js/student.js?v=13"></script>
 <script src="js/exam-data.js?v=10"></script>
 <script>
 (function () {
@@ -1176,6 +1168,15 @@
 
   /* الحفظ والاسترجاع التلقائي (محلياً + سحابياً بين الأجهزة) */
   const allShabak = [...DATA.basic, ...DATA.special, ...DATA.munasakhat];
+  const shabakDomCache = allShabak.map(q => {
+    const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
+    if (!tbl) return null;
+    return {
+      id: q.id,
+      inps: Array.from(tbl.querySelectorAll("input")),
+      mis: Array.from(tbl.querySelectorAll(".mi"))
+    };
+  }).filter(Boolean);
 
   function saveDraft(scheduleCloud = true) {
     clearTimeout(draftSaveTimer);
@@ -1189,11 +1190,7 @@
         if (chk) state.theory[q.id] = toEn(chk.value);
       }
     });
-    allShabak.forEach(q => {
-      const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
-      if (!tbl) return;
-      const inps = Array.from(tbl.querySelectorAll("input"));
-      const mis = Array.from(tbl.querySelectorAll(".mi"));
+    shabakDomCache.forEach(({ id, inps, mis }) => {
       const miSpans = {};
       mis.forEach((m, idx) => {
         const td = m.closest("td");
@@ -1204,7 +1201,7 @@
         const td = inp.closest("td");
         if (td && td.style.display !== "none" && (td.rowSpan || 1) > 1 && inp.dataset.mergeCol) inpSpans[idx] = td.rowSpan;
       });
-      state.shabak[q.id] = {
+      state.shabak[id] = {
         inputs: inps.map(i => i.value),
         mis: mis.map(m => m.dataset.v || ""),
         miSpans,
@@ -1287,7 +1284,7 @@
 
   function scheduleDraftSave() {
     clearTimeout(draftSaveTimer);
-    draftSaveTimer = setTimeout(() => saveDraft(true), 350);
+    draftSaveTimer = setTimeout(() => saveDraft(true), 1200);
   }
 
   document.addEventListener("input", e => {
@@ -1305,7 +1302,11 @@
     scheduleDraftSave();
   });
   document.addEventListener("pointerdown", e => {
-    if (e.target && e.target.closest("#kp, #kp-s, #kp-rel")) scheduleDraftSave();
+    if (!e.target) return;
+    const btn = e.target.closest("#kp button, #kp-s button");
+    if (btn && btn.dataset.a !== "next" && btn.dataset.a !== "close") {
+      scheduleDraftSave();
+    }
   });
   window.addEventListener("pagehide", () => { saveDraft(false); syncExamDraftNow(); });
   document.addEventListener("visibilitychange", () => {
@@ -1336,11 +1337,12 @@
     /* ١. فتح شهادة طالب محدّد من لوحة التحكم (معاينة قبل الاعتماد أو عرض بعد الاعتماد) */
     if (adminCertId) {
       const stAdmin = window.MirasStudent.get();
-      if (!stAdmin || !["owner", "super_admin", "moderator"].includes(stAdmin.role)) {
-        alert("عرض شهادات الطلاب مخصص للإدارة والمشرفين فقط.");
-        location.replace("index.html");
+      if (!stAdmin || !["owner", "super_admin"].includes(stAdmin.role)) {
+        alert("عرض ومعاينة شهادات الطلاب مخصص للمالك والمدير العام فقط.");
+        location.replace(stAdmin?.role === "moderator" ? "admin.html" : "index.html");
         return;
       }
+
 
       const { data: certRow, error: certErr } = await window.sb
         .from("certificate_requests")
@@ -1419,6 +1421,9 @@
         showApprovedCertificate(cert, studentFullName);
         document.querySelector(".tabs").style.display = "none";
         document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
+        return;
+      } else {
+        location.replace("index.html");
         return;
       }
     }
@@ -2058,8 +2063,16 @@
     if (isVis(el) && !list.includes(el)) list.push(el);
   };
 
+  let _orderedCache = new WeakMap();
+
+  function invalidateOrderCache() {
+    _orderedCache = new WeakMap();
+  }
+
   function getExamTableInputs(tbl) {
     if (!tbl) return [];
+    const cached = _orderedCache.get(tbl);
+    if (cached) return cached;
     const type = tbl.dataset.type || "basic";
     const list = [];
 
@@ -2194,6 +2207,7 @@
 
     /* احتياط: إضافة أي خانة ظاهرة لم تُدرج بعد */
     tbl.querySelectorAll("input").forEach(el => pushVis(list, el));
+    _orderedCache.set(tbl, list);
     return list;
   }
 
@@ -2221,6 +2235,7 @@
   }
 
   function applyExamTabOrders() {
+    invalidateOrderCache();
     document.querySelectorAll(".sec:not(.active) table.shabak input").forEach(inp => {
       inp.tabIndex = -1;
     });
@@ -2381,7 +2396,13 @@
     scheduleApply();
   }
   window.addEventListener("load", scheduleApply);
-  window.addEventListener("resize", scheduleApply);
+  let _lastWinW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth !== _lastWinW) {
+      _lastWinW = window.innerWidth;
+      scheduleApply();
+    }
+  });
   document.addEventListener("click", e => {
     if (e.target && e.target.closest('.tab-btn, #btn-next, #btn-prev, #kp button[data-a="merge"], #kp button[data-a="unmerge"], #kp-s')) {
       scheduleApply();
@@ -2419,7 +2440,8 @@
     `;
 
     let activeInp = null;
-    let _relPointerAt = 0;
+    let _relPointerHandled = false;
+    let _relPtrTimer = null;
     const pageWrap = document.querySelector(".wrap");
 
     function closePicker() {
@@ -2494,7 +2516,9 @@
       const btn = e.target.closest && e.target.closest("button");
       if (!btn) return;
       e.preventDefault();
-      _relPointerAt = Date.now();
+      _relPointerHandled = true;
+      clearTimeout(_relPtrTimer);
+      _relPtrTimer = setTimeout(() => { _relPointerHandled = false; }, 400);
       handleRelBtn(btn);
     });
 
@@ -2505,7 +2529,11 @@
       const btn = e.target.closest && e.target.closest("#kp-rel button");
       if (btn) {
         e.preventDefault();
-        if (Date.now() - _relPointerAt < 450) return;
+        if (_relPointerHandled) {
+          _relPointerHandled = false;
+          clearTimeout(_relPtrTimer);
+          return;
+        }
         handleRelBtn(btn);
         return;
       }
@@ -2523,6 +2551,6 @@
     });
   })();
 </script>
-<script src="js/script.js?v=11"></script>
+<script src="js/script.js?v=12"></script>
 </body>
 </html>

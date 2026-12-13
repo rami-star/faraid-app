@@ -1342,12 +1342,32 @@
     </div>
   </div>
 
+  <!-- نافذة: التأكيد والإدخال الموحّدة (بديل confirm و prompt) -->
+  <div id="dialogModal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="dialogTitle">تأكيد الإجراء</h3>
+        </div>
+        <button type="button" id="dialogCloseBtn" class="modal-close" aria-label="إغلاق">&times;</button>
+      </div>
+      <p id="dialogMessage" style="margin:0 0 14px; font-size:14.5px; line-height:1.7; color:#334155; white-space:pre-line;"></p>
+      <div id="dialogInputWrap" class="hidden">
+        <textarea id="dialogInput" rows="3" style="margin-bottom:6px;"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="dialogCancelBtn" class="btn-outline">إلغاء</button>
+        <button type="button" id="dialogConfirmBtn" class="btn-primary">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
   <!-- حاوية الإشعارات -->
   <div id="toastContainer"></div>
 
   <!-- مكتبة Supabase وملف الربط -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-client.js?v=9"></script>
+  <script src="js/supabase-client.js?v=11"></script>
 
   <script>
     const ROLE_LABELS = {
@@ -1579,14 +1599,78 @@
       document.getElementById(id).classList.add("hidden");
     };
 
+    function showCustomDialog({
+      title = "تأكيد الإجراء",
+      message = "",
+      withInput = false,
+      placeholder = "",
+      defaultValue = "",
+      confirmText = "تأكيد",
+      cancelText = "إلغاء",
+      btnClass = "btn-primary"
+    }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("dialogModal");
+        const titleEl = document.getElementById("dialogTitle");
+        const msgEl = document.getElementById("dialogMessage");
+        const inputWrap = document.getElementById("dialogInputWrap");
+        const inputEl = document.getElementById("dialogInput");
+        const confirmBtn = document.getElementById("dialogConfirmBtn");
+        const cancelBtn = document.getElementById("dialogCancelBtn");
+        const closeBtn = document.getElementById("dialogCloseBtn");
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        confirmBtn.textContent = confirmText;
+        cancelBtn.textContent = cancelText;
+        confirmBtn.className = btnClass;
+
+        inputWrap.classList.toggle("hidden", !withInput);
+        inputEl.value = defaultValue;
+        inputEl.placeholder = placeholder;
+
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          modal.classList.add("hidden");
+          modal.removeEventListener("click", onBackdrop);
+          document.removeEventListener("keydown", onKey);
+          confirmBtn.onclick = null;
+          cancelBtn.onclick = null;
+          closeBtn.onclick = null;
+          resolve(val);
+        };
+
+        const cancelVal = withInput ? null : false;
+        const onBackdrop = (e) => { if (e.target === modal) finish(cancelVal); };
+        const onKey = (e) => { if (e.key === "Escape") finish(cancelVal); };
+
+        confirmBtn.onclick = () => finish(withInput ? inputEl.value : true);
+        cancelBtn.onclick = () => finish(cancelVal);
+        closeBtn.onclick = () => finish(cancelVal);
+        modal.addEventListener("click", onBackdrop);
+        document.addEventListener("keydown", onKey);
+
+        modal.classList.remove("hidden");
+        setTimeout(() => (withInput ? inputEl.focus() : confirmBtn.focus()), 50);
+      });
+    }
+
+    const openConfirmDialog = (opts) => showCustomDialog({ ...opts, withInput: false });
+    const openPromptDialog = (opts) => showCustomDialog({ ...opts, withInput: true });
+
     document.querySelectorAll(".modal-overlay").forEach(ov => {
+      if (ov.id === "dialogModal") return;
       ov.addEventListener("click", (e) => {
         if (e.target === ov) ov.classList.add("hidden");
       });
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        document.querySelectorAll(".modal-overlay:not(.hidden)").forEach(ov => ov.classList.add("hidden"));
+        document.querySelectorAll(".modal-overlay:not(.hidden)").forEach(ov => {
+          if (ov.id !== "dialogModal") ov.classList.add("hidden");
+        });
       }
     });
 
@@ -1742,7 +1826,13 @@
       if (!currentProfile) return;
       const key = bioKey(currentProfile.id);
       if (localStorage.getItem(key)) {
-        if (!confirm("هل تريد تعطيل قفل البصمة على هذا الجهاز؟")) return;
+        const ok = await openConfirmDialog({
+          title: "تعطيل قفل البصمة",
+          message: "هل تريد تعطيل قفل البصمة على هذا الجهاز؟",
+          confirmText: "تعطيل",
+          btnClass: "btn-danger"
+        });
+        if (!ok) return;
         localStorage.removeItem(key);
         await updateBioButton();
         showToast("تم تعطيل قفل البصمة.");
@@ -1872,7 +1962,7 @@
       document.getElementById("staffTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("trashTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("saveSettingsBtn").classList.toggle("hidden", !canManage);
-      
+
       document.getElementById("filterStaffRole").classList.toggle("hidden", profile.role !== "owner");
       document.getElementById("filterStaffRole").value = "all";
       ["settingAnnouncement", "settingMinScore", "settingRegOpen"].forEach(id => {
@@ -2073,7 +2163,13 @@
     window.archiveUser = async (userId) => {
       const user = profilesList.find(u => u.id === userId);
       const name = user ? user.full_name : "هذا المستخدم";
-      if (!confirm(`هل أنت متأكد من حذف "${name}" ونقله إلى سلة المحذوفات؟`)) return;
+      const ok = await openConfirmDialog({
+        title: "نقل إلى سلة المحذوفات",
+        message: `هل أنت متأكد من حذف "${name}" ونقله إلى سلة المحذوفات؟`,
+        confirmText: "نقل للسلة",
+        btnClass: "btn-danger"
+      });
+      if (!ok) return;
 
       const { error } = await window.sb
         .from("profiles")
@@ -2088,7 +2184,13 @@
     window.restoreUser = async (userId) => {
       const user = profilesList.find(u => u.id === userId);
       const name = user ? user.full_name : "هذا المستخدم";
-      if (!confirm(`هل تريد استرجاع حساب "${name}" وتفعيله مجدداً؟`)) return;
+      const ok = await openConfirmDialog({
+        title: "استرجاع الحساب",
+        message: `هل تريد استرجاع حساب "${name}" وتفعيله مجدداً؟`,
+        confirmText: "استرجاع",
+        btnClass: "btn-success"
+      });
+      if (!ok) return;
 
       const { error } = await window.sb
         .from("profiles")
@@ -2103,7 +2205,13 @@
     window.permanentDeleteUser = async (userId) => {
       const user = profilesList.find(u => u.id === userId);
       const name = user ? user.full_name : "هذا المستخدم";
-      if (!confirm(`⚠️ تحذير: سيتم حذف حساب "${name}" وجميع بياناته نهائياً ولا يمكن التراجع.\n\nهل تريد المتابعة؟`)) return;
+      const ok = await openConfirmDialog({
+        title: "⚠️ تحذير: حذف نهائي",
+        message: `سيتم حذف حساب "${name}" وجميع بياناته نهائياً ولا يمكن التراجع.\n\nهل تريد المتابعة؟`,
+        confirmText: "حذف نهائي",
+        btnClass: "btn-danger"
+      });
+      if (!ok) return;
 
       try {
         await callAdminFunction({ action: "delete_user", user_id: userId });
@@ -2272,20 +2380,18 @@
         const reqDate = new Date(c.requested_at).toLocaleDateString("ar-SA");
         let decisionHtml = `<span style="color:var(--muted); font-size:12px;">—</span>`;
 
-        if (c.status === "pending") {
+        if (canApprove && c.status === "pending") {
           decisionHtml = `
             <div class="actions">
               <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm btn-edit-primary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">👁️ معاينة الشهادة</a>
-              ${canApprove ? `
-                <button class="btn-soft-success btn-sm" onclick="approveCert(${c.id})">اعتماد</button>
-                <button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">رفض</button>
-              ` : ""}
+              <button class="btn-soft-success btn-sm" onclick="approveCert(${c.id})">اعتماد</button>
+              <button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">رفض</button>
             </div>`;
-        } else if (c.status === "approved") {
+        } else if (canApprove && c.status === "approved") {
           decisionHtml = `
             <div class="actions">
-              <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">🎓 عرض الشهادة</a>
-              ${canApprove ? `<button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">إلغاء الشهادة</button>` : ""}
+              <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm btn-edit-primary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">🎓 عرض الشهادة</a>
+              <button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">إلغاء الشهادة</button>
             </div>`;
         }
 
@@ -2303,7 +2409,13 @@
     }
 
     window.approveCert = async (certId) => {
-      if (!confirm("هل أنت متأكد من اعتماد هذه الشهادة وإصدار رقمها التسلسلي؟")) return;
+      const ok = await openConfirmDialog({
+        title: "اعتماد الشهادة",
+        message: "هل أنت متأكد من اعتماد هذه الشهادة وإصدار رقمها التسلسلي؟",
+        confirmText: "اعتماد الآن",
+        btnClass: "btn-success"
+      });
+      if (!ok) return;
       const serial = `FRD-${new Date().getFullYear()}-${String(certId).padStart(5, "0")}`;
       const { error } = await window.sb
         .from("certificate_requests")
@@ -2321,7 +2433,15 @@
     };
 
     window.rejectCert = async (certId) => {
-      const note = prompt("اكتب سبب الرفض أو الإلغاء (سيظهر للطالب):");
+      const cert = certsList.find(c => c.id === certId);
+      const isApproved = cert?.status === "approved";
+      const note = await openPromptDialog({
+        title: isApproved ? "إلغاء الشهادة المعتمدة" : "رفض طلب الشهادة",
+        message: "اكتب سبب الرفض أو الإلغاء (سيظهر للطالب في حسابه):",
+        placeholder: "مثال: يرجى تعديل الاسم الكامل أو إعادة المحاولة...",
+        confirmText: isApproved ? "تأكيد الإلغاء" : "تأكيد الرفض",
+        btnClass: "btn-danger"
+      });
       if (note === null) return;
       const { error } = await window.sb
         .from("certificate_requests")
@@ -2450,9 +2570,14 @@
   </script>
   <script>
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister());
+        });
+      });
     }
   </script>
+  
   <script>
     /* شريط التحكم السفلي الثابت على الجوال (يعرض الاسم الكامل عند الفتح) */
     (function initMobileActionSheet() {

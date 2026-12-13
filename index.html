@@ -309,37 +309,6 @@
       margin-bottom: 12px;
     }
 
-    .name-edit-row {
-      display: flex;
-      gap: 10px;
-    }
-
-    .name-edit-row input {
-      flex: 1;
-      padding: 11px 14px;
-      border: 1.5px solid #d8e0f0;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      outline: none;
-    }
-
-    .name-edit-row input:focus {
-      border-color: var(--primary);
-    }
-
-    .btn-save {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 0 20px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-
     .acc-note {
       font-size: 0.85rem;
       color: var(--text-muted);
@@ -462,12 +431,6 @@
       margin-bottom: 0;
     }
 
-    .action-btn.whatsapp {
-      background: #eafaf1;
-      border-color: #b7ebc6;
-      color: #1e8449;
-    }
-
     .action-btn.cert {
       background: var(--primary-light);
       border-color: #bfd3ff;
@@ -509,53 +472,6 @@
     .legal-links a:hover {
       color: var(--primary);
       text-decoration: underline;
-    }
-
-    /* نافذة الشهادة */
-    .cert-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      z-index: 300;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .cert-modal.show {
-      display: flex;
-    }
-
-    .cert-box {
-      background: #fffdf9;
-      border: 6px double #b8862a;
-      border-radius: 16px;
-      padding: 28px 20px;
-      max-width: 420px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-    }
-
-    .cert-box h3 {
-      color: #14241e;
-      font-size: 1.5rem;
-      margin-bottom: 10px;
-    }
-
-    .cert-box p {
-      color: #444;
-      line-height: 1.8;
-      font-size: 0.98rem;
-      margin-bottom: 14px;
-    }
-
-    .cert-student {
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: #1d56d8;
-      margin: 10px 0;
     }
 
     /* الإشعارات */
@@ -1202,74 +1118,6 @@
       renderCertStatus();
     });
 
-    // ٢. مشاركة تقرير الإنجاز عبر واتساب
-    function shareWhatsAppReport() {
-      const stats = computeProgress();
-      const name = localStorage.getItem("faraid_user") || "";
-      const doneList = chapters.filter(c => c.status === "done").map(c => "✅ " + c.title).join("\n");
-      const msg = `📖 *تقرير إنجاز كتاب الفوائد في تسهيل مسائل الفرائض*\n` +
-                  `👤 الطالب: ${name}\n` +
-                  `📊 نسبة الإنجاز: ${stats.pct}% (${stats.doneCount} من ${chapters.length} باباً)\n` +
-                  `📝 التدريبات المنجزة: ${stats.doneGroups}\n\n` +
-                  (doneList ? `*الأبواب المنجزة:*\n${doneList}` : `لم يتم إكمال أي باب بنسبة ١٠٠٪ بعد.`);
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    }
-
-    // ٣. شهادة الإتمام
-    function openCertificate() {
-      const stats = computeProgress();
-      if (stats.pct < 100) {
-        showToast("🎓 تفتح الشهادة بعد إتمام جميع أبواب الكتاب بنسبة ١٠٠٪");
-        return;
-      }
-      document.getElementById("certStudentName").textContent = localStorage.getItem("faraid_user") || "";
-      document.getElementById("certModal").classList.add("show");
-    }
-
-    // ٤. نسخ واستعادة كود التقدم
-    function exportProgressCode() {
-      const data = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k.startsWith("miras_") || k.startsWith("faraid") || k.startsWith("g") || k.startsWith("ch_")) {
-          data[k] = localStorage.getItem(k);
-        }
-      }
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-      navigator.clipboard.writeText(code).then(() => {
-        showToast("📋 تم نسخ كود حفظ التقدم إلى الحافظة");
-      }).catch(() => {
-        prompt("انسخ هذا الكود للاحتفاظ بتقدمك:", code);
-      });
-    }
-
-    function importProgressCode() {
-      const code = prompt("الصق كود التقدم المحفوظ هنا:");
-      if (!code || !code.trim()) return;
-      try {
-        const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-        Object.entries(data).forEach(([k, v]) => {
-          if (k !== "faraid_teacher") localStorage.setItem(k, v);
-        });
-        const savedName = localStorage.getItem("faraid_user");
-        if (savedName) document.getElementById("studentName").textContent = savedName + "!";
-        renderUnits();
-        showToast("✓ تمت استعادة التقدم بنجاح");
-      } catch (e) {
-        showToast("❌ الكود غير صالح");
-      }
-    }
-
-    // ٥. تصفير التقدم
-    function resetAllProgress() {
-      if (!confirm("هل أنت متأكد من مسح جميع الإجابات وتصفير التقدم للبدء من جديد؟")) return;
-      const name = localStorage.getItem("faraid_user");
-      localStorage.clear();
-      if (name) localStorage.setItem("faraid_user", name);
-      renderUnits();
-      showToast("🗑️ تم تصفير التقدم بنجاح");
-    }
-
     // تحميل الاسم المحفوظ عند الفتح
     const savedName = localStorage.getItem("faraid_user");
     if (savedName) {
@@ -1306,11 +1154,16 @@
   </script>
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=11"></script>
-<script src="js/student.js?v=11"></script>
+<script src="js/student.js?v=13"></script>
 <script>
-  if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.() && !window.__mirasRedirected) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      });
+    });
   }
 </script>
+
 </body>
 </html>
