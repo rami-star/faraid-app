@@ -1,8 +1,14 @@
 /* ==========================================================================
-   js/student.js — نظام حسابات الطلاب ومزامنة التقدم مع Supabase
+   js/student.js — نظام حسابات الطلاب ومزامنة التقدم ونقاط المتصدرين مع Supabase
+   متوافق مع تعدد اللغات (js/i18n.js) واتجاهي RTL / LTR
    ========================================================================== */
 (function () {
   "use strict";
+
+  const I = () => window.MirasI18n;
+  const tr = (k, v, fb) => (I() ? I().t(k, v) : fb);
+  const getDir = () => (I() ? I().getDir() : "rtl");
+  const nFmt = s => (I() ? I().num(s) : String(s ?? "").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]));
 
   let isRedirectingToAdmin = false;
   const isCertPreview = /exam(?:\.html)?$/i.test(location.pathname) &&
@@ -202,7 +208,7 @@
         k === "miras_book_completed" ||
         k === "miras_quiz_bab1_v1" ||
         k === "faraid_user" ||
-        (includeExamDrafts && k.startsWith("miras_cert_exam_"))
+        (includeExamDrafts && (k.startsWith("miras_cert_exam_") || k.startsWith("miras_daily_xp_")))
       ) {
         toRemove.push(k);
       }
@@ -213,20 +219,64 @@
   const CACHE_PROFILE_KEY = "miras_cached_profile";
   const CACHE_SETTINGS_KEY = "miras_cached_settings";
 
-  function saveCachedProfile(profile) {
+  function saveCachedProfile(profile, email = "") {
     try {
-      if (profile) localStorage.setItem(CACHE_PROFILE_KEY, JSON.stringify(profile));
-      else localStorage.removeItem(CACHE_PROFILE_KEY);
+      if (profile && profile.role !== "owner") {
+        const toSave = Object.assign({}, profile, {
+          _cached_email: email || currentUser?.email || profile._cached_email || ""
+        });
+        localStorage.setItem(CACHE_PROFILE_KEY, JSON.stringify(toSave));
+      } else {
+        localStorage.removeItem(CACHE_PROFILE_KEY);
+      }
     } catch (_) {}
   }
 
-  function loadCachedProfile(uid) {
+  function loadCachedProfile(uid = null) {
     try {
       const p = JSON.parse(localStorage.getItem(CACHE_PROFILE_KEY) || "null");
-      return (p && p.id === uid) ? p : null;
+      if (!p || p.role === "owner" || p.is_active === false || p.deleted_at) return null;
+      if (uid && p.id !== uid) return null;
+      return p;
     } catch (_) {
       return null;
     }
+  }
+
+  /* قراءة جلسة Supabase المحفوظة في localStorage مباشرة عند انقطاع الإنترنت (حتى لو انتهت صلاحية رمز الوصول المؤقت) */
+  function readStoredSupabaseSession() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !/^sb-[a-z0-9_-]+-auth-token$/i.test(k)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        const sess = parsed?.currentSession || parsed?.session || parsed;
+        if (sess && sess.user && sess.user.id && (sess.refresh_token || sess.access_token)) {
+          return sess;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function restoreOfflineSession(fallbackUser = null) {
+    const storedSess = readStoredSupabaseSession();
+    const userObj = fallbackUser || storedSess?.user || null;
+    const uid = userObj?.id || localStorage.getItem("miras_last_uid") || null;
+    const cached = loadCachedProfile(uid);
+    if (!cached) return false;
+    // لا نُعيد الجلسة دون اتصال إلا إذا كانت توجد جلسة Supabase محفوظة على الجهاز
+    if (!userObj && !storedSess) return false;
+    currentProfile = cached;
+    currentUser = userObj || { id: cached.id, email: cached._cached_email || "" };
+    return true;
+  }
+
+  function isNetworkAuthError(err) {
+    if (!err) return false;
+    const name = String(err.name || "");
+    const msg = String(err.message || "");
+    return /retryable|fetch|network|offline|timeout|failed to fetch|load failed|networkerror/i.test(name + " " + msg);
   }
 
   /* ==================== حقن التنسيقات ==================== */
@@ -245,9 +295,10 @@
       #st-bar .st-actions button{padding:6px 12px;border:1px solid #1d56d8;background:#1d56d8;color:#fff;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
       #st-overlay{position:fixed;inset:0;z-index:10000;background:rgba(15,28,46,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Tajawal","Segoe UI",sans-serif}
       .st-modal{width:min(94vw,420px);max-height:92vh;overflow-y:auto;background:#fff;border-radius:16px;padding:22px 22px 18px;box-shadow:0 16px 40px rgba(0,0,0,.28);direction:rtl;text-align:right}
-      .st-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+      .st-modal[dir="ltr"]{direction:ltr;text-align:left}
+      .st-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
       .st-head h3{margin:0;color:#17375e;font-size:18px;font-weight:800}
-      .st-close{border:none;background:#f1f5f9;color:#333;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:700;font-size:15px}
+      .st-close{border:none;background:#f1f5f9;color:#333;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:700;font-size:15px;flex-shrink:0}
       .st-sub{margin:0 0 14px;font-size:13px;color:#555;line-height:1.6}
       .st-google-btn{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:11px 14px;border:1.5px solid #d5e0f2;background:#fff;color:#1f2937;border-radius:10px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px;transition:.15s}
       .st-google-btn:hover{background:#f8faff;border-color:#1d56d8}
@@ -265,6 +316,9 @@
       .st-pw-wrap input{padding-left:44px}
       .st-pw-toggle{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#64748b;cursor:pointer;padding:4px 8px;font-size:15px;border-radius:6px;line-height:1}
       .st-pw-toggle:hover{background:#f1f5f9;color:#17375e}
+      .st-modal[dir="ltr"] .st-pw-wrap input{padding-left:12px;padding-right:44px}
+      .st-modal[dir="ltr"] .st-pw-toggle{left:auto;right:6px}
+      .st-modal[dir="ltr"] .st-form input[dir="ltr"]{text-align:left !important}
       .st-forgot-row{display:flex;justify-content:flex-end;margin-top:-4px}
       .st-link-btn{border:none;background:transparent;color:#1d56d8;font-size:13px;font-weight:700;cursor:pointer;padding:4px 2px;font-family:inherit;text-decoration:underline;text-underline-offset:3px}
       .st-link-btn:disabled{color:#94a3b8;text-decoration:none;cursor:not-allowed}
@@ -304,9 +358,36 @@
   }
 
   async function loadUserAndProfile() {
-    if (!window.sb) return;
-    const { data: { session } } = await window.sb.auth.getSession();
+    // في وضع عدم الاتصال نستخدم الجلسة والبيانات المحفوظة محلياً مباشرةً دون محاولة تجديد تفشل بالشبكة
+    if (!navigator.onLine) {
+      if (!restoreOfflineSession()) {
+        currentUser = null;
+        currentProfile = null;
+      }
+      return;
+    }
+
+    if (!window.sb) {
+      restoreOfflineSession();
+      return;
+    }
+
+    let session = null;
+    let sessionErr = null;
+    try {
+      const res = await window.sb.auth.getSession();
+      session = res?.data?.session || null;
+      sessionErr = res?.error || null;
+    } catch (e) {
+      sessionErr = e;
+    }
+
     if (!session || !session.user) {
+      // إذا فشل تجديد التوكن بسبب انقطاع أو ضعف الشبكة: نُبقي الطالب مسجّلاً محلياً ولا نحذف الكاش
+      if (!navigator.onLine || isNetworkAuthError(sessionErr)) {
+        restoreOfflineSession();
+        return;
+      }
       currentUser = null;
       currentProfile = null;
       saveCachedProfile(null);
@@ -314,12 +395,6 @@
     }
 
     currentUser = session.user;
-
-    // في وضع عدم الاتصال نستخدم النسخة المحفوظة محلياً لبيانات الطالب
-    if (!navigator.onLine) {
-      currentProfile = loadCachedProfile(currentUser.id);
-      return;
-    }
 
     let profile = null;
     let error = null;
@@ -362,7 +437,7 @@
     }
 
     currentProfile = profile;
-    saveCachedProfile(profile);
+    saveCachedProfile(profile, currentUser?.email || "");
 
     // عزل التقدم المحلي عند تبديل الحساب على نفس الجهاز
     const lastUid = localStorage.getItem("miras_last_uid");
@@ -423,7 +498,7 @@
     }
 
     currentProfile = data;
-    saveCachedProfile(data);
+    saveCachedProfile(data, currentUser?.email || "");
     onAuthUpdated();
     return { ok: true, profile: data };
   }
@@ -454,6 +529,9 @@
       const { error } = await window.sb
         .from("student_progress")
         .upsert(payload, { onConflict: "user_id" });
+      if (!error && payload.exam_score !== undefined) {
+        awardExamXp(payload.exam_score);
+      }
       return !error;
     } catch (_) {
       return false;
@@ -531,6 +609,129 @@
     }
   }
 
+  /* ==================== نظام النقاط ولوحة المتصدرين ==================== */
+  function riyadhDateKey() {
+    return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+
+  function showXpToast(text) {
+    if (!text) return;
+    let el = document.getElementById("miras-xp-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "miras-xp-toast";
+      el.style.cssText =
+        "position:fixed;bottom:86px;left:50%;transform:translateX(-50%) translateY(16px);z-index:10060;" +
+        "background:#17375e;color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:800;" +
+        "box-shadow:0 8px 22px rgba(23,55,94,.28);opacity:0;pointer-events:none;transition:.25s ease;" +
+        "font-family:'Tajawal','Segoe UI',sans-serif;max-width:calc(100vw - 24px);text-align:center;";
+      document.body.appendChild(el);
+    }
+    el.style.direction = getDir();
+    el.textContent = text;
+    el.style.opacity = "1";
+    el.style.transform = "translateX(-50%) translateY(0)";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateX(-50%) translateY(16px)";
+    }, 2800);
+  }
+
+  async function claimDailyXp() {
+    if (isCertPreview || !window.sb || !currentUser || !currentProfile || !navigator.onLine) return null;
+    if (["owner", "super_admin", "moderator"].includes(currentProfile.role)) return null;
+
+    const today = riyadhDateKey();
+    const cacheKey = "miras_daily_xp_" + currentUser.id;
+    if (localStorage.getItem(cacheKey) === today) return null;
+
+    try {
+      const { data, error } = await window.sb.rpc("claim_daily_xp");
+      if (error || !data?.ok) return null;
+      localStorage.setItem(cacheKey, data.today || today);
+      if (data.signup_awarded > 0 && data.daily_awarded > 0) {
+        showXpToast(tr("st_xp_welcome_daily", null, "⚡ +٢٥ نقطة (ترحيب ودخول يومي)"));
+      } else if (data.daily_awarded > 0) {
+        showXpToast(tr("st_xp_daily", null, "⚡ +٥ نقاط دخول يومي"));
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function awardTrainingXp(chapter, group, ok = 0, total = 0, perfect = false) {
+    if (isCertPreview || !window.sb || !currentUser || !currentProfile || !navigator.onLine) return null;
+    if (["owner", "super_admin", "moderator"].includes(currentProfile.role)) return null;
+    try {
+      const { data, error } = await window.sb.rpc("award_training_xp", {
+        p_chapter: Number(chapter),
+        p_group: String(group || "g1"),
+        p_ok: Number(ok || 0),
+        p_total: Number(total || 0),
+        p_perfect: !!perfect
+      });
+      if (error || !data?.ok) return null;
+      if (data.awarded > 0) {
+        const pts = nFmt(data.awarded);
+        const note = data.upgraded
+          ? tr("st_xp_note_up", null, "ترقية إتقان التدريب")
+          : (data.completed
+              ? (data.perfect
+                  ? tr("st_xp_note_perf", null, "إتقان كامل بلا أخطاء")
+                  : tr("st_xp_note_done", null, "إتمام التدريب"))
+              : tr("st_xp_note_ok", null, "إجابات صحيحة"));
+        showXpToast(tr("st_xp_gain", { n: pts, note }, `⚡ +${pts} نقطة — ${note}`));
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function awardExamXp(score) {
+    if (isCertPreview || !window.sb || !currentUser || !currentProfile || !navigator.onLine) return null;
+    if (["owner", "super_admin", "moderator"].includes(currentProfile.role)) return null;
+    try {
+      const { data, error } = await window.sb.rpc("award_exam_xp", { p_score: Number(score) });
+      if (error || !data?.ok) return null;
+      if (data.awarded > 0) {
+        const pts = nFmt(data.awarded);
+        showXpToast(tr("st_xp_exam", { n: pts }, `🏆 +${pts} نقطة لاجتياز الاختبار النهائي!`));
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function getLeaderboard(period = "weekly") {
+    if (!window.sb || !currentUser || !navigator.onLine) return { ok: false };
+    try {
+      const { data, error } = await window.sb.rpc("get_leaderboard", {
+        p_period: period === "monthly" ? "monthly" : "weekly",
+        p_limit: 50
+      });
+      return error ? { ok: false, error: error.message } : data;
+    } catch (_) {
+      return { ok: false };
+    }
+  }
+
+  async function updateLeaderboardSettings(name, show) {
+    if (!window.sb || !currentUser || !navigator.onLine) return { ok: false };
+    try {
+      const { data, error } = await window.sb.rpc("update_leaderboard_settings", {
+        p_name: String(name || "").trim(),
+        p_show: !!show
+      });
+      return error ? { ok: false, error: error.message } : data;
+    } catch (_) {
+      return { ok: false };
+    }
+  }
+
   /* ==================== واجهة الإعلان وشريط الزائر ==================== */
   function isHomePage() {
     return !!document.getElementById("mainView") || /(?:^|\/)(?:index\.html)?$/i.test(location.pathname);
@@ -569,7 +770,7 @@
 
     box.textContent = "";
     const textSpan = document.createElement("span");
-    textSpan.textContent = "📢 " + (textOnly || "يتوفر تحديث جديد للتطبيق على متجر Google Play");
+    textSpan.textContent = "📢 " + (textOnly || tr("st_ann_default", null, "يتوفر تحديث جديد للتطبيق على متجر Google Play"));
     box.appendChild(textSpan);
 
     if (linkUrl) {
@@ -578,7 +779,9 @@
       box.rel = "noopener noreferrer";
       const cta = document.createElement("span");
       cta.className = "st-ann-cta";
-      cta.textContent = /play\.google\.com/i.test(linkUrl) ? "تحديث الآن ⬅" : "فتح الرابط ⬅";
+      cta.textContent = /play\.google\.com/i.test(linkUrl)
+        ? tr("st_ann_update", null, "تحديث الآن ⬅")
+        : tr("st_ann_open", null, "فتح الرابط ⬅");
       box.appendChild(cta);
     }
   }
@@ -591,9 +794,10 @@
     // تحديث اسم الترحيب في الرئيسية
     const wName = document.getElementById("welcome-name");
     const stNameWrap = document.getElementById("studentName");
+    const defStudent = tr("default_student", null, "طالبنا");
 
     if (currentProfile) {
-      const firstName = (currentProfile.full_name || "طالبنا").split(/\s+/)[0];
+      const firstName = (currentProfile.full_name || defStudent).split(/\s+/)[0];
       if (wName) wName.textContent = firstName;
       else if (stNameWrap) stNameWrap.textContent = firstName + "!";
       localStorage.setItem("faraid_user", currentProfile.full_name || "");
@@ -601,7 +805,7 @@
       if (bar) bar.remove();
       return;
     } else {
-      if (wName) wName.textContent = "طالبنا";
+      if (wName) wName.textContent = defStudent;
     }
 
     if (!home) {
@@ -620,10 +824,10 @@
 
     bar.innerHTML = `
       <div class="st-info">
-        <span class="st-name">👋 تتصفح كزائر</span>
+        <span class="st-name">${esc(tr("st_guest_bar", null, "👋 تتصفح كزائر"))}</span>
       </div>
       <div class="st-actions">
-        <button type="button" id="st-login-btn">تسجيل الدخول / حساب جديد</button>
+        <button type="button" id="st-login-btn">${esc(tr("acc_login_btn", null, "تسجيل الدخول / حساب جديد"))}</button>
       </div>
     `;
     bar.querySelector("#st-login-btn").onclick = () => openAuthModal("login");
@@ -634,6 +838,7 @@
     let overlay = document.getElementById("st-overlay");
     if (overlay) overlay.remove();
 
+    const dir = getDir();
     const canRegister = appSettings.registration_open;
     let mode = (defaultMode === "signup" && canRegister) ? "signup" : "login";
     let resendTimer = null;
@@ -643,56 +848,56 @@
     overlay = document.createElement("div");
     overlay.id = "st-overlay";
     overlay.innerHTML = `
-      <div class="st-modal" role="dialog" aria-modal="true">
+      <div class="st-modal" dir="${dir}" role="dialog" aria-modal="true">
         <div class="st-head">
-          <h3 id="st-auth-title">تسجيل الدخول</h3>
-          <button type="button" class="st-close" aria-label="إغلاق">✕</button>
+          <h3 id="st-auth-title">${esc(tr("st_login_title", null, "تسجيل الدخول"))}</h3>
+          <button type="button" class="st-close" aria-label="Close">${esc(tr("close", null, "✕"))}</button>
         </div>
 
         <!-- اللوحة ١: الدخول وإنشاء الحساب -->
         <div id="st-auth-panel">
-          <p class="st-sub">سجّل دخولك لحفظ تقدمك في التدريبات ومزامنته بين أجهزتك وفتح الاختبار النهائي.</p>
+          <p class="st-sub">${esc(tr("st_auth_sub", null, "سجّل دخولك لحفظ تقدمك في التدريبات ومزامنته بين أجهزتك وفتح الاختبار النهائي."))}</p>
 
           <button type="button" class="st-google-btn" id="st-google-btn">
             <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-            <span>المتابعة بحساب جوجل</span>
-            <span class="st-google-tag">الأسرع — بدون كلمة مرور</span>
+            <span>${esc(tr("st_google_btn", null, "المتابعة بحساب جوجل"))}</span>
+            <span class="st-google-tag">${esc(tr("st_google_tag", null, "الأسرع — بدون كلمة مرور"))}</span>
           </button>
 
-          <div class="st-divider">أو عبر البريد الإلكتروني</div>
+          <div class="st-divider">${esc(tr("st_divider", null, "أو عبر البريد الإلكتروني"))}</div>
 
           ${canRegister ? `
             <div class="st-tabs">
-              <button type="button" class="st-tab ${mode === "login" ? "active" : ""}" data-mode="login">تسجيل الدخول</button>
-              <button type="button" class="st-tab ${mode === "signup" ? "active" : ""}" data-mode="signup">حساب جديد</button>
+              <button type="button" class="st-tab ${mode === "login" ? "active" : ""}" data-mode="login">${esc(tr("st_tab_login", null, "تسجيل الدخول"))}</button>
+              <button type="button" class="st-tab ${mode === "signup" ? "active" : ""}" data-mode="signup">${esc(tr("st_tab_signup", null, "حساب جديد"))}</button>
             </div>
-          ` : `<p style="font-size:12px;color:#b45309;margin:0 0 10px;text-align:center">التسجيل الذاتي مغلق مؤقتاً من الإدارة — الدخول متاح للحسابات المسجلة.</p>`}
+          ` : `<p style="font-size:12px;color:#b45309;margin:0 0 10px;text-align:center">${esc(tr("st_reg_closed", null, "التسجيل الذاتي مغلق مؤقتاً من الإدارة — الدخول متاح للحسابات المسجلة."))}</p>`}
 
           <form id="st-auth-form" class="st-form">
             <div id="st-signup-fields" style="display:${mode === "signup" ? "flex" : "none"};flex-direction:column;gap:11px">
-              <label>الاسم الكامل (كما سيظهر في الشهادة) *
-                <input type="text" name="full_name" placeholder="مثال: عبد الله بن محمد السالم">
+              <label>${esc(tr("st_signup_name_lbl", null, "الاسم الكامل (كما سيظهر في الشهادة) *"))}
+                <input type="text" name="full_name" placeholder="${esc(tr("acc_full_name_ph", null, "مثال: عبد الله بن محمد السالم"))}">
               </label>
-              <label>الجنسية *
-                <input type="text" name="nationality" placeholder="مثال: سعودي">
+              <label>${esc(tr("acc_nationality", null, "الجنسية *"))}
+                <input type="text" name="nationality" placeholder="${esc(tr("acc_nationality_ph", null, "مثال: سعودي"))}">
               </label>
-              <label>رقم الجوال *
+              <label>${esc(tr("acc_phone", null, "رقم الجوال *"))}
                 <input type="tel" name="phone" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx">
               </label>
             </div>
-            <label>البريد الإلكتروني *
+            <label>${esc(tr("st_email_lbl", null, "البريد الإلكتروني *"))}
               <input type="email" name="email" id="st-auth-email" required dir="ltr" style="text-align:right" placeholder="name@email.com">
             </label>
-            <label>كلمة المرور *
+            <label>${esc(tr("st_pw_lbl", null, "كلمة المرور *"))}
               <div class="st-pw-wrap">
                 <input type="password" name="password" id="st-auth-password" required minlength="6" dir="ltr" style="text-align:right" placeholder="••••••">
-                <button type="button" class="st-pw-toggle" data-target="st-auth-password" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+                <button type="button" class="st-pw-toggle" data-target="st-auth-password" aria-label="Toggle password">👁️</button>
               </div>
             </label>
             <div id="st-forgot-row" class="st-forgot-row">
-              <button type="button" class="st-link-btn" id="st-forgot-btn">نسيت كلمة المرور؟</button>
+              <button type="button" class="st-link-btn" id="st-forgot-btn">${esc(tr("st_forgot_btn", null, "نسيت كلمة المرور؟"))}</button>
             </div>
-            <button type="submit" class="st-submit" id="st-auth-submit">${mode === "signup" ? "إنشاء الحساب" : "دخول"}</button>
+            <button type="submit" class="st-submit" id="st-auth-submit">${esc(mode === "signup" ? tr("st_submit_signup", null, "إنشاء الحساب") : tr("st_submit_login", null, "دخول"))}</button>
             <div id="st-auth-msg" class="st-msg"></div>
           </form>
         </div>
@@ -701,39 +906,39 @@
         <div id="st-reset-panel" style="display:none">
           <!-- الخطوة ١: إدخال البريد -->
           <form id="st-reset-step1" class="st-form">
-            <p class="st-sub">أدخل بريدك الإلكتروني المسجّل، وسنرسل لك رمز تحقق لإعادة تعيين كلمة المرور مباشرةً داخل التطبيق.</p>
-            <label>البريد الإلكتروني *
+            <p class="st-sub">${esc(tr("st_reset_step1_sub", null, "أدخل بريدك الإلكتروني المسجّل، وسنرسل لك رمز تحقق لإعادة تعيين كلمة المرور مباشرةً داخل التطبيق."))}</p>
+            <label>${esc(tr("st_email_lbl", null, "البريد الإلكتروني *"))}
               <input type="email" id="st-reset-email" required dir="ltr" style="text-align:right" placeholder="name@email.com">
             </label>
-            <button type="submit" class="st-submit" id="st-send-otp-btn">إرسال رمز التحقق</button>
+            <button type="submit" class="st-submit" id="st-send-otp-btn">${esc(tr("st_send_otp", null, "إرسال رمز التحقق"))}</button>
           </form>
 
           <!-- الخطوة ٢: إدخال الرمز وكلمة المرور الجديدة -->
           <form id="st-reset-step2" class="st-form" style="display:none">
             <div class="st-reset-note" id="st-reset-sent-note"></div>
-            <label id="st-otp-label">رمز التحقق (من البريد الإلكتروني) *
+            <label id="st-otp-label">${esc(tr("st_otp_lbl", null, "رمز التحقق (من البريد الإلكتروني) *"))}
               <input type="text" id="st-reset-otp" class="st-otp-input" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" placeholder="••••••">
             </label>
-            <label>كلمة المرور الجديدة (٦ أحرف على الأقل) *
+            <label>${esc(tr("st_new_pw_lbl", null, "كلمة المرور الجديدة (٦ أحرف على الأقل) *"))}
               <div class="st-pw-wrap">
                 <input type="password" id="st-reset-new-pw" required minlength="6" autocomplete="new-password" dir="ltr" style="text-align:right" placeholder="••••••">
-                <button type="button" class="st-pw-toggle" data-target="st-reset-new-pw" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+                <button type="button" class="st-pw-toggle" data-target="st-reset-new-pw" aria-label="Toggle password">👁️</button>
               </div>
             </label>
-            <label>تأكيد كلمة المرور الجديدة *
+            <label>${esc(tr("st_confirm_pw_lbl", null, "تأكيد كلمة المرور الجديدة *"))}
               <div class="st-pw-wrap">
                 <input type="password" id="st-reset-confirm-pw" required minlength="6" autocomplete="new-password" dir="ltr" style="text-align:right" placeholder="••••••">
-                <button type="button" class="st-pw-toggle" data-target="st-reset-confirm-pw" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+                <button type="button" class="st-pw-toggle" data-target="st-reset-confirm-pw" aria-label="Toggle password">👁️</button>
               </div>
             </label>
-            <button type="submit" class="st-submit" id="st-save-new-pw-btn">حفظ كلمة المرور الجديدة</button>
+            <button type="submit" class="st-submit" id="st-save-new-pw-btn">${esc(tr("st_save_new_pw", null, "حفظ كلمة المرور الجديدة"))}</button>
           </form>
 
           <div id="st-reset-msg" class="st-msg"></div>
 
           <div class="st-reset-actions">
-            <button type="button" class="st-link-btn" id="st-back-login">← العودة لتسجيل الدخول</button>
-            <button type="button" class="st-link-btn" id="st-resend-otp" style="display:none">إعادة إرسال الرمز</button>
+            <button type="button" class="st-link-btn" id="st-back-login">${esc(tr("st_back_login", null, "← العودة لتسجيل الدخول"))}</button>
+            <button type="button" class="st-link-btn" id="st-resend-otp" style="display:none">${esc(tr("st_resend_otp", null, "إعادة إرسال الرمز"))}</button>
           </div>
         </div>
       </div>
@@ -785,15 +990,15 @@
       let left = seconds;
       resendOtpBtn.style.display = "inline-block";
       resendOtpBtn.disabled = true;
-      resendOtpBtn.textContent = `إعادة الإرسال بعد ${left} ث`;
+      resendOtpBtn.textContent = tr("st_resend_wait", { s: nFmt(left) }, `إعادة الإرسال بعد ${left} ث`);
       resendTimer = setInterval(() => {
         left--;
         if (left <= 0) {
           clearInterval(resendTimer);
           resendOtpBtn.disabled = false;
-          resendOtpBtn.textContent = "إعادة إرسال الرمز";
+          resendOtpBtn.textContent = tr("st_resend_otp", null, "إعادة إرسال الرمز");
         } else {
-          resendOtpBtn.textContent = `إعادة الإرسال بعد ${left} ث`;
+          resendOtpBtn.textContent = tr("st_resend_wait", { s: nFmt(left) }, `إعادة الإرسال بعد ${left} ث`);
         }
       }, 1000);
     }
@@ -805,8 +1010,12 @@
       signupFields.style.display = m === "signup" ? "flex" : "none";
       signupFields.querySelectorAll("input").forEach(i => { i.required = (m === "signup"); });
       if (forgotRow) forgotRow.style.display = m === "login" ? "flex" : "none";
-      submitBtn.textContent = m === "signup" ? "إنشاء الحساب" : "دخول";
-      titleEl.textContent = m === "signup" ? "إنشاء حساب طالب جديد" : "تسجيل الدخول";
+      submitBtn.textContent = m === "signup"
+        ? tr("st_submit_signup", null, "إنشاء الحساب")
+        : tr("st_submit_login", null, "دخول");
+      titleEl.textContent = m === "signup"
+        ? tr("st_signup_title", null, "إنشاء حساب طالب جديد")
+        : tr("st_login_title", null, "تسجيل الدخول");
       msgEl.textContent = "";
       overlay.querySelectorAll(".st-tab").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
     }
@@ -815,7 +1024,7 @@
     function openResetPanel() {
       authPanel.style.display = "none";
       resetPanel.style.display = "block";
-      titleEl.textContent = "استعادة كلمة المرور";
+      titleEl.textContent = tr("st_reset_title", null, "استعادة كلمة المرور");
       resetMsgEl.textContent = "";
       resetStep1.style.display = "flex";
       resetStep2.style.display = "none";
@@ -843,7 +1052,7 @@
 
     async function sendRecoveryOtp(email) {
       if (!navigator.onLine) {
-        return { ok: false, error: "يرجى التحقق من اتصالك بالإنترنت أولاً." };
+        return { ok: false, error: tr("st_offline_err", null, "يرجى التحقق من اتصالك بالإنترنت أولاً.") };
       }
       const { error } = await window.sb.auth.resetPasswordForEmail(email);
       if (error) {
@@ -864,13 +1073,13 @@
       if (!email) return;
 
       sendOtpBtn.disabled = true;
-      sendOtpBtn.textContent = "جارٍ الإرسال...";
+      sendOtpBtn.textContent = tr("st_sending", null, "جارٍ الإرسال...");
       resetMsgEl.className = "st-msg";
       resetMsgEl.textContent = "";
 
       const res = await sendRecoveryOtp(email);
       sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = "إرسال رمز التحقق";
+      sendOtpBtn.textContent = tr("st_send_otp", null, "إرسال رمز التحقق");
 
       if (!res.ok) {
         resetMsgEl.className = "st-msg err";
@@ -880,7 +1089,11 @@
 
       resetTargetEmail = email;
       otpVerifiedEmail = "";
-      resetSentNote.innerHTML = `✓ تم إرسال رمز التحقق إلى <strong dir="ltr">${esc(email)}</strong>.<br>افتح بريدك (وتحقّق أيضاً من الرسائل غير المرغوب فيها Spam) ثم أدخل الرمز أدناه.`;
+      resetSentNote.innerHTML = tr(
+        "st_otp_sent",
+        { email: esc(email) },
+        `✓ تم إرسال رمز التحقق إلى <strong dir="ltr">${esc(email)}</strong>.<br>افتح بريدك (وتحقّق أيضاً من الرسائل غير المرغوب فيها Spam) ثم أدخل الرمز أدناه.`
+      );
       resetStep1.style.display = "none";
       resetStep2.style.display = "flex";
       resetOtpLabel.style.display = "flex";
@@ -894,7 +1107,7 @@
       if (!resetTargetEmail || resendOtpBtn.disabled) return;
       resendOtpBtn.disabled = true;
       resetMsgEl.className = "st-msg";
-      resetMsgEl.textContent = "جارٍ إعادة إرسال الرمز...";
+      resetMsgEl.textContent = tr("st_resending", null, "جارٍ إعادة إرسال الرمز...");
       const res = await sendRecoveryOtp(resetTargetEmail);
       if (!res.ok) {
         resendOtpBtn.disabled = false;
@@ -907,7 +1120,7 @@
       resetOtpInp.required = true;
       resetOtpInp.value = "";
       resetMsgEl.className = "st-msg ok";
-      resetMsgEl.textContent = "✓ تم إرسال رمز تحقق جديد إلى بريدك.";
+      resetMsgEl.textContent = tr("st_otp_resent", null, "✓ تم إرسال رمز تحقق جديد إلى بريدك.");
       startResendCooldown(60);
     };
 
@@ -917,7 +1130,7 @@
       if (!window.sb) return;
       if (!navigator.onLine) {
         resetMsgEl.className = "st-msg err";
-        resetMsgEl.textContent = "يرجى التحقق من اتصالك بالإنترنت أولاً.";
+        resetMsgEl.textContent = tr("st_offline_err", null, "يرجى التحقق من اتصالك بالإنترنت أولاً.");
         return;
       }
 
@@ -942,7 +1155,7 @@
       }
 
       saveNewPwBtn.disabled = true;
-      saveNewPwBtn.textContent = "جارٍ التحقق والحفظ...";
+      saveNewPwBtn.textContent = tr("st_verifying_saving", null, "جارٍ التحقق والحفظ...");
       resetMsgEl.className = "st-msg";
       resetMsgEl.textContent = "";
 
@@ -955,7 +1168,7 @@
         });
         if (verifyErr) {
           saveNewPwBtn.disabled = false;
-          saveNewPwBtn.textContent = "حفظ كلمة المرور الجديدة";
+          saveNewPwBtn.textContent = tr("st_save_new_pw", null, "حفظ كلمة المرور الجديدة");
           resetMsgEl.className = "st-msg err";
           resetMsgEl.textContent = "رمز التحقق غير صحيح أو انتهت صلاحيته، تأكد من الرمز أو اطلب رمزاً جديداً.";
           return;
@@ -969,7 +1182,7 @@
       const { error: updateErr } = await window.sb.auth.updateUser({ password: newPassword });
       if (updateErr) {
         saveNewPwBtn.disabled = false;
-        saveNewPwBtn.textContent = "حفظ كلمة المرور الجديدة";
+        saveNewPwBtn.textContent = tr("st_save_new_pw", null, "حفظ كلمة المرور الجديدة");
         const raw = String(updateErr.message || "").toLowerCase();
         resetMsgEl.className = "st-msg err";
         if (raw.includes("different from the old") || raw.includes("same_password")) {
@@ -981,7 +1194,7 @@
       }
 
       resetMsgEl.className = "st-msg ok";
-      resetMsgEl.textContent = "✓ تم تحديث كلمة المرور بنجاح، جارٍ تسجيل دخولك...";
+      resetMsgEl.textContent = tr("st_pw_updated", null, "✓ تم تحديث كلمة المرور بنجاح، جارٍ تسجيل دخولك...");
       await loadUserAndProfile();
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       setTimeout(() => {
@@ -995,7 +1208,7 @@
     overlay.querySelector("#st-google-btn").onclick = async () => {
       if (!window.sb) return;
       msgEl.className = "st-msg";
-      msgEl.textContent = "جارٍ التحويل إلى جوجل...";
+      msgEl.textContent = tr("st_google_redirect", null, "جارٍ التحويل إلى جوجل...");
 
       const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
@@ -1010,7 +1223,7 @@
         });
         if (error || !data?.url) {
           msgEl.className = "st-msg err";
-          msgEl.textContent = "تعذّر الدخول بحساب جوجل: " + (error?.message || "");
+          msgEl.textContent = tr("st_google_err", null, "تعذّر الدخول بحساب جوجل: ") + (error?.message || "");
           return;
         }
         await window.Capacitor.Plugins.Browser.open({ url: data.url });
@@ -1024,7 +1237,7 @@
         });
         if (error) {
           msgEl.className = "st-msg err";
-          msgEl.textContent = "تعذّر الدخول بحساب جوجل: " + error.message;
+          msgEl.textContent = tr("st_google_err", null, "تعذّر الدخول بحساب جوجل: ") + error.message;
         }
       }
     };
@@ -1038,14 +1251,14 @@
       const password = String(fd.get("password") || "");
       submitBtn.disabled = true;
       msgEl.className = "st-msg";
-      msgEl.textContent = "جارٍ التحقق...";
+      msgEl.textContent = tr("st_checking", null, "جارٍ التحقق...");
 
       if (mode === "login") {
         const { error } = await window.sb.auth.signInWithPassword({ email, password });
         if (error) {
           submitBtn.disabled = false;
           msgEl.className = "st-msg err";
-          msgEl.textContent = "البريد الإلكتروني أو كلمة المرور غير صحيحة (أو لم يتم تأكيد البريد بعد).";
+          msgEl.textContent = tr("st_login_err", null, "البريد الإلكتروني أو كلمة المرور غير صحيحة (أو لم يتم تأكيد البريد بعد).");
           return;
         }
         await loadUserAndProfile();
@@ -1111,7 +1324,7 @@
           if (currentProfile && !isCertPreview) syncProgress();
         } else {
           msgEl.className = "st-msg ok";
-          msgEl.textContent = "✓ تم إنشاء الحساب! يرجى فتح بريدك الإلكتروني والضغط على رابط التفعيل ثم تسجيل الدخول.";
+          msgEl.textContent = tr("st_signup_ok_verify", null, "✓ تم إنشاء الحساب! يرجى فتح بريدك الإلكتروني والضغط على رابط التفعيل ثم تسجيل الدخول.");
         }
       }
     };
@@ -1126,26 +1339,27 @@
     let overlay = document.getElementById("st-overlay");
     if (overlay) overlay.remove();
 
+    const dir = getDir();
     overlay = document.createElement("div");
     overlay.id = "st-overlay";
     overlay.innerHTML = `
-      <div class="st-modal" role="dialog" aria-modal="true">
+      <div class="st-modal" dir="${dir}" role="dialog" aria-modal="true">
         <div class="st-head">
-          <h3>${force ? "إكمال بيانات الطالب" : "تعديل بياناتي"}</h3>
-          ${!force ? `<button type="button" class="st-close" aria-label="إغلاق">✕</button>` : ""}
+          <h3>${esc(force ? tr("st_complete_prof_title", null, "إكمال بيانات الطالب") : tr("st_edit_prof_title", null, "تعديل بياناتي"))}</h3>
+          ${!force ? `<button type="button" class="st-close" aria-label="Close">${esc(tr("close", null, "✕"))}</button>` : ""}
         </div>
-        <p class="st-sub">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
+        <p class="st-sub">${esc(tr("acc_profile_note", null, "يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً."))}</p>
         <form id="st-profile-form" class="st-form">
-          <label>الاسم الكامل *
-            <input type="text" name="full_name" required value="${esc(currentProfile.full_name || "")}" placeholder="مثال: عبد الله بن محمد السالم">
+          <label>${esc(tr("acc_full_name", null, "الاسم الكامل *"))}
+            <input type="text" name="full_name" required value="${esc(currentProfile.full_name || "")}" placeholder="${esc(tr("acc_full_name_ph", null, "مثال: عبد الله بن محمد السالم"))}">
           </label>
-          <label>الجنسية *
-            <input type="text" name="nationality" required value="${esc(currentProfile.nationality || "")}" placeholder="مثال: سعودي">
+          <label>${esc(tr("acc_nationality", null, "الجنسية *"))}
+            <input type="text" name="nationality" required value="${esc(currentProfile.nationality || "")}" placeholder="${esc(tr("acc_nationality_ph", null, "مثال: سعودي"))}">
           </label>
-          <label>رقم الجوال *
+          <label>${esc(tr("acc_phone", null, "رقم الجوال *"))}
             <input type="tel" name="phone" required dir="ltr" style="text-align:right" value="${esc(currentProfile.phone || "")}" placeholder="05xxxxxxxx">
           </label>
-          <button type="submit" class="st-submit" id="st-prof-submit">حفظ البيانات</button>
+          <button type="submit" class="st-submit" id="st-prof-submit">${esc(tr("acc_save_btn", null, "حفظ البيانات"))}</button>
           <div id="st-prof-msg" class="st-msg"></div>
         </form>
       </div>
@@ -1161,7 +1375,7 @@
       const btn = overlay.querySelector("#st-prof-submit");
       const msg = overlay.querySelector("#st-prof-msg");
       btn.disabled = true;
-      btn.textContent = "جارٍ الحفظ...";
+      btn.textContent = tr("acc_saving_btn", null, "جارٍ الحفظ...");
       msg.textContent = "";
 
       const res = await updateProfile({
@@ -1171,7 +1385,7 @@
       });
 
       btn.disabled = false;
-      btn.textContent = "حفظ البيانات";
+      btn.textContent = tr("acc_save_btn", null, "حفظ البيانات");
 
       if (!res.ok) {
         msg.className = "st-msg err";
@@ -1185,8 +1399,13 @@
   }
 
   async function logout() {
-    if (!window.sb) return;
-    await window.sb.auth.signOut();
+    if (window.sb) {
+      try {
+        await window.sb.auth.signOut();
+      } catch (_) {
+        try { await window.sb.auth.signOut({ scope: "local" }); } catch (_) {}
+      }
+    }
     clearLocalProgress();
     saveCachedProfile(null);
     localStorage.removeItem("miras_last_uid");
@@ -1201,6 +1420,9 @@
     // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال
     if (currentProfile && (!currentProfile.nationality || !currentProfile.phone)) {
       openProfileModal(true);
+    }
+    if (currentProfile && !isCertPreview) {
+      claimDailyXp();
     }
     window.dispatchEvent(new CustomEvent("miras:auth-changed", {
       detail: { user: currentUser, profile: currentProfile, settings: appSettings }
@@ -1223,6 +1445,7 @@
       role: currentProfile.role
     } : null,
     isLoggedIn: () => !!currentProfile,
+    isStaff: () => !!(currentProfile && ["owner", "super_admin", "moderator"].includes(currentProfile.role)),
     getSettings: () => ({ ...appSettings }),
     openAuthModal,
     openModal: () => currentProfile ? openProfileModal(false) : openAuthModal("login"),
@@ -1232,7 +1455,12 @@
     deleteAccount,
     sync: syncProgress,
     getCertificate,
-    requestCertificate
+    requestCertificate,
+    claimDailyXp,
+    awardTrainingXp,
+    awardExamXp,
+    getLeaderboard,
+    updateLeaderboardSettings
   };
 
   /* ==================== التشغيل التلقائي ==================== */
@@ -1273,14 +1501,25 @@
     initStudent();
   }
 
-  window.addEventListener("online", () => {
-    if (currentProfile && !isCertPreview) syncProgress();
+  window.addEventListener("miras:lang-changed", renderStudentBar);
+
+  window.addEventListener("online", async () => {
+    if (isCertPreview) return;
+    await loadUserAndProfile();
+    onAuthUpdated();
+    if (currentProfile) {
+      syncProgress();
+      claimDailyXp();
+    }
   });
 
   window.addEventListener("pageshow", () => {
     if (isHomePage()) {
       renderStudentBar();
-      if (currentProfile) syncProgress();
+      if (currentProfile) {
+        syncProgress();
+        claimDailyXp();
+      }
     }
   });
 })();

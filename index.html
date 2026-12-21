@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title> الفوائد في تسهيل مسائل الفرائض</title>
+  <title>الفوائد في تسهيل مسائل الفرائض</title>
   <script>
     (function () {
       const isGithub = location.hostname === "rami-star.github.io";
@@ -38,6 +38,7 @@
   <meta name="theme-color" content="#1d56d8">
   <link rel="apple-touch-icon" href="images/icon-192.png">
   <link rel="stylesheet" href="css/fonts.css">
+  <script src="js/i18n.js?v=2"></script>
   <style>
 :root {
       --primary: #1d56d8;
@@ -80,8 +81,8 @@
       box-shadow: 0 0 25px rgba(0,0,0,0.05);
     }
 
-    body.tab-account #st-bar { display: none !important; }
-
+    body.tab-account #st-bar,
+    body.tab-leaderboard #st-bar { display: none !important; }
 
     .container {
       padding: 28px 20px 16px;
@@ -95,6 +96,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .welcome-title {
@@ -540,38 +542,40 @@
     }
 
     .unit-card.exam-unit {
-  border: 1.5px solid #d8a847;
-  background: linear-gradient(135deg, #fffdf6, #fff7e0);
-}
-.unit-card.exam-unit .btn-continue {
-  background-color: #17375e;
-  color: #ffffff;
-}
-.unit-card.exam-unit.exam-locked {
-  border-color: var(--border);
-  background: #f8f9fb;
-}
-.unit-card.exam-unit.exam-locked .btn-continue {
-  background-color: #9aa5b1;
-  color: #ffffff;
-}
+      border: 1.5px solid #d8a847;
+      background: linear-gradient(135deg, #fffdf6, #fff7e0);
+    }
+    .unit-card.exam-unit .btn-continue {
+      background-color: #17375e;
+      color: #ffffff;
+    }
+    .unit-card.exam-unit.exam-locked {
+      border-color: var(--border);
+      background: #f8f9fb;
+    }
+    .unit-card.exam-unit.exam-locked .btn-continue {
+      background-color: #9aa5b1;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
 
   <div class="container">
     <div class="top-label">
-      <span id="pageTopLabel">الرئيسية</span>
+      <span id="pageTopLabel" data-i18n="top_home">الرئيسية</span>
+      <button type="button" id="langTopBtn" class="lang-top-btn" onclick="window.MirasI18n && window.MirasI18n.openPicker()" aria-label="Language">
+        🌐 <span id="langTopCode">AR</span>
+      </button>
     </div>
 
     <!-- ================= الشاشة الرئيسية واستكشاف ================= -->
     <div id="mainView">
       <h1 class="welcome-title">
-        مرحباً بعودتك،<br>
-
+        <span data-i18n="welcome_back" style="color:inherit;">مرحباً بعودتك،</span><br>
         <span id="studentName"><span id="welcome-name">طالبنا</span>!</span>
       </h1>
-      <p class="welcome-sub">هل أنت مستعد لمواصلة التعلم اليوم؟</p>
+      <p class="welcome-sub" data-i18n="welcome_sub">هل أنت مستعد لمواصلة التعلم اليوم؟</p>
 
       <!-- المسار الحالي -->
       <div class="current-track" id="currentTrackCard">
@@ -586,51 +590,53 @@
 
       <!-- قسم متابعة التعلم -->
       <div class="section-header">
-        <h2 class="section-title">متابعة التعلم</h2>
-        <a class="view-all" id="toggleAllBtn">عرض الكل</a>
+        <h2 class="section-title" data-i18n="continue_learning">متابعة التعلم</h2>
+        <a class="view-all" id="toggleAllBtn" data-i18n="view_all">عرض الكل</a>
       </div>
 
       <div class="search-box" id="searchBox">
-        <input type="text" id="searchInput" placeholder="ابحث عن باب أو موضوع...">
+        <input type="text" id="searchInput" data-i18n-ph="search_placeholder" placeholder="ابحث عن باب أو موضوع...">
       </div>
 
       <div class="unit-list" id="unitList"></div>
     </div>
 
+    <!-- ================= شاشة المتصدرين ================= -->
+    <div id="leaderboardView" style="display:none;"></div>
 
     <!-- ================= شاشة حسابي ================= -->
     <div id="accountView">
       <!-- بطاقة الزائر (تظهر عند عدم تسجيل الدخول) -->
       <div id="acc-guest-card" class="acc-card" style="text-align:center;">
-        <div class="acc-card-title">حساب الطالب</div>
-        <p class="acc-note">سجّل دخولك لحفظ تقدّمك في التدريبات ومزامنته بين أجهزتك وفتح اختبار الشهادة.</p>
-        <button type="button" class="btn-save-full" onclick="window.MirasStudent && window.MirasStudent.openAuthModal('login')">
+        <div class="acc-card-title" data-i18n="acc_guest_title">حساب الطالب</div>
+        <p class="acc-note" data-i18n="acc_guest_note">سجّل دخولك لحفظ تقدّمك في التدريبات ومزامنته بين أجهزتك وفتح اختبار الشهادة.</p>
+        <button type="button" class="btn-save-full" data-i18n="acc_login_btn" onclick="window.MirasStudent && window.MirasStudent.openAuthModal('login')">
           تسجيل الدخول / حساب جديد
         </button>
       </div>
 
       <!-- ١. بيانات الطالب الكاملة (الاسم، الجنسية، الجوال) -->
       <div id="acc-profile-card" class="acc-card" style="display:none;">
-        <div class="acc-card-title">بياناتي</div>
-        <p class="acc-note">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
+        <div class="acc-card-title" data-i18n="acc_profile_title">بياناتي</div>
+        <p class="acc-note" data-i18n="acc_profile_note">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
         <div class="acc-email-row" id="accEmailRow" style="display:none;">
-          <span>البريد المسجّل:</span>
+          <span data-i18n="acc_email_label">البريد المسجّل:</span>
           <strong id="accEmailVal" dir="ltr"></strong>
         </div>
         <form id="accProfileForm" onsubmit="saveAccountProfile(event)">
           <div class="acc-field">
-            <label for="accFullName">الاسم الكامل *</label>
-            <input type="text" id="accFullName" required placeholder="مثال: عبد الله بن محمد السالم">
+            <label for="accFullName" data-i18n="acc_full_name">الاسم الكامل *</label>
+            <input type="text" id="accFullName" required data-i18n-ph="acc_full_name_ph" placeholder="مثال: عبد الله بن محمد السالم">
           </div>
           <div class="acc-field">
-            <label for="accNationality">الجنسية *</label>
-            <input type="text" id="accNationality" required placeholder="مثال: سعودي">
+            <label for="accNationality" data-i18n="acc_nationality">الجنسية *</label>
+            <input type="text" id="accNationality" required data-i18n-ph="acc_nationality_ph" placeholder="مثال: سعودي">
           </div>
           <div class="acc-field">
-            <label for="accPhone">رقم الجوال *</label>
+            <label for="accPhone" data-i18n="acc_phone">رقم الجوال *</label>
             <input type="tel" id="accPhone" required dir="ltr" style="text-align:right;" placeholder="05xxxxxxxx">
           </div>
-          <button type="submit" id="accSaveBtn" class="btn-save-full">حفظ البيانات</button>
+          <button type="submit" id="accSaveBtn" class="btn-save-full" data-i18n="acc_save_btn">حفظ البيانات</button>
         </form>
       </div>
 
@@ -638,44 +644,43 @@
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-num" id="statChapters">0 / 25</div>
-          <div class="stat-lbl">الأبواب المكتملة</div>
+          <div class="stat-lbl" data-i18n="stat_chapters">الأبواب المكتملة</div>
         </div>
         <div class="stat-box">
           <div class="stat-num" id="statGroups">0</div>
-          <div class="stat-lbl">التدريبات المنجزة</div>
+          <div class="stat-lbl" data-i18n="stat_groups">التدريبات المنجزة</div>
         </div>
         <div class="stat-box">
           <div class="stat-num" id="statPct">0%</div>
-          <div class="stat-lbl">نسبة الإنجاز</div>
+          <div class="stat-lbl" data-i18n="stat_pct">نسبة الإنجاز</div>
         </div>
       </div>
 
       <div id="exam-card" class="card" style="text-align:center; padding:18px; margin-top:14px; background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.05);">
-
-        <h3 style="margin:0 0 10px; color:#17375e; font-size:17px;">اختبار الشهادة الختامي</h3>
-        <p id="exam-lock-msg" style="margin:0 0 14px; color:#c62828; font-size:14px; font-weight:700; line-height:1.6;">
+        <h3 style="margin:0 0 10px; color:#17375e; font-size:17px;" data-i18n="exam_card_title">اختبار الشهادة الختامي</h3>
+        <p id="exam-lock-msg" style="margin:0 0 14px; color:#c62828; font-size:14px; font-weight:700; line-height:1.6;" data-i18n="exam_lock_default">
           🔒 يجب إكمال جميع الأبواب والتدريبات (١٠٠٪) لفتح اختبار الشهادة.
         </p>
-        <a id="btn-start-exam" href="exam.html" style="display:block; width:100%; padding:13px 16px; background:#9aa5b1; color:#fff; text-decoration:none; border-radius:10px; font-weight:700; font-size:15px; pointer-events:none; opacity:.7;">
+        <a id="btn-start-exam" href="exam.html" data-i18n="exam_locked_btn" style="display:block; width:100%; padding:13px 16px; background:#9aa5b1; color:#fff; text-decoration:none; border-radius:10px; font-weight:700; font-size:15px; pointer-events:none; opacity:.7;">
           🔒 اختبار الشهادة (مغلق)
         </a>
       </div>
 
       <!-- ٣. حالة الشهادة المعتمدة -->
       <div id="cert-status-card" class="acc-card" style="text-align:center; margin-top:14px; display:none;">
-        <div class="acc-card-title" style="color:#17375e;">🎓 حالة الشهادة الإلكترونية</div>
+        <div class="acc-card-title" style="color:#17375e;" data-i18n="cert_card_title">🎓 حالة الشهادة الإلكترونية</div>
         <div id="cert-status-body" style="font-size:14px; line-height:1.7;"></div>
       </div>
 
       <!-- ٤. المزامنة وتسجيل الخروج وحذف الحساب -->
       <div id="acc-actions-card" class="acc-card" style="margin-top:14px; display:none;">
-        <button type="button" id="accSyncBtn" class="action-btn cert" onclick="syncAccountNow()">
+        <button type="button" id="accSyncBtn" class="action-btn cert" data-i18n="acc_sync_btn" onclick="syncAccountNow()">
           ↻ تحديث التقدم
         </button>
-        <button type="button" class="action-btn danger" onclick="logoutAccount()">
+        <button type="button" class="action-btn danger" data-i18n="acc_logout_btn" onclick="logoutAccount()">
           تسجيل الخروج
         </button>
-        <button type="button" id="accDeleteBtn" class="action-btn delete-account" onclick="deleteAccountNow()">
+        <button type="button" id="accDeleteBtn" class="action-btn delete-account" data-i18n="acc_delete_btn" onclick="deleteAccountNow()">
           🗑️ حذف الحساب نهائياً
         </button>
       </div>
@@ -683,7 +688,7 @@
       <!-- ٥. الخصوصية والبيانات -->
       <div class="acc-card" style="margin-top:14px; padding:14px 16px;">
         <div class="legal-links">
-          <a href="privacy.html">📄 سياسة الخصوصية</a>
+          <a href="privacy.html" data-i18n="privacy_link">📄 سياسة الخصوصية</a>
         </div>
       </div>
     </div>
@@ -695,15 +700,19 @@
   <nav class="bottom-nav">
     <a class="nav-item active" onclick="switchTab('home', this)">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-      <span>الرئيسية</span>
+      <span data-i18n="nav_home">الرئيسية</span>
     </a>
     <a class="nav-item" onclick="switchTab('explore', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <span>استكشاف</span>
+      <span data-i18n="nav_explore">استكشاف</span>
+    </a>
+    <a class="nav-item" onclick="switchTab('leaderboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <span data-i18n="nav_leaderboard">المتصدرون</span>
     </a>
     <a class="nav-item" onclick="switchTab('account', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span>حسابي</span>
+      <span data-i18n="nav_account">حسابي</span>
     </a>
   </nav>
 
@@ -711,7 +720,12 @@
     // إزالة أي بقايا سابقة لوضع المعلم
     localStorage.removeItem("faraid_teacher");
 
-
+    const I = () => window.MirasI18n;
+    const tr = (k, v, fb) => (I() ? I().t(k, v) : fb);
+    const nFmt = s => (I() ? I().num(s) : String(s));
+    const chTitleOf = ch => (I() ? I().chTitle(ch.id, ch.title) : ch.title);
+    const chMetaOf = ch => (I() ? I().chMeta(ch.meta) : ch.meta);
+    let activeTab = "home";
 
     const chapters = [
       { id: 1,  title: "الباب ١: المدخل لعلم الفرائض",       meta: "قراءة وتمارين",     file: "الباب_١_المدخل.html" },
@@ -826,12 +840,14 @@
       const currentCh = chapters[currentIdx];
 
       if (pct >= 100) {
-        document.getElementById("currentTrackTitle").textContent = "المسار الحالي: 🏆 الاختبار النهائي (اختبار الشهادة)";
+        document.getElementById("currentTrackTitle").textContent =
+          tr("current_track_exam", null, "المسار الحالي: 🏆 الاختبار النهائي (اختبار الشهادة)");
         document.getElementById("currentTrackCard").onclick = () => {
           window.location.href = "exam.html";
         };
       } else {
-        document.getElementById("currentTrackTitle").textContent = "المسار الحالي: " + currentCh.title;
+        document.getElementById("currentTrackTitle").textContent =
+          tr("current_track", { title: chTitleOf(currentCh) }, "المسار الحالي: " + currentCh.title);
         document.getElementById("currentTrackCard").onclick = () => {
           window.location.href = currentCh.file;
         };
@@ -840,9 +856,9 @@
       document.getElementById("overallPct").textContent = pct + "%";
       document.getElementById("overallBar").style.width = pct + "%";
 
-      document.getElementById("statChapters").textContent = doneCount + " / " + chapters.length;
-      document.getElementById("statGroups").textContent = doneGroups;
-      document.getElementById("statPct").textContent = pct + "%";
+      document.getElementById("statChapters").textContent = nFmt(doneCount) + " / " + nFmt(chapters.length);
+      document.getElementById("statGroups").textContent = nFmt(doneGroups);
+      document.getElementById("statPct").textContent = nFmt(pct) + "%";
       updateExamLock(pct);
 
       return { doneCount, doneGroups, pct };
@@ -855,7 +871,10 @@
     function renderUnits(filterText = "") {
       const stats = computeProgress();
       unitListEl.innerHTML = "";
-      const filtered = chapters.filter(c => c.title.includes(filterText));
+      const qLower = filterText.toLowerCase();
+      const filtered = chapters.filter(c =>
+        c.title.includes(filterText) || chTitleOf(c).toLowerCase().includes(qLower)
+      );
 
       let listToShow;
       if (showAll || filterText) {
@@ -871,12 +890,16 @@
         const statusClass = ch.status === "done" ? " done-unit" : (ch.status === "active" ? " active-unit" : "");
         card.className = "unit-card" + statusClass;
 
-        const btnText = ch.status === "done" ? "✓ مكتمل" : (ch.status === "active" ? "متابعة" : "📖 قراءة");
-        const metaText = ch.status === "locked" ? (ch.meta + " • التدريبات 🔒") : ch.meta;
+        const btnText = ch.status === "done"
+          ? tr("btn_done", null, "✓ مكتمل")
+          : (ch.status === "active" ? tr("btn_continue", null, "متابعة") : tr("btn_read", null, "📖 قراءة"));
+        const metaText = ch.status === "locked"
+          ? chMetaOf(ch) + tr("meta_locked_suffix", null, " • التدريبات 🔒")
+          : chMetaOf(ch);
 
         card.innerHTML = `
           <div class="unit-info">
-            <div class="unit-name">${ch.title}</div>
+            <div class="unit-name">${chTitleOf(ch)}</div>
             <div class="unit-meta">${metaText}</div>
           </div>
           <a href="${ch.file}" class="btn-continue">${btnText}</a>
@@ -886,29 +909,41 @@
       });
 
       /* إضافة آخر باب: الاختبار النهائي (اختبار الشهادة) */
-      const examTitle = "🏆 الاختبار النهائي (اختبار الشهادة)";
-      const matchExam = !filterText || examTitle.includes(filterText) || "اختبار الشهادة النهائي".includes(filterText);
+      const examTitle = tr("exam_title_card", null, "🏆 الاختبار النهائي (اختبار الشهادة)");
+      const matchExam = !filterText ||
+        examTitle.toLowerCase().includes(qLower) ||
+        "اختبار الشهادة النهائي exam certificate ujian examen آزمون".includes(qLower);
+
       if (matchExam && (showAll || filterText || stats.pct >= 100)) {
         const unlocked = stats.pct >= 100;
+        const passScore = nFmt(window.MirasStudent ? window.MirasStudent.getSettings().min_exam_score : 90);
         const examCard = document.createElement("div");
         examCard.className = "unit-card exam-unit" + (unlocked ? "" : " exam-locked");
         examCard.innerHTML = `
           <div class="unit-info">
             <div class="unit-name">${examTitle}</div>
-            <div class="unit-meta">${unlocked ? `١٠٠ سؤال شامل • الشهادة عند ${window.MirasStudent ? window.MirasStudent.getSettings().min_exam_score : 90}٪ فأكثر` : "يُفتح تلقائياً بعد إتمام الأبواب الـ ٢٥ (١٠٠٪) 🔒"}</div>
+            <div class="unit-meta">${unlocked
+              ? tr("exam_meta_open", { score: passScore }, `١٠٠ سؤال شامل • الشهادة عند ${passScore}٪ فأكثر`)
+              : tr("exam_meta_locked", null, "يُفتح تلقائياً بعد إتمام الأبواب الـ ٢٥ (١٠٠٪) 🔒")
+            }</div>
           </div>
-          <a href="${unlocked ? "exam.html" : "#"}" class="btn-continue">${unlocked ? "ابدأ الاختبار" : "🔒 مغلق"}</a>
+          <a href="${unlocked ? "exam.html" : "#"}" class="btn-continue">${unlocked
+            ? tr("exam_btn_start", null, "ابدأ الاختبار")
+            : tr("exam_btn_locked", null, "🔒 مغلق")
+          }</a>
         `;
         if (!unlocked) {
           examCard.querySelector("a").addEventListener("click", (e) => {
             e.preventDefault();
-            showToast(`🔒 أكمل جميع الأبواب (١٠٠٪) لفتح الاختبار — إنجازك الحالي: ${stats.pct}٪`);
+            showToast(tr("exam_toast_locked", { pct: nFmt(stats.pct) }, `🔒 أكمل جميع الأبواب (١٠٠٪) لفتح الاختبار — إنجازك الحالي: ${stats.pct}٪`));
           });
         }
         unitListEl.appendChild(examCard);
       }
 
-      toggleAllBtn.textContent = showAll ? "عرض أقل" : "عرض الكل";
+      toggleAllBtn.textContent = showAll
+        ? tr("view_less", null, "عرض أقل")
+        : tr("view_all", null, "عرض الكل");
     }
 
     toggleAllBtn.addEventListener("click", () => {
@@ -921,27 +956,37 @@
     });
 
     function switchTab(tab, el) {
-
+      activeTab = tab;
       document.body.classList.toggle("tab-account", tab === "account");
+      document.body.classList.toggle("tab-leaderboard", tab === "leaderboard");
       document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
       el.classList.add("active");
 
       const mainView = document.getElementById("mainView");
+      const leaderboardView = document.getElementById("leaderboardView");
       const accountView = document.getElementById("accountView");
       const sb = document.getElementById("searchBox");
       const topLbl = document.getElementById("pageTopLabel");
 
+      mainView.style.display = "none";
+      leaderboardView.style.display = "none";
+      accountView.style.display = "none";
+
       if (tab === "account") {
-        mainView.style.display = "none";
         accountView.style.display = "block";
-        topLbl.textContent = "حسابي وإحصائيات التعلم";
+        topLbl.textContent = tr("top_account", null, "حسابي وإحصائيات التعلم");
         renderAccountView();
         computeProgress();
         renderCertStatus();
+      } else if (tab === "leaderboard") {
+        leaderboardView.style.display = "block";
+        topLbl.textContent = tr("top_leaderboard", null, "لوحة المتصدرين");
+        if (window.MirasLeaderboard) window.MirasLeaderboard.load();
       } else {
-        accountView.style.display = "none";
         mainView.style.display = "block";
-        topLbl.textContent = (tab === "explore") ? "استكشاف الأبواب" : "الرئيسية";
+        topLbl.textContent = (tab === "explore")
+          ? tr("top_explore", null, "استكشاف الأبواب")
+          : tr("top_home", null, "الرئيسية");
         if (tab === "explore") {
           sb.classList.add("active");
           showAll = true;
@@ -993,7 +1038,7 @@
     async function saveAccountProfile(e) {
       e.preventDefault();
       if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) {
-        showToast("يرجى تسجيل الدخول أولاً");
+        showToast(tr("toast_login_first", null, "يرجى تسجيل الدخول أولاً"));
         return;
       }
       const full_name = document.getElementById("accFullName").value.trim();
@@ -1003,17 +1048,17 @@
 
       const btn = document.getElementById("accSaveBtn");
       btn.disabled = true;
-      btn.textContent = "جارٍ الحفظ...";
+      btn.textContent = tr("acc_saving_btn", null, "جارٍ الحفظ...");
 
       const res = await window.MirasStudent.updateProfile({ full_name, nationality, phone });
       btn.disabled = false;
-      btn.textContent = "حفظ البيانات";
+      btn.textContent = tr("acc_save_btn", null, "حفظ البيانات");
 
       if (!res.ok) {
-        showToast("❌ " + (res.error || "تعذّر حفظ البيانات"));
+        showToast("❌ " + (res.error || tr("toast_save_err", null, "تعذّر حفظ البيانات")));
         return;
       }
-      showToast("✓ تم حفظ البيانات بنجاح");
+      showToast(tr("toast_saved", null, "✓ تم حفظ البيانات بنجاح"));
     }
 
     // مزامنة يدوية من تبويب «حسابي»
@@ -1021,21 +1066,24 @@
       if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) return;
       const st = window.MirasStudent.get();
       if (st && ["owner", "super_admin"].includes(st.role)) {
-        showToast("المزامنة مخصصة لحسابات الطلاب فقط");
+        showToast(tr("toast_sync_staff", null, "المزامنة مخصصة لحسابات الطلاب فقط"));
         return;
       }
       const btn = document.getElementById("accSyncBtn");
       btn.disabled = true;
-      btn.textContent = "جارٍ التحديث...";
+      btn.textContent = tr("acc_syncing_btn", null, "جارٍ التحديث...");
       const ok = await window.MirasStudent.sync();
       btn.disabled = false;
-      btn.textContent = "↻ تحديث التقدم";
-      showToast(ok ? "✓ تم تحديث ومزامنة تقدمك بنجاح" : "❌ تعذّر الاتصال بالسحابة");
+      btn.textContent = tr("acc_sync_btn", null, "↻ تحديث التقدم");
+      showToast(ok
+        ? tr("toast_sync_ok", null, "✓ تم تحديث ومزامنة تقدمك بنجاح")
+        : tr("toast_sync_err", null, "❌ تعذّر الاتصال بالسحابة")
+      );
     }
 
     // تسجيل الخروج من تبويب «حسابي»
     async function logoutAccount() {
-      if (!confirm("هل تريد تسجيل الخروج من حسابك؟")) return;
+      if (!confirm(tr("confirm_logout", null, "هل تريد تسجيل الخروج من حسابك؟"))) return;
       if (window.MirasStudent) await window.MirasStudent.logout();
     }
 
@@ -1044,30 +1092,30 @@
       if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) return;
       const st = window.MirasStudent.get();
       if (st && ["owner", "super_admin"].includes(st.role)) {
-        showToast("لا يمكن حذف حساب المالك أو المدير العام من واجهة الطلاب");
+        showToast(tr("toast_delete_staff", null, "لا يمكن حذف حساب المالك أو المدير العام من واجهة الطلاب"));
         return;
       }
 
-      if (!confirm("تنبيه: سيتم حذف حسابك وجميع بياناتك وتقدّمك الدراسي وطلبات الشهادات نهائياً ولا يمكن التراجع عن ذلك.\n\nهل تريد المتابعة؟")) {
+      if (!confirm(tr("confirm_delete_1", null, "تنبيه: سيتم حذف حسابك وجميع بياناتك وتقدّمك الدراسي وطلبات الشهادات نهائياً ولا يمكن التراجع عن ذلك.\n\nهل تريد المتابعة؟"))) {
         return;
       }
-      if (!confirm("تأكيد أخير: هل أنت متأكد تماماً من حذف الحساب نهائياً الآن؟")) {
+      if (!confirm(tr("confirm_delete_2", null, "تأكيد أخير: هل أنت متأكد تماماً من حذف الحساب نهائياً الآن؟"))) {
         return;
       }
 
       const btn = document.getElementById("accDeleteBtn");
       btn.disabled = true;
-      btn.textContent = "جارٍ حذف الحساب...";
+      btn.textContent = tr("acc_deleting_btn", null, "جارٍ حذف الحساب...");
 
       const res = await window.MirasStudent.deleteAccount();
       if (!res.ok) {
         btn.disabled = false;
-        btn.textContent = "🗑️ حذف الحساب نهائياً";
-        showToast("❌ " + (res.error || "تعذّر حذف الحساب"));
+        btn.textContent = tr("acc_delete_btn", null, "🗑️ حذف الحساب نهائياً");
+        showToast("❌ " + (res.error || tr("toast_delete_err", null, "تعذّر حذف الحساب")));
         return;
       }
 
-      alert("تم حذف حسابك وجميع بياناتك نهائياً بنجاح.");
+      alert(tr("alert_deleted", null, "تم حذف حسابك وجميع بياناتك نهائياً بنجاح."));
       location.reload();
     }
 
@@ -1093,77 +1141,91 @@
       card.style.display = "block";
       if (cert.status === "approved") {
         body.innerHTML = `
-          <div style="color:#1e8449; font-weight:800; margin-bottom:6px;">✓ تم اعتماد شهادتك بنجاح</div>
-          <div style="color:#4b5563; font-size:13px; margin-bottom:12px;">الرقم التسلسلي: <strong dir="ltr">${cert.serial_number || "—"}</strong></div>
-          <a href="exam.html?viewcert=1" class="action-btn cert" style="text-decoration:none;">🖨️ عرض وطباعة الشهادة</a>
+          <div style="color:#1e8449; font-weight:800; margin-bottom:6px;">${tr("cert_approved", null, "✓ تم اعتماد شهادتك بنجاح")}</div>
+          <div style="color:#4b5563; font-size:13px; margin-bottom:12px;">${tr("cert_serial", null, "الرقم التسلسلي:")} <strong dir="ltr">${cert.serial_number || "—"}</strong></div>
+          <a href="exam.html?viewcert=1" class="action-btn cert" style="text-decoration:none;">${tr("cert_print", null, "🖨️ عرض وطباعة الشهادة")}</a>
         `;
       } else if (cert.status === "pending") {
         body.innerHTML = `
-          <div style="color:#b45309; font-weight:800; margin-bottom:4px;">⏳ طلب الشهادة قيد المراجعة</div>
-          <div style="color:#6b7280; font-size:13px;">درجة الاختبار: ${cert.exam_score}% — ستُتاح للطباعة فور اعتماد الإدارة.</div>
+          <div style="color:#b45309; font-weight:800; margin-bottom:4px;">${tr("cert_pending", null, "⏳ طلب الشهادة قيد المراجعة")}</div>
+          <div style="color:#6b7280; font-size:13px;">${tr("cert_pending_sub", { score: nFmt(cert.exam_score) }, `درجة الاختبار: ${cert.exam_score}% — ستُتاح للطباعة فور اعتماد الإدارة.`)}</div>
         `;
       } else {
+        const noteText = cert.admin_note || tr("cert_admin_note_def", null, "يرجى مراجعة الإدارة أو إعادة المحاولة.");
         body.innerHTML = `
-          <div style="color:#c0392b; font-weight:800; margin-bottom:4px;">✗ تم رفض طلب الشهادة</div>
-          <div style="color:#6b7280; font-size:13px; margin-bottom:12px;">ملاحظة الإدارة: ${cert.admin_note || "يرجى مراجعة الإدارة أو إعادة المحاولة."}</div>
-          <a href="exam.html" class="action-btn" style="background:#17375e; color:#fff; border-color:#17375e; text-decoration:none;">🎓 إعادة الاختبار</a>
+          <div style="color:#c0392b; font-weight:800; margin-bottom:4px;">${tr("cert_rejected", null, "✗ تم رفض طلب الشهادة")}</div>
+          <div style="color:#6b7280; font-size:13px; margin-bottom:12px;">${tr("cert_admin_note", { note: noteText }, `ملاحظة الإدارة: ${noteText}`)}</div>
+          <a href="exam.html" class="action-btn" style="background:#17375e; color:#fff; border-color:#17375e; text-decoration:none;">${tr("cert_retake", null, "🎓 إعادة الاختبار")}</a>
         `;
       }
     }
 
+    function updateWelcomeName() {
+      const wName = document.getElementById("welcome-name");
+      if (!wName) return;
+      const loggedIn = !!(window.MirasStudent && window.MirasStudent.isLoggedIn());
+      const st = loggedIn ? window.MirasStudent.get() : null;
+      const savedName = (st && st.full_name) || localStorage.getItem("faraid_user") || "";
+      wName.textContent = savedName ? savedName.split(/\s+/)[0] : tr("default_student", null, "طالبنا");
+    }
 
     window.addEventListener("miras:auth-changed", () => {
+      updateWelcomeName();
       renderUnits(document.getElementById("searchInput").value.trim());
       renderAccountView();
       renderCertStatus();
     });
 
-    // تحميل الاسم المحفوظ عند الفتح
-    const savedName = localStorage.getItem("faraid_user");
-    if (savedName) {
-      const wName = document.getElementById("welcome-name");
-      if (wName) wName.textContent = savedName.split(/\s+/)[0];
-    }
+    window.addEventListener("miras:lang-changed", () => {
+      const topLbl = document.getElementById("pageTopLabel");
+      if (topLbl) topLbl.textContent = tr("top_" + activeTab, null, topLbl.textContent);
+      updateWelcomeName();
+      renderUnits(document.getElementById("searchInput").value.trim());
+      renderAccountView();
+      renderCertStatus();
+    });
 
+    updateWelcomeName();
     renderUnits();
     window.addEventListener("pageshow", () => renderUnits(document.getElementById("searchInput").value.trim()));
 
-  function updateExamLock(percent) {
-  const btn = document.getElementById("btn-start-exam");
-  const msg = document.getElementById("exam-lock-msg");
-  if (!btn || !msg) return;
+    function updateExamLock(percent) {
+      const btn = document.getElementById("btn-start-exam");
+      const msg = document.getElementById("exam-lock-msg");
+      if (!btn || !msg) return;
 
-  if (Number(percent) >= 100) {
-    localStorage.setItem("miras_book_completed", "1");
-    btn.style.background = "#17375e";
-    btn.style.pointerEvents = "auto";
-    btn.style.opacity = "1";
-    btn.textContent = "🎓 الدخول إلى اختبار الشهادة";
-    msg.style.color = "#2e7d32";
-    msg.textContent = "✓ أحسنت! أتممت الكتاب والتدريبات، يمكنك الآن دخول الاختبار.";
-  } else {
-    localStorage.removeItem("miras_book_completed");
-    btn.style.background = "#9aa5b1";
-    btn.style.pointerEvents = "none";
-    btn.style.opacity = "0.7";
-    btn.textContent = "🔒 اختبار الشهادة (مغلق)";
-    msg.style.color = "#c62828";
-    msg.textContent = `🔒 يجب إكمال جميع الأبواب والتدريبات (١٠٠٪) لفتح الاختبار — إنجازك الحالي: ${percent}٪`;
-  }
-}
+      if (Number(percent) >= 100) {
+        localStorage.setItem("miras_book_completed", "1");
+        btn.style.background = "#17375e";
+        btn.style.pointerEvents = "auto";
+        btn.style.opacity = "1";
+        btn.textContent = tr("exam_enter_btn", null, "🎓 الدخول إلى اختبار الشهادة");
+        msg.style.color = "#2e7d32";
+        msg.textContent = tr("exam_unlocked_msg", null, "✓ أحسنت! أتممت الكتاب والتدريبات، يمكنك الآن دخول الاختبار.");
+      } else {
+        localStorage.removeItem("miras_book_completed");
+        btn.style.background = "#9aa5b1";
+        btn.style.pointerEvents = "none";
+        btn.style.opacity = "0.7";
+        btn.textContent = tr("exam_locked_btn", null, "🔒 اختبار الشهادة (مغلق)");
+        msg.style.color = "#c62828";
+        msg.textContent = tr("exam_lock_pct", { pct: nFmt(percent) }, `🔒 يجب إكمال جميع الأبواب والتدريبات (١٠٠٪) لفتح الاختبار — إنجازك الحالي: ${percent}٪`);
+      }
+    }
   </script>
-<script src="js/supabase.min.js"></script>
-<script src="js/supabase-client.js?v=11"></script>
-<script src="js/student.js?v=13"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => r.unregister());
+  <script src="js/supabase.min.js"></script>
+  <script src="js/supabase-client.js?v=11"></script>
+  <script src="js/student.js?v=16"></script>
+  <script src="js/leaderboard.js?v=4"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister());
+        });
       });
-    });
-  }
-</script>
+    }
+  </script>
 
 </body>
 </html>
