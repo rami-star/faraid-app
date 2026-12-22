@@ -7,10 +7,10 @@
 
   const TIERS = [
     { id: 0, name: "مبتدئ في الفرائض",  min: 0,    max: 249,      fill: "#b87333", stroke: "#8c531e", bg: "#fdf3e7", txt: "#7c4716" },
-    { id: 1, name: "طالب فروض",         min: 250,  max: 599,      fill: "#7b8fa6", stroke: "#55687d", bg: "#eef3f8", txt: "#3e5166" },
-    { id: 2, name: "متقن للتصحيح",      min: 600,  max: 1099,     fill: "#d49b27", stroke: "#9c6d11", bg: "#fef7e3", txt: "#8a5f08" },
-    { id: 3, name: "متقن للمناسخات",    min: 1100, max: 1799,     fill: "#1e8449", stroke: "#145a32", bg: "#eafaf1", txt: "#166534" },
-    { id: 4, name: "متمكّن في الفرائض", min: 1800, max: Infinity, fill: "#1d56d8", stroke: "#133a96", bg: "#e3edff", txt: "#1540a8" }
+    { id: 1, name: "طالب في الفرائض",   min: 250,  max: 599,      fill: "#7b8fa6", stroke: "#55687d", bg: "#eef3f8", txt: "#3e5166" },
+    { id: 2, name: "مجتهد في الفرائض",  min: 600,  max: 1099,     fill: "#d49b27", stroke: "#9c6d11", bg: "#fef7e3", txt: "#8a5f08" },
+    { id: 3, name: "متقدّم في الفرائض", min: 1100, max: Infinity, fill: "#1e8449", stroke: "#145a32", bg: "#eafaf1", txt: "#166534" },
+    { id: 4, name: "متمكّن في الفرائض", min: null, max: Infinity, requiresAllChapters: true, fill: "#1d56d8", stroke: "#133a96", bg: "#e3edff", txt: "#1540a8" }
   ];
 
   const AVATAR_COLORS = ["#1d56d8", "#1e8449", "#b45309", "#7c3aed", "#be123c", "#0e7490", "#4338ca", "#047857"];
@@ -30,12 +30,19 @@
   let selectedTier = null;
   let countdownTimer = null;
 
-  function getTier(xp) {
+  function getTier(xp, completedAll) {
+    if (completedAll) return TIERS[4];
     const val = Number(xp || 0);
     for (let i = TIERS.length - 1; i >= 0; i--) {
+      if (TIERS[i].requiresAllChapters) continue;
       if (val >= TIERS[i].min) return TIERS[i];
     }
     return TIERS[0];
+  }
+
+  function isTierUnlocked(tier, totalXp, completedAll) {
+    if (tier.requiresAllChapters) return !!completedAll;
+    return totalXp >= tier.min;
   }
 
   function avatarColor(name) {
@@ -265,16 +272,34 @@
 
     const me = lastData.me || {};
     const totalXp = Number(me.total_xp || 0);
-    const curTier = getTier(totalXp);
+    const myTrainingPct = Math.min(100, Math.max(0, Math.round(Number(me.training_percent || 0))));
+    const myCompletedAll = Boolean(me.completed_all || myTrainingPct >= 100);
+    const curTier = getTier(totalXp, myCompletedAll);
     const shownTier = selectedTier !== null ? TIERS[selectedTier] : curTier;
     const nextTier = TIERS[curTier.id + 1] || null;
-    const pct = nextTier
-      ? Math.min(100, Math.round(((totalXp - curTier.min) / (nextTier.min - curTier.min)) * 100))
-      : 100;
+    const pct = !nextTier
+      ? 100
+      : (nextTier.requiresAllChapters
+          ? myTrainingPct
+          : Math.min(100, Math.round(((totalXp - curTier.min) / (nextTier.min - curTier.min)) * 100)));
 
     let tierHint = "";
     if (selectedTier !== null && selectedTier !== curTier.id) {
-      if (totalXp >= shownTier.min) {
+      if (shownTier.requiresAllChapters) {
+        if (myCompletedAll) {
+          tierHint = tr(
+            "lb_tier_all_opened",
+            { name: tierName(shownTier) },
+            `✓ فتحتَ مرتبة «${tierName(shownTier)}» بإتمام الأبواب الـ ٢٥ كاملةً.`
+          );
+        } else {
+          tierHint = tr(
+            "lb_tier_all_locked",
+            { name: tierName(shownTier), pct: ar(myTrainingPct) },
+            `🔒 مرتبة «${tierName(shownTier)}» تُفتح عند إتمام الأبواب الـ ٢٥ كاملةً — إنجازك الحالي: ${ar(myTrainingPct)}٪.`
+          );
+        }
+      } else if (totalXp >= shownTier.min) {
         tierHint = tr(
           "lb_tier_opened",
           { name: tierName(shownTier), n: fmtNum(shownTier.min) },
@@ -288,17 +313,25 @@
         );
       }
     } else if (nextTier) {
-      tierHint = tr(
-        "lb_tier_next",
-        { rem: fmtNum(nextTier.min - totalXp), name: tierName(nextTier) },
-        `متبقي ${fmtNum(nextTier.min - totalXp)} نقطة للترقّي إلى مرتبة «${tierName(nextTier)}».`
-      );
+      if (nextTier.requiresAllChapters) {
+        tierHint = tr(
+          "lb_tier_next_all",
+          { name: tierName(nextTier), pct: ar(myTrainingPct) },
+          `أكمل الأبواب الـ ٢٥ (١٠٠٪) للترقّي إلى مرتبة «${tierName(nextTier)}» — إنجازك الحالي: ${ar(myTrainingPct)}٪.`
+        );
+      } else {
+        tierHint = tr(
+          "lb_tier_next",
+          { rem: fmtNum(nextTier.min - totalXp), name: tierName(nextTier) },
+          `متبقي ${fmtNum(nextTier.min - totalXp)} نقطة للترقّي إلى مرتبة «${tierName(nextTier)}».`
+        );
+      }
     } else {
       tierHint = tr("lb_tier_max", null, "🏆 بلغتَ أعلى مرتبة علمية في التطبيق، بارك الله في علمك!");
     }
 
     const hexHtml = TIERS.map(t => {
-      const unlocked = totalXp >= t.min;
+      const unlocked = isTierUnlocked(t, totalXp, myCompletedAll);
       const isCur = t.id === curTier.id;
       const isSel = selectedTier === t.id;
       return `<button type="button" class="lb-hex-btn ${isSel ? "sel" : ""}" data-tier="${t.id}" title="${esc(tierName(t))}">
@@ -310,7 +343,7 @@
     const meTagHtml = `<span class="lb-me-tag">${esc(tr("lb_me_tag", null, "أنت"))}</span>`;
     const listHtml = entries.length
       ? entries.map(row => {
-          const t = getTier(row.total_xp);
+          const t = getTier(row.total_xp, Boolean(row.completed_all));
           const topCls = row.rank <= 3 ? ` top-${row.rank}` : "";
           const meCls = row.is_me ? " is-me" : "";
           return `

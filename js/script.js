@@ -480,7 +480,7 @@ function unmergeCell(cell) {
 }
 
 function checkMandatoryMerge(g, i, item, table, started, paint = true) {
-  const rows = getMiRows(table);
+  const rows = getMiRows(table).filter(r => !r.td.classList.contains("f-aux") && !!r.td.querySelector(".mi[data-k]"));
   const required = item.merge || [];
   const actual = [];
   rows.forEach((r, idx) => {
@@ -1264,10 +1264,18 @@ document.addEventListener("click", e => {
     const isZeroMark = v => v === "" || v === "." || v === "-" || v === "ـ" || v === "—";
 
     const evaluate = (sol, paint) => {
-      const checkEl = (el, v) => (paint ? mark(el, v) : v);
+      let errs = 0;
+      let matched = 0;
+      const checkEl = (el, v, isFilled = false) => {
+        if (paint) mark(el, v);
+        if (!v) errs++;
+        else if (isFilled) matched++;
+        return v;
+      };
 
       /* ١. فحص أصل/جامعة المسألة النهائية (t) */
-      let isOk = checkEl(tEl, !!tEl && String(tEl.value || "").trim() !== "" && nv(tEl.value) === sol.t);
+      const tRaw = tEl ? String(tEl.value || "").trim() : "";
+      let isOk = checkEl(tEl, !!tEl && tRaw !== "" && nv(tRaw) === sol.t, tRaw !== "");
 
       /* ٢. فحص سهام وفروض الورثة النهائية (s0, s1... / m0, m1...) مع دعم تعدد الرموز بـ | وقبول ع مكان ب */
       (sol.hs || []).forEach(([n, s, m], k) => {
@@ -1275,7 +1283,7 @@ document.addEventListener("click", e => {
           const qs = qsFn(k);
           const rawS = qs ? String(qs.value || "").trim() : "";
           const okS = !!qs && ((s === 0 && isZeroMark(rawS)) || (rawS !== "" && nv(rawS) === s));
-          isOk = checkEl(qs, okS) && isOk;
+          isOk = checkEl(qs, okS, rawS !== "") && isOk;
         }
         if (m) {
           const mc = qm(k);
@@ -1284,7 +1292,7 @@ document.addEventListener("click", e => {
             const o = ns(opt);
             return uM === o || (o === "ب" && uM === "ع");
           });
-          isOk = checkEl(mc, okM) && isOk;
+          isOk = checkEl(mc, okM, uM !== "") && isOk;
         }
       });
 
@@ -1299,11 +1307,11 @@ document.addEventListener("click", e => {
           const okStr = val.split("|").some(opt =>
             opt === "" ? raw === "" : (uVal !== "" && (uVal === norm(opt) || (opt === "0" && nv(raw) === 0)))
           );
-          isOk = checkEl(el, okStr) && isOk;
+          isOk = checkEl(el, okStr, raw !== "") && isOk;
         } else if (val === 0) {
-          isOk = checkEl(el, isZeroMark(raw) || nv(raw) === 0) && isOk;
+          isOk = checkEl(el, isZeroMark(raw) || nv(raw) === 0, raw !== "") && isOk;
         } else {
-          isOk = checkEl(el, raw !== "" && nv(raw) === val) && isOk;
+          isOk = checkEl(el, raw !== "" && nv(raw) === val, raw !== "") && isOk;
         }
       });
 
@@ -1311,8 +1319,14 @@ document.addEventListener("click", e => {
       if (table && (started || (sol.merge && sol.merge.length) || (sol.mergeS && sol.mergeS.length))) {
         const mergeOk = checkMandatoryMerge(g, i, sol, table, started, paint);
         const mergeSOk = checkMandatoryMergeS(g, i, sol, table, started, paint);
-        if (!mergeOk || !mergeSOk) {
+        if (!mergeOk) {
           isOk = false;
+          errs++;
+          if (started && paint) bad = true;
+        }
+        if (!mergeSOk) {
+          isOk = false;
+          errs++;
           if (started && paint) bad = true;
         }
       }
@@ -1330,19 +1344,35 @@ document.addEventListener("click", e => {
           if (sol.hs && sol.hs[idx] && sol.hs[idx][2]) return;
         }
         const hasVal = el.matches && el.matches(".mi") ? !!(el.dataset.v || "") : String(el.value || "").trim() !== "";
-        if (hasVal) isOk = checkEl(el, false) && isOk;
+        if (hasVal) isOk = checkEl(el, false, false) && isOk;
       });
 
-      return isOk;
+      return { ok: isOk, errs, matched };
     };
 
     const solutions = Array.isArray(x.alts) && x.alts.length ? [x, ...x.alts] : [x];
     let good = false;
+    let bestSol = x;
     if (solutions.length === 1) {
-      good = evaluate(x, true);
+      good = evaluate(x, true).ok;
     } else {
-      good = solutions.some(sol => evaluate(sol, false));
-      if (!good) evaluate(x, true);
+      let bestRes = null;
+      for (const sol of solutions) {
+        const res = evaluate(sol, false);
+        if (res.ok) {
+          good = true;
+          bestSol = sol;
+          break;
+        }
+        if (!bestRes || res.errs < bestRes.errs || (res.errs === bestRes.errs && res.matched > bestRes.matched)) {
+          bestRes = res;
+          bestSol = sol;
+        }
+      }
+      if (!good) {
+        if (!started) bestSol = x;
+        evaluate(bestSol, true);
+      }
     }
     if (good) ok++;
 
@@ -1356,7 +1386,7 @@ document.addEventListener("click", e => {
       if (strikeEl) {
         const k = strikeEl.dataset.k;
         const rawS = String(strikeEl.value || "").trim();
-        const expS = x.c && x.c[k];
+        const expS = bestSol.c && bestSol.c[k];
         const shouldStrike = rawS !== "" && expS !== undefined && nv(rawS) === expS;
         strikeEl.classList.toggle("is-struck", shouldStrike);
       }
@@ -1617,7 +1647,7 @@ document.addEventListener("click", e => {
       const val = String(el.value || "").trim();
       if (val !== "") data[fieldKey(el)] = val;
       const td = el.closest("td");
-      if (td && td.style.display !== "none" && (td.rowSpan || 1) > 1 && /^[sh]\d+$/.test(el.dataset.k || "")) {
+      if (td && td.style.display !== "none" && (td.rowSpan || 1) > 1 && (/^[sh]\d+$/.test(el.dataset.k || "") || !!el.dataset.mergeCol)) {
         data["__s|" + fieldKey(el)] = td.rowSpan;
       }
     });

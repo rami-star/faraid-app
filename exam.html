@@ -413,38 +413,46 @@
       position: relative; width: 100%; max-width: 820px; margin: 12px auto;
       container-type: inline-size;
       font-family: "Amiri", "Traditional Arabic", serif;
-      color: #3a2310; font-weight: 700;
+      color: #16241d; font-weight: 700;
     }
     .cert-box img { width: 100%; display: block; border-radius: 6px; }
     .cert-field { position: absolute; text-align: center; white-space: nowrap; line-height: 1.15; }
 
     #cert-name {
-      top: 45.1%; right: 22.0%; width: 65.5%;
+      top: 50.6%; right: 27.1%; width: 38.2%;
       transform: translateY(-50%);
       font-family: "Amiri", "Traditional Arabic", serif;
-      font-size: 3.15cqw;
-      color: #3a2310;
+      font-size: 3.10cqw;
+      color: #16241d;
+      direction: rtl;
+      text-align: right;
+    }
+    #cert-nationality {
+      top: 50.6%; right: 72.3%; width: 19.0%;
+      transform: translateY(-50%);
+      font-family: "Amiri", "Traditional Arabic", serif;
+      font-size: 2.80cqw;
+      color: #16241d;
       direction: rtl;
       text-align: right;
     }
     #cert-serial {
-      top: 15.6%; left: 13.5%;
-      font-size: 1.45cqw;
-      color: #5a422c;
-      direction: rtl;
-      text-align: left;
+      top: 15.4%; right: 18.4%; width: 21.0%;
+      transform: translateY(-50%);
+      font-family: "Amiri", "Traditional Arabic", serif;
+      font-size: 1.55cqw;
+      color: #1f2b24;
+      direction: ltr;
+      text-align: right;
     }
     #cert-date {
-      top: 81.2%; left: 62.7%; width: 12.8%;
+      top: 13.6%; left: 10.6%; width: 23.0%;
       font-family: "Amiri", "Traditional Arabic", serif;
-      font-size: 1.24cqw;
-      line-height: 1.72;
-      color: #133d68;
+      font-size: 1.18cqw;
+      line-height: 1.55;
+      color: #24332a;
       direction: rtl;
       text-align: center;
-    }
-    #cert-date .cd-title {
-      font-weight: 700;
     }
     #cert-date .cd-line {
       white-space: nowrap;
@@ -535,11 +543,11 @@
 
   <div id="cert-section">
     <div id="cert-print-area" class="cert-box">
-      <img src="./images/certificate_electronic.jpg?v=4" alt="إجازة في علم الفرائض">
+      <img src="./images/certificate_electronic.jpg?v=5" alt="شهادة إتمام علم الفرائض">
       <div id="cert-name" class="cert-field"></div>
+      <div id="cert-nationality" class="cert-field"></div>
       <div id="cert-serial" class="cert-field"></div>
       <div id="cert-date" class="cert-field">
-        <div class="cd-title">تحريراً في</div>
         <div class="cd-line" id="cert-hijri"></div>
         <div class="cd-line" id="cert-greg"></div>
       </div>
@@ -606,13 +614,13 @@
     window._exToastTimer = setTimeout(() => t.classList.remove("show"), 2200);
   }
 
-  function showApprovedCertificate(cert, studentName) {
+  function showApprovedCertificate(cert, studentName, studentNationality) {
     const certSec = document.getElementById("cert-section");
     if (!certSec) return;
 
     const dt = cert.reviewed_at ? new Date(cert.reviewed_at) : new Date();
-    const gregDate = `الموافق ${arNum(dt.getDate())} / ${arNum(dt.getMonth() + 1)} عام ${arNum(dt.getFullYear())} م`;
-    let hijriDate = "";
+    const gregCore = `${arNum(dt.getDate())} / ${arNum(dt.getMonth() + 1)} / ${arNum(dt.getFullYear())} م`;
+    let hijriCore = "";
     const formatHijri = (cal) => {
       const parts = new Intl.DateTimeFormat(`ar-SA-u-ca-${cal}`, {
         day: "numeric", month: "numeric", year: "numeric"
@@ -620,32 +628,45 @@
       const d = parts.find(p => p.type === "day")?.value || "";
       const m = parts.find(p => p.type === "month")?.value || "";
       const y = parts.find(p => p.type === "year")?.value || "";
-      return (d && m && y) ? `${arNum(d)} / ${arNum(m)} عام ${arNum(y)} هـ` : "";
+      return (d && m && y) ? `${arNum(d)} / ${arNum(m)} / ${arNum(y)} هـ` : "";
     };
-    try { hijriDate = formatHijri("islamic-umalqura"); } catch (_) {}
-    if (!hijriDate) {
-      try { hijriDate = formatHijri("islamic"); } catch (_) {}
+    try { hijriCore = formatHijri("islamic-umalqura"); } catch (_) {}
+    if (!hijriCore) {
+      try { hijriCore = formatHijri("islamic"); } catch (_) {}
     }
 
     const nameEl = document.getElementById("cert-name");
     const cleanName = (studentName || "").trim();
     nameEl.textContent = cleanName;
-    nameEl.style.fontSize = cleanName.length > 34 ? "2.35cqw" : (cleanName.length > 26 ? "2.75cqw" : "");
+    nameEl.style.fontSize = cleanName.length > 34
+      ? "2.10cqw"
+      : (cleanName.length > 26 ? "2.50cqw" : (cleanName.length > 20 ? "2.80cqw" : ""));
+
+    const natEl = document.getElementById("cert-nationality");
+    if (natEl) {
+      const cleanNat = (studentNationality || "").trim();
+      natEl.textContent = cleanNat;
+      natEl.style.fontSize = cleanNat.length > 16 ? "2.05cqw" : (cleanNat.length > 11 ? "2.40cqw" : "");
+    }
 
     const serEl = document.getElementById("cert-serial");
-    if (serEl) serEl.textContent = cert.serial_number ? `الرقم التسلسلي: ${cert.serial_number}` : "";
+    if (serEl) {
+      const serTxt = String(cert.serial_number || "").trim();
+      serEl.textContent = serTxt;
+      serEl.style.direction = /[؀-ۿ]/.test(serTxt) ? "rtl" : "ltr";
+    }
 
     const hijriEl = document.getElementById("cert-hijri");
-    if (hijriEl) hijriEl.textContent = hijriDate;
     const gregEl = document.getElementById("cert-greg");
-    if (gregEl) gregEl.textContent = gregDate;
+    if (hijriEl) hijriEl.textContent = hijriCore ? `تحريراً في ${hijriCore}` : "";
+    if (gregEl) gregEl.textContent = hijriCore ? `الموافق ${gregCore}` : `تحريراً في ${gregCore}`;
 
     certSec.style.display = "block";
 
     document.documentElement.classList.add("cert-ready");
     if (document.documentElement.classList.contains("cert-mode")) {
       const h1 = document.querySelector(".top-bar h1");
-      if (h1) h1.textContent = "الإجازة في علم الفرائض";
+      if (h1) h1.textContent = "شهادة إتمام علم الفرائض";
     }
   }
 
@@ -1376,11 +1397,12 @@
 
       const { data: profRow } = await window.sb
         .from("profiles")
-        .select("full_name")
+        .select("full_name, nationality")
         .eq("id", certRow.user_id)
         .single();
 
       const studentFullName = (profRow?.full_name || "").trim();
+      const studentNationality = (profRow?.nationality || "").trim();
       if (!studentFullName) {
         alert("اسم الطالب غير مسجّل في ملفه الشخصي.");
         location.replace("admin.html");
@@ -1396,7 +1418,7 @@
           };
 
       document.title = `شهادة — ${studentFullName}`;
-      showApprovedCertificate(displayCert, studentFullName);
+      showApprovedCertificate(displayCert, studentFullName, studentNationality);
 
       document.querySelector(".tabs").style.display = "none";
       document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
@@ -1409,7 +1431,7 @@
           const note = document.createElement("div");
           note.className = "cert-preview-note";
           note.style.cssText = "background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:12px;text-align:center;font-weight:700;font-size:14px;";
-          note.textContent = `👁️ معاينة الشهادة قبل الاعتماد — الاسم المسجّل للطالب: ${studentFullName}`;
+          note.textContent = `👁️ معاينة الشهادة قبل الاعتماد — الاسم: ${studentFullName}${studentNationality ? " — الجنسية: " + studentNationality : ""}`;
           box.parentElement.insertBefore(note, box);
         }
       }
@@ -1434,9 +1456,23 @@
     if (isStudentCertView) {
       const cert = await window.MirasStudent.getCertificate();
       if (cert && cert.status === "approved") {
-        const studentFullName = (st?.full_name || st?.name || "").trim();
+        let studentFullName = (st?.full_name || st?.name || "").trim();
+        let studentNationality = (st?.nationality || "").trim();
+        if (!studentNationality && window.sb && st?.id) {
+          try {
+            const { data: p } = await window.sb
+              .from("profiles")
+              .select("full_name, nationality")
+              .eq("id", st.id)
+              .single();
+            if (p) {
+              if (!studentFullName && p.full_name) studentFullName = p.full_name.trim();
+              if (p.nationality) studentNationality = p.nationality.trim();
+            }
+          } catch (_) {}
+        }
         document.title = `شهادة — ${studentFullName}`;
-        showApprovedCertificate(cert, studentFullName);
+        showApprovedCertificate(cert, studentFullName, studentNationality);
         document.querySelector(".tabs").style.display = "none";
         document.querySelectorAll(".sec, .footer-actions").forEach(el => el.style.display = "none");
         return;
@@ -2020,7 +2056,7 @@
         if (res.ok && res.cert && res.cert.status === "approved") {
           statusMsg = "مبارك! شهادتك معتمدة وجاهزة للطباعة أدناه.";
           const stNow = window.MirasStudent.get();
-          showApprovedCertificate(res.cert, stNow?.full_name || stNow?.name || "");
+          showApprovedCertificate(res.cert, stNow?.full_name || stNow?.name || "", stNow?.nationality || "");
         } else if (res.ok && res.alreadyExists) {
           statusMsg = "مبارك! درجتك مستحقة للشهادة، وطلبك مسجّل بالفعل وقيد المراجعة من الإدارة.";
           if (certSec) certSec.style.display = "none";
