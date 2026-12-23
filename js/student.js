@@ -284,7 +284,7 @@
     const style = document.createElement("style");
     style.id = "st-inline-css";
     style.textContent = `
-      #st-announce{max-width:960px;margin:8px auto 0;padding:10px 14px;background:#fff8e1;border:1px solid #f5d061;border-radius:10px;color:#7a4f01;font-size:13.5px;font-weight:700;line-height:1.6;direction:rtl;text-align:right;font-family:"Tajawal","Segoe UI",sans-serif;display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}
+      #st-announce{margin:0 0 14px;padding:12px 14px;background:#fff8e1;border:1px solid #f5d061;border-radius:16px;color:#7a4f01;font-size:13.5px;font-weight:700;line-height:1.6;text-align:start;font-family:"Tajawal","Segoe UI",sans-serif;display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.02)}
       a#st-announce{cursor:pointer;transition:background .15s ease,transform .15s ease}
       a#st-announce:active{transform:scale(.99);background:#fef0c7}
       #st-announce .st-ann-cta{flex-shrink:0;background:#1b4d3e;color:#fff;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:800;white-space:nowrap}
@@ -739,8 +739,9 @@
 
   function renderAnnouncement() {
     let box = document.getElementById("st-announce");
+    const accountView = document.getElementById("accountView");
     const raw = String(appSettings.announcement || "").trim();
-    if (!isHomePage() || !raw) {
+    if (!accountView || !raw) {
       if (box) box.remove();
       return;
     }
@@ -765,9 +766,12 @@
     if (!box) {
       box = document.createElement(desiredTag.toLowerCase());
       box.id = "st-announce";
-      document.body.prepend(box);
+      accountView.prepend(box);
+    } else if (box.parentElement !== accountView) {
+      accountView.prepend(box);
     }
 
+    box.dir = getDir();
     box.textContent = "";
     const textSpan = document.createElement("span");
     textSpan.textContent = "📢 " + (textOnly || tr("st_ann_default", null, "يتوفر تحديث جديد للتطبيق على متجر Google Play"));
@@ -817,9 +821,7 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "st-bar";
-      const ann = document.getElementById("st-announce");
-      if (ann) ann.insertAdjacentElement("afterend", bar);
-      else document.body.prepend(bar);
+      document.body.prepend(bar);
     }
 
     bar.innerHTML = `
@@ -1488,6 +1490,11 @@
         onAuthUpdated();
         if (currentProfile && !isCertPreview) syncProgress();
       });
+      window.Capacitor.Plugins.App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive && currentProfile && !isCertPreview) {
+          claimDailyXp();
+        }
+      });
     }
     await Promise.all([loadAppSettings(), loadUserAndProfile()]);
     onAuthUpdated();
@@ -1509,6 +1516,12 @@
     onAuthUpdated();
     if (currentProfile) {
       syncProgress();
+      claimDailyXp();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && currentProfile && !isCertPreview) {
       claimDailyXp();
     }
   });
