@@ -439,8 +439,9 @@
     }
 
     var st = loadState();
-    if (st[g] && st[g].total === L.length && st[g].ok > 0) {
-      return { ok: st[g].ok, total: st[g].total, prev: st[g].ok === st[g].total };
+    if (st[g] && st[g].total === L.length && (st[g].ok > 0 || st[g].done)) {
+      var savedOk = st[g].done ? st[g].total : st[g].ok;
+      return { ok: savedOk, total: st[g].total, prev: savedOk === st[g].total };
     }
 
     return { ok: 0, total: L.length };
@@ -608,18 +609,21 @@
       if (shouldSync && clickedGroup === "g1") {
         var st1 = loadState();
         var tot1 = document.querySelectorAll(".qz-card").length || 30;
-        var ok1 = d1 ? tot1 : document.querySelectorAll(".qz-card.ok").length;
+        var curOk1 = document.querySelectorAll(".qz-card.ok").length;
+        var isDoneNow1 = (tot1 > 0 && curOk1 === tot1);
         var wasBab1Done = !!(st1._bab1Done || (st1.g1 && st1.g1.done));
-        if (!d1) {
+        var prevOk1 = (st1.g1 && st1.g1.total === tot1) ? (Number(st1.g1.ok) || 0) : 0;
+        var bestOk1 = (wasBab1Done || isDoneNow1 || d1) ? tot1 : Math.max(curOk1, prevOk1);
+        if (!isDoneNow1) {
           sessionHadErr["g1"] = true;
-          st1._bab1HadErr = true;
+          if (!wasBab1Done) st1._bab1HadErr = true;
         }
-        var perfect1 = d1 && (wasBab1Done ? !sessionHadErr["g1"] : !(st1._bab1HadErr || sessionHadErr["g1"]));
-        st1.g1 = { ok: Math.max(ok1, (st1.g1 && st1.g1.ok) || 0), total: tot1, done: !!d1 || wasBab1Done };
-        if (d1) st1._bab1Done = true;
+        var perfect1 = isDoneNow1 && (wasBab1Done ? !sessionHadErr["g1"] : !(st1._bab1HadErr || sessionHadErr["g1"]));
+        st1.g1 = { ok: bestOk1, total: tot1, done: !!(isDoneNow1 || wasBab1Done || d1) };
+        if (st1.g1.done) st1._bab1Done = true;
         saveState(st1);
-        if (ok1 > 0 && (!wasBab1Done || touchedGroups["g1"]) && window.MirasStudent && window.MirasStudent.awardTrainingXp) {
-          window.MirasStudent.awardTrainingXp(curN || 1, "g1", ok1, tot1, perfect1);
+        if (bestOk1 > 0 && (!wasBab1Done || (perfect1 && touchedGroups["g1"])) && window.MirasStudent && window.MirasStudent.awardTrainingXp) {
+          window.MirasStudent.awardTrainingXp(curN || 1, "g1", bestOk1, tot1, perfect1);
         }
       }
       if (shouldSync && d1 && !wasUnitDone) showChapterCongrats(curN);
@@ -637,45 +641,49 @@
     groups.forEach(function (g) {
       var r = compute(g);
       if (!r) { allDone = false; return; }
-      if (r.ok === 0 && state[g] && state[g].ok === state[g].total && state[g].total === r.total) {
-        r = { ok: state[g].ok, total: state[g].total, prev: true };
-      }
-      var wasDone = !!(state[g] && state[g].done);
-      var prevHadErr = !!(state[g] && state[g].hadErr);
 
-      state[g] = { ok: r.ok, total: r.total, hadErr: prevHadErr };
-      if (r.ok === r.total || wasDone) { state[g].done = true; }
+      var prevOk = (state[g] && state[g].total === r.total) ? (Number(state[g].ok) || 0) : 0;
+      var wasDone = !!(state[g] && (state[g].done || (state[g].total === r.total && prevOk === r.total)));
+      var prevHadErr = !!(state[g] && state[g].hadErr);
+      var isDoneNow = (r.total > 0 && r.ok === r.total);
+      var bestOk = wasDone ? r.total : Math.max(r.ok, prevOk);
+
+      if (r.ok === 0 && wasDone) {
+        r = { ok: r.total, total: r.total, prev: true };
+      }
+
+      state[g] = { ok: bestOk, total: r.total, hadErr: prevHadErr };
+      if (isDoneNow || wasDone) { state[g].done = true; }
       doneMap[g] = !!state[g].done;
 
       if (shouldSync && g === clickedGroup && !r.prev) {
-        var isDoneNow = (r.total > 0 && r.ok === r.total);
         if (!isDoneNow) {
           sessionHadErr[g] = true;
           if (!wasDone) state[g].hadErr = true;
         }
         var isPerfect = isDoneNow && (wasDone ? !sessionHadErr[g] : (!prevHadErr && !sessionHadErr[g]));
-        if (r.ok > 0 && (!wasDone || touchedGroups[g]) && curN && window.MirasStudent && window.MirasStudent.awardTrainingXp) {
-          window.MirasStudent.awardTrainingXp(curN, g, r.ok, r.total, isPerfect);
+        if (bestOk > 0 && (!wasDone || (isPerfect && touchedGroups[g])) && curN && window.MirasStudent && window.MirasStudent.awardTrainingXp) {
+          window.MirasStudent.awardTrainingXp(curN, g, bestOk, r.total, isPerfect);
         }
       }
 
-      var pct = r.total ? Math.round(r.ok * 100 / r.total) : 0;
+      var pct = r.total ? Math.round(bestOk * 100 / r.total) : 0;
 
       var el = document.querySelector('.prog[data-group="' + g + '"]');
       if (el) {
         var txt = el.querySelector(".prog-txt");
         var fill = el.querySelector(".prog-fill");
         if (txt) {
-          txt.textContent = r.prev
+          txt.textContent = (r.prev || (wasDone && !isDoneNow))
             ? tr("pg_done_prev", null, "أتممت هذا التدريب سابقاً بشكل كامل ✓")
-            : tr("pg_score_txt", { ok: ar(r.ok), total: ar(r.total), pct: ar(pct) }, "أجبت بشكل صحيح: " + ar(r.ok) + " من " + ar(r.total) + " — " + ar(pct) + "٪");
+            : tr("pg_score_txt", { ok: ar(bestOk), total: ar(r.total), pct: ar(pct) }, "أجبت بشكل صحيح: " + ar(bestOk) + " من " + ar(r.total) + " — " + ar(pct) + "٪");
         }
         if (fill) fill.style.width = pct + "%";
         el.classList.remove("low", "mid", "full");
         el.classList.add(pct === 100 ? "full" : (pct >= 50 ? "mid" : "low"));
       }
 
-      var done = r.ok === r.total;
+      var done = !!state[g].done;
       if (!done) allDone = false;
 
       document.querySelectorAll('.tr-gate[data-group="' + g + '"]').forEach(function (gate) {

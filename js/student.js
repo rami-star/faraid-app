@@ -35,6 +35,8 @@
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
+      bestExamScore = null;
+      bestTrainingPercent = 0;
       location.replace("admin.html");
       return true;
     }
@@ -43,6 +45,8 @@
 
   let currentUser = null;
   let currentProfile = null;
+  let bestExamScore = null;
+  let bestTrainingPercent = 0;
   let appSettings = {
     announcement: "",
     min_exam_score: 90,
@@ -151,7 +155,26 @@
         if (k.startsWith("miras_prog_") && val && typeof val === "object") {
           try {
             const existing = JSON.parse(localStorage.getItem(k) || "{}");
-            const merged = Object.assign({}, existing, val);
+            const merged = Object.assign({}, existing);
+            Object.entries(val).forEach(([g, cloudItem]) => {
+              const localItem = existing[g];
+              if (cloudItem && typeof cloudItem === "object" && localItem && typeof localItem === "object") {
+                const total = Number(cloudItem.total || localItem.total || 0);
+                const done = !!(localItem.done || cloudItem.done);
+                const maxOk = Math.max(Number(localItem.ok || 0), Number(cloudItem.ok || 0));
+                merged[g] = Object.assign({}, localItem, cloudItem, {
+                  total: total || cloudItem.total || localItem.total,
+                  ok: (done && total > 0) ? total : maxOk,
+                  done
+                });
+              } else if (typeof cloudItem === "boolean" && typeof localItem === "boolean") {
+                merged[g] = localItem || cloudItem;
+              } else if (localItem === undefined) {
+                merged[g] = cloudItem;
+              } else if (cloudItem && typeof cloudItem === "object") {
+                merged[g] = cloudItem;
+              }
+            });
             localStorage.setItem(k, JSON.stringify(merged));
           } catch (_) {}
         }
@@ -424,6 +447,8 @@
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
+      bestExamScore = null;
+      bestTrainingPercent = 0;
       alert("عذراً، هذا الحساب موقوف حالياً. يرجى التواصل مع الإدارة.");
       return;
     }
@@ -443,6 +468,8 @@
     const lastUid = localStorage.getItem("miras_last_uid");
     if (lastUid && lastUid !== currentUser.id) {
       clearLocalProgress();
+      bestExamScore = null;
+      bestTrainingPercent = 0;
     }
     localStorage.setItem("miras_last_uid", currentUser.id);
 
@@ -453,8 +480,17 @@
         .select("*")
         .eq("user_id", currentUser.id)
         .single();
-      if (prog && prog.progress_data) {
-        applyCloudProgress(prog.progress_data);
+      if (prog) {
+        if (prog.exam_score !== null && prog.exam_score !== undefined && !isNaN(Number(prog.exam_score))) {
+          const cloudExam = Number(prog.exam_score);
+          bestExamScore = (bestExamScore === null) ? cloudExam : Math.max(bestExamScore, cloudExam);
+        }
+        if (prog.training_percent !== null && prog.training_percent !== undefined && !isNaN(Number(prog.training_percent))) {
+          bestTrainingPercent = Math.max(bestTrainingPercent, Number(prog.training_percent));
+        }
+        if (prog.progress_data) {
+          applyCloudProgress(prog.progress_data);
+        }
       }
     } catch (_) {}
   }
@@ -510,7 +546,8 @@
     if (["owner", "super_admin"].includes(currentProfile.role)) return false;
 
     const doneCount = countCompletedChapters();
-    const trainingPercent = Math.round((doneCount / 25) * 100);
+    const trainingPercent = Math.max(Math.round((doneCount / 25) * 100), bestTrainingPercent);
+    bestTrainingPercent = trainingPercent;
     const progressData = collectLocalProgress();
 
     const payload = {
@@ -522,7 +559,29 @@
 
     if (extra.examScore !== undefined && extra.examScore !== null && extra.examScore !== "") {
       const numScore = Number(String(extra.examScore).replace(/[^\d.]/g, ""));
-      if (!isNaN(numScore)) payload.exam_score = numScore;
+      if (!isNaN(numScore)) {
+        let prevScore = (bestExamScore !== null && !isNaN(bestExamScore)) ? bestExamScore : null;
+        try {
+          const { data: curRow } = await window.sb
+            .from("student_progress")
+            .select("exam_score, training_percent")
+            .eq("user_id", currentUser.id)
+            .single();
+          if (curRow) {
+            if (curRow.exam_score !== null && curRow.exam_score !== undefined && !isNaN(Number(curRow.exam_score))) {
+              const cloudScore = Number(curRow.exam_score);
+              prevScore = (prevScore === null) ? cloudScore : Math.max(prevScore, cloudScore);
+            }
+            if (curRow.training_percent !== null && curRow.training_percent !== undefined && !isNaN(Number(curRow.training_percent))) {
+              payload.training_percent = Math.max(payload.training_percent, Number(curRow.training_percent));
+              bestTrainingPercent = payload.training_percent;
+            }
+          }
+        } catch (_) {}
+        const finalScore = (prevScore === null) ? numScore : Math.max(numScore, prevScore);
+        payload.exam_score = finalScore;
+        bestExamScore = finalScore;
+      }
     }
 
     try {
@@ -603,6 +662,8 @@
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
+      bestExamScore = null;
+      bestTrainingPercent = 0;
       return { ok: true };
     } catch (err) {
       return { ok: false, error: (err && err.message) ? err.message : "تعذّر الاتصال بالخادم." };
@@ -1413,6 +1474,8 @@
     localStorage.removeItem("miras_last_uid");
     currentUser = null;
     currentProfile = null;
+    bestExamScore = null;
+    bestTrainingPercent = 0;
     location.reload();
   }
 
