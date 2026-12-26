@@ -392,6 +392,58 @@
       cursor: wait;
     }
 
+    /* زر بياناتي القابل للفتح والإغلاق */
+    .acc-profile-toggle {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text-dark);
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+      transition: 0.2s;
+    }
+
+    .acc-profile-toggle:active {
+      transform: scale(0.99);
+    }
+
+    .acc-profile-toggle .acc-chevron {
+      font-size: 0.85rem;
+      color: var(--primary);
+      transition: transform 0.2s ease;
+    }
+
+    .acc-profile-toggle.open {
+      border-radius: 16px 16px 0 0;
+      background: #f8faff;
+    }
+
+    .acc-profile-toggle.open .acc-chevron {
+      transform: rotate(180deg);
+    }
+
+    .acc-profile-body {
+      display: none;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      padding: 18px 20px 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    }
+
+    .acc-profile-body.open {
+      display: block;
+    }
+
     /* شبكة الإحصائيات */
     .stats-grid {
       display: grid;
@@ -628,29 +680,34 @@
         </button>
       </div>
 
-      <!-- ١. بيانات الطالب الكاملة (الاسم، الجنسية، الجوال) -->
-      <div id="acc-profile-card" class="acc-card" style="display:none;">
-        <div class="acc-card-title" data-i18n="acc_profile_title">بياناتي</div>
-        <p class="acc-note" data-i18n="acc_profile_note">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
-        <div class="acc-email-row" id="accEmailRow" style="display:none;">
-          <span data-i18n="acc_email_label">البريد المسجّل:</span>
-          <strong id="accEmailVal" dir="ltr"></strong>
+      <!-- ١. بيانات الطالب الكاملة (زر يُفتح عند الضغط) -->
+      <div id="acc-profile-card" style="display:none; margin-bottom:16px;">
+        <button type="button" id="accProfileToggle" class="acc-profile-toggle" onclick="toggleAccountProfile()" aria-expanded="false">
+          <span>👤 <span data-i18n="acc_profile_title">بياناتي</span></span>
+          <span class="acc-chevron">▼</span>
+        </button>
+        <div id="accProfileBody" class="acc-profile-body">
+          <p class="acc-note" data-i18n="acc_profile_note">يُكتب الاسم الكامل كما ترغب أن يظهر في شهادة إتمام الدورة لاحقاً.</p>
+          <div class="acc-email-row" id="accEmailRow" style="display:none;">
+            <span data-i18n="acc_email_label">البريد المسجّل:</span>
+            <strong id="accEmailVal" dir="ltr"></strong>
+          </div>
+          <form id="accProfileForm" onsubmit="saveAccountProfile(event)">
+            <div class="acc-field">
+              <label for="accFullName" data-i18n="acc_full_name">الاسم الكامل *</label>
+              <input type="text" id="accFullName" required data-i18n-ph="acc_full_name_ph" placeholder="مثال: عبد الله بن محمد السالم">
+            </div>
+            <div class="acc-field">
+              <label for="accNationality" data-i18n="acc_nationality">الجنسية *</label>
+              <input type="text" id="accNationality" required data-i18n-ph="acc_nationality_ph" placeholder="مثال: سعودي">
+            </div>
+            <div class="acc-field">
+              <label for="accPhone" data-i18n="acc_phone">رقم الجوال *</label>
+              <input type="tel" id="accPhone" required dir="ltr" style="text-align:right;" placeholder="05xxxxxxxx">
+            </div>
+            <button type="submit" id="accSaveBtn" class="btn-save-full" data-i18n="acc_save_btn">حفظ البيانات</button>
+          </form>
         </div>
-        <form id="accProfileForm" onsubmit="saveAccountProfile(event)">
-          <div class="acc-field">
-            <label for="accFullName" data-i18n="acc_full_name">الاسم الكامل *</label>
-            <input type="text" id="accFullName" required data-i18n-ph="acc_full_name_ph" placeholder="مثال: عبد الله بن محمد السالم">
-          </div>
-          <div class="acc-field">
-            <label for="accNationality" data-i18n="acc_nationality">الجنسية *</label>
-            <input type="text" id="accNationality" required data-i18n-ph="acc_nationality_ph" placeholder="مثال: سعودي">
-          </div>
-          <div class="acc-field">
-            <label for="accPhone" data-i18n="acc_phone">رقم الجوال *</label>
-            <input type="tel" id="accPhone" required dir="ltr" style="text-align:right;" placeholder="05xxxxxxxx">
-          </div>
-          <button type="submit" id="accSaveBtn" class="btn-save-full" data-i18n="acc_save_btn">حفظ البيانات</button>
-        </form>
       </div>
 
       <!-- ٢. ملخص الإحصائيات الدقيقة -->
@@ -1006,6 +1063,7 @@
         accountView.style.display = "block";
         topLbl.textContent = tr("top_account", null, "حسابي وإحصائيات التعلم");
         renderAccountView();
+        toggleAccountProfile(false);
         computeProgress();
         renderCertStatus();
       } else if (tab === "leaderboard") {
@@ -1028,6 +1086,17 @@
           renderUnits();
         }
       }
+    }
+
+    // فتح وإغلاق قسم «بياناتي» في شاشة حسابي
+    function toggleAccountProfile(forceState) {
+      const btn = document.getElementById("accProfileToggle");
+      const body = document.getElementById("accProfileBody");
+      if (!btn || !body) return;
+      const shouldOpen = (typeof forceState === "boolean") ? forceState : !body.classList.contains("open");
+      body.classList.toggle("open", shouldOpen);
+      btn.classList.toggle("open", shouldOpen);
+      btn.setAttribute("aria-expanded", String(shouldOpen));
     }
 
     // تعبئة وإظهار شاشة «حسابي» بحسب حالة الدخول
@@ -1089,6 +1158,7 @@
         return;
       }
       showToast(tr("toast_saved", null, "✓ تم حفظ البيانات بنجاح"));
+      toggleAccountProfile(false);
     }
 
     // مزامنة يدوية من تبويب «حسابي»
@@ -1266,7 +1336,7 @@
   </script>
   <script src="js/supabase.min.js"></script>
   <script src="js/supabase-client.js?v=11"></script>
-  <script src="js/student.js?v=17"></script>
+  <script src="js/student.js?v=18"></script>
   <script src="js/leaderboard.js?v=5"></script>
   <script>
     if ("serviceWorker" in navigator) {

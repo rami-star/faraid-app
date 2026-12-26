@@ -47,11 +47,14 @@
   let currentProfile = null;
   let bestExamScore = null;
   let bestTrainingPercent = 0;
+  let installedAppVersion = "";
   let appSettings = {
     announcement: "",
     min_exam_score: 90,
     registration_open: true
   };
+
+  const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.rami.faraid";
 
   const nv = s => parseInt(String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
   const toEnDigits = s => String(s ?? "")
@@ -60,6 +63,49 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
+
+  function extractVersion(text) {
+    const normalized = toEnDigits(text);
+    const m = normalized.match(/(?:^|[^\d.])(\d+\.\d+(?:\.\d+)?)(?=$|[^\d.])/);
+    return m ? m[1] : "";
+  }
+
+  function compareSemver(a, b) {
+    const pa = String(a || "").split(".").map(n => parseInt(n, 10) || 0);
+    const pb = String(b || "").split(".").map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const na = pa[i] || 0;
+      const nb = pb[i] || 0;
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    }
+    return 0;
+  }
+
+  async function loadInstalledVersion() {
+    const isNativeAndroid =
+      !!window.Capacitor?.isNativePlatform?.() &&
+      (window.Capacitor?.getPlatform?.() === "android" || /Android/i.test(navigator.userAgent));
+    if (!isNativeAndroid) return;
+    try {
+      if (window.Capacitor?.Plugins?.App?.getInfo) {
+        const info = await window.Capacitor.Plugins.App.getInfo();
+        installedAppVersion = extractVersion(info?.version || "");
+      }
+    } catch (_) {}
+  }
+
+  function getAnnouncementInfo() {
+    const raw = String(appSettings.announcement || "").trim();
+    if (!raw) return null;
+    const isPlay = /play\.google\.com|google\s*play|جوجل\s*بلاي|قوقل\s*بلاي/i.test(raw);
+    const urlMatch = raw.match(/https?:\/\/\S+/i);
+    const linkUrl = urlMatch ? urlMatch[0].replace(/[.,،؛)\]]+$/, "") : "";
+    const textOnly = raw.replace(/https?:\/\/\S+/gi, "").replace(/\s{2,}/g, " ").trim();
+    const version = isPlay ? extractVersion(textOnly) : "";
+    return { raw, isPlay, linkUrl, textOnly, version };
+  }
 
   /* فحص تكرار رقم الجوال عبر دالة Supabase قبل التسجيل أو التعديل */
   async function checkPhoneTaken(phone, excludeId = null) {
@@ -353,6 +399,13 @@
       .st-msg{font-size:13px;font-weight:700;text-align:center;min-height:18px;margin-top:4px;line-height:1.55}
       .st-msg.err{color:#c0392b}
       .st-msg.ok{color:#1e8449}
+      #st-upd-overlay{position:fixed;inset:0;z-index:10050;background:rgba(15,28,46,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px;font-family:"Tajawal","Segoe UI",sans-serif}
+      .st-upd-card{width:min(92vw,390px);background:#fff;border-radius:20px;padding:24px 20px 20px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.28)}
+      .st-upd-icon{width:56px;height:56px;margin:0 auto 12px;border-radius:16px;background:#e3edff;color:#1d56d8;font-size:28px;display:flex;align-items:center;justify-content:center}
+      .st-upd-title{font-size:1.15rem;font-weight:800;color:#121826;margin:0 0 8px}
+      .st-upd-desc{font-size:.92rem;color:#52607a;line-height:1.65;margin:0 0 16px}
+      .st-upd-go{display:block;width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;background:#1d56d8;color:#fff;font-weight:700;font-size:.96rem;text-decoration:none;margin-bottom:8px}
+      .st-upd-later{width:100%;padding:10px 16px;border-radius:12px;border:1px solid #d8e0f0;background:#f8faff;color:#475569;font-weight:700;font-size:.9rem;cursor:pointer;font-family:inherit}
     `;
     document.head.appendChild(style);
   }
@@ -793,7 +846,7 @@
     }
   }
 
-  /* ==================== واجهة الإعلان وشريط الزائر ==================== */
+  /* ==================== واجهة الإعلان الذكي وشريط الزائر ==================== */
   function isHomePage() {
     return !!document.getElementById("mainView") || /(?:^|\/)(?:index\.html)?$/i.test(location.pathname);
   }
@@ -801,24 +854,25 @@
   function renderAnnouncement() {
     let box = document.getElementById("st-announce");
     const accountView = document.getElementById("accountView");
-    const raw = String(appSettings.announcement || "").trim();
-    if (!accountView || !raw) {
+    const info = getAnnouncementInfo();
+    if (!accountView || !info) {
       if (box) box.remove();
       return;
     }
 
-    const isPlayAnnouncement = /play\.google\.com|google\s*play|جوجل\s*بلاي|قوقل\s*بلاي/i.test(raw);
     const isAndroidDevice = /Android/i.test(navigator.userAgent) || window.Capacitor?.getPlatform?.() === "android";
-    if (isPlayAnnouncement && !isAndroidDevice) {
+    if (info.isPlay && !isAndroidDevice) {
       if (box) box.remove();
       return;
     }
 
-    const urlMatch = raw.match(/https?:\/\/\S+/i);
-    const linkUrl = urlMatch ? urlMatch[0].replace(/[.,،؛)\]]+$/, "") : "";
-    const textOnly = raw.replace(/https?:\/\/\S+/gi, "").replace(/\s{2,}/g, " ").trim();
-    const desiredTag = linkUrl ? "A" : "DIV";
+    // إخفاء إعلان التحديث تلقائياً عن كل طالب ثبّت الإصدار المعلن عنه أو أحدث منه
+    if (info.isPlay && info.version && installedAppVersion && compareSemver(installedAppVersion, info.version) >= 0) {
+      if (box) box.remove();
+      return;
+    }
 
+    const desiredTag = info.linkUrl ? "A" : "DIV";
     if (box && box.tagName !== desiredTag) {
       box.remove();
       box = null;
@@ -835,20 +889,62 @@
     box.dir = getDir();
     box.textContent = "";
     const textSpan = document.createElement("span");
-    textSpan.textContent = "📢 " + (textOnly || tr("st_ann_default", null, "يتوفر تحديث جديد للتطبيق على متجر Google Play"));
+    textSpan.textContent = "📢 " + (info.textOnly || tr("st_ann_default", null, "يتوفر تحديث جديد للتطبيق على متجر Google Play"));
     box.appendChild(textSpan);
 
-    if (linkUrl) {
-      box.href = linkUrl;
+    if (info.linkUrl) {
+      box.href = info.linkUrl;
       box.target = "_blank";
       box.rel = "noopener noreferrer";
       const cta = document.createElement("span");
       cta.className = "st-ann-cta";
-      cta.textContent = /play\.google\.com/i.test(linkUrl)
+      cta.textContent = /play\.google\.com/i.test(info.linkUrl)
         ? tr("st_ann_update", null, "تحديث الآن ⬅")
         : tr("st_ann_open", null, "فتح الرابط ⬅");
       box.appendChild(cta);
     }
+  }
+
+  /* إظهار نافذة التحديث في الرئيسية فقط لمستخدمي أندرويد الذين لديهم إصدار أقدم من المذكور في شريط الإعلان */
+  function checkAnnouncementUpdateModal() {
+    if (!isHomePage() || !navigator.onLine) return;
+    const isNativeAndroid =
+      !!window.Capacitor?.isNativePlatform?.() &&
+      (window.Capacitor?.getPlatform?.() === "android" || /Android/i.test(navigator.userAgent));
+    if (!isNativeAndroid || !installedAppVersion) return;
+
+    const info = getAnnouncementInfo();
+    if (!info || !info.isPlay || !info.version) return;
+    if (compareSemver(installedAppVersion, info.version) >= 0) return;
+
+    const dismissKey = "miras_upd_dismissed_v_" + info.version;
+    const lastDismiss = Number(localStorage.getItem(dismissKey) || 0);
+    if (lastDismiss && (Date.now() - lastDismiss) < 86400000) return;
+    if (document.getElementById("st-upd-overlay")) return;
+
+    const dir = getDir();
+    const targetUrl = info.linkUrl || PLAY_STORE_URL;
+    const descText = info.textOnly || tr("st_upd_desc", null, "يتوفر إصدار جديد من التطبيق يتضمن تحسينات وإصلاحات جديدة.");
+
+    const overlay = document.createElement("div");
+    overlay.id = "st-upd-overlay";
+    overlay.innerHTML = `
+      <div class="st-upd-card" dir="${dir}" role="dialog" aria-modal="true">
+        <div class="st-upd-icon">🚀</div>
+        <h3 class="st-upd-title">${esc(tr("st_upd_title", null, "يتوفر تحديث جديد"))}</h3>
+        <p class="st-upd-desc">${esc(descText)}</p>
+        <a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="st-upd-go">${esc(tr("st_upd_go", null, "تحديث الآن من Google Play"))}</a>
+        <button type="button" class="st-upd-later" id="st-upd-later">${esc(tr("st_upd_later", null, "لاحقاً"))}</button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const dismiss = () => {
+      try { localStorage.setItem(dismissKey, String(Date.now())); } catch (_) {}
+      overlay.remove();
+    };
+    overlay.querySelector("#st-upd-later").onclick = dismiss;
+    overlay.onclick = e => { if (e.target === overlay) dismiss(); };
   }
 
   function renderStudentBar() {
@@ -1559,8 +1655,9 @@
         }
       });
     }
-    await Promise.all([loadAppSettings(), loadUserAndProfile()]);
+    await Promise.all([loadAppSettings(), loadUserAndProfile(), loadInstalledVersion()]);
     onAuthUpdated();
+    checkAnnouncementUpdateModal();
     if (currentProfile && !isCertPreview) syncProgress();
     resolveReady(window.MirasStudent.get());
   }
