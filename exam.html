@@ -552,7 +552,8 @@
         <div class="cd-line" id="cert-greg"></div>
       </div>
     </div>
-    <button type="button" id="btn-print-cert" class="btn-print" onclick="window.print()">طباعة الشهادة / حفظ PDF</button>
+    <button type="button" id="btn-print-cert" class="btn-print" onclick="printCertificate()">طباعة الشهادة / حفظ PDF</button>
+
   </div>
 
   <div class="tabs">
@@ -613,6 +614,17 @@
     clearTimeout(window._exToastTimer);
     window._exToastTimer = setTimeout(() => t.classList.remove("show"), 2200);
   }
+
+  window.printCertificate = function () {
+    const name = (document.getElementById("cert-name")?.textContent || "").trim();
+    const jobName = name ? ("شهادة_" + name) : "شهادة_إتمام_علم_الفرائض";
+    if (window.AndroidPrint && typeof window.AndroidPrint.printPage === "function") {
+      window.AndroidPrint.printPage(jobName);
+    } else {
+      window.print();
+    }
+  };
+
 
   function showApprovedCertificate(cert, studentName, studentNationality) {
     const certSec = document.getElementById("cert-section");

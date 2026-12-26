@@ -12,7 +12,7 @@
 
       if (isGithub && !isNative && isAndroid) {
         window.__mirasRedirected = true;
-        const storeUrl = "https://play.google.com/apps/testing/com.rami.faraid";
+        const storeUrl = "https://play.google.com/store/apps/details?id=com.rami.faraid";
 
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
@@ -34,9 +34,22 @@
     })();
   </script>
 
+  <!-- وسوم ظهور الصورة والوصف عند المشاركة في واتساب وتيليجرام -->
+  <meta property="og:title" content="الفوائد في تسهيل مسائل الفرائض">
+  <meta property="og:description" content="التطبيق الرسمي لكتاب الفوائد في تسهيل مسائل الفرائض لفضيلة الشيخ فايز بن أحمد الغامدي — دروس وتدريبات تفاعلية بدون إعلانات.">
+  <meta property="og:image" content="https://rami-star.github.io/faraid-app/images/icon-192.png">
+  <meta property="og:url" content="https://rami-star.github.io/faraid-app/index.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+
+  <!-- إعدادات التطبيق على أجهزة آيفون -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d56d8">
   <link rel="apple-touch-icon" href="images/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="الفوائد في الفرائض">
+
   <link rel="stylesheet" href="css/fonts.css">
   <script src="js/i18n.js?v=2"></script>
   <style>
@@ -726,6 +739,7 @@
     const chTitleOf = ch => (I() ? I().chTitle(ch.id, ch.title) : ch.title);
     const chMetaOf = ch => (I() ? I().chMeta(ch.meta) : ch.meta);
     let activeTab = "home";
+    let currentCertStatus = null;
 
     const chapters = [
       { id: 1,  title: "الباب ١: المدخل لعلم الفرائض",       meta: "قراءة وتمارين",     file: "الباب_١_المدخل.html" },
@@ -840,11 +854,26 @@
       const currentCh = chapters[currentIdx];
 
       if (pct >= 100) {
-        document.getElementById("currentTrackTitle").textContent =
-          tr("current_track_exam", null, "المسار الحالي: 🏆 الاختبار النهائي (اختبار الشهادة)");
-        document.getElementById("currentTrackCard").onclick = () => {
-          window.location.href = "exam.html";
-        };
+        if (currentCertStatus === "approved") {
+          document.getElementById("currentTrackTitle").textContent =
+            tr("current_track_cert", null, "المسار الحالي: 🎓 شهادتك المعتمدة جاهزة للعرض والطباعة");
+          document.getElementById("currentTrackCard").onclick = () => {
+            window.location.href = "exam.html?viewcert=1";
+          };
+        } else if (currentCertStatus === "pending") {
+          document.getElementById("currentTrackTitle").textContent =
+            tr("current_track_pending", null, "المسار الحالي: ⏳ طلب الشهادة قيد المراجعة");
+          document.getElementById("currentTrackCard").onclick = () => {
+            const accNav = document.querySelector(".bottom-nav .nav-item:last-child");
+            if (accNav) switchTab("account", accNav);
+          };
+        } else {
+          document.getElementById("currentTrackTitle").textContent =
+            tr("current_track_exam", null, "المسار الحالي: 🏆 الاختبار النهائي (اختبار الشهادة)");
+          document.getElementById("currentTrackCard").onclick = () => {
+            window.location.href = "exam.html";
+          };
+        }
       } else {
         document.getElementById("currentTrackTitle").textContent =
           tr("current_track", { title: chTitleOf(currentCh) }, "المسار الحالي: " + currentCh.title);
@@ -908,13 +937,14 @@
         unitListEl.appendChild(card);
       });
 
-      /* إضافة آخر باب: الاختبار النهائي (اختبار الشهادة) */
+      /* إضافة آخر باب: الاختبار النهائي (يُخفى تلقائياً عند اعتماد الشهادة أو وجود طلب قيد المراجعة) */
       const examTitle = tr("exam_title_card", null, "🏆 الاختبار النهائي (اختبار الشهادة)");
       const matchExam = !filterText ||
         examTitle.toLowerCase().includes(qLower) ||
         "اختبار الشهادة النهائي exam certificate ujian examen آزمون".includes(qLower);
+      const hideExamCard = (currentCertStatus === "approved" || currentCertStatus === "pending");
 
-      if (matchExam && (showAll || filterText || stats.pct >= 100)) {
+      if (!hideExamCard && matchExam && (showAll || filterText || stats.pct >= 100)) {
         const unlocked = stats.pct >= 100;
         const passScore = nFmt(window.MirasStudent ? window.MirasStudent.getSettings().min_exam_score : 90);
         const examCard = document.createElement("div");
@@ -1119,18 +1149,30 @@
       location.reload();
     }
 
-    // عرض حالة الشهادة في تبويب «حسابي» وإخفاء بطاقة الاختبار المكررة عند وجود طلب
+    // عرض حالة الشهادة في تبويب «حسابي» وإخفاء بطاقة الاختبار المكررة في الرئيسية وحسابي
     async function renderCertStatus() {
       const card = document.getElementById("cert-status-card");
       const body = document.getElementById("cert-status-body");
       const examCard = document.getElementById("exam-card");
-      if (!card || !body || !window.MirasStudent || !window.MirasStudent.isLoggedIn()) {
+      const prevStatus = currentCertStatus;
+
+      if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) {
+        currentCertStatus = null;
         if (card) card.style.display = "none";
         if (examCard) examCard.style.display = "block";
+        if (prevStatus !== currentCertStatus) {
+          renderUnits(document.getElementById("searchInput").value.trim());
+        }
         return;
       }
 
       const cert = await window.MirasStudent.getCertificate();
+      currentCertStatus = cert ? cert.status : null;
+      if (prevStatus !== currentCertStatus) {
+        renderUnits(document.getElementById("searchInput").value.trim());
+      }
+
+      if (!card || !body) return;
       if (!cert) {
         card.style.display = "none";
         if (examCard) examCard.style.display = "block";
@@ -1187,7 +1229,16 @@
 
     updateWelcomeName();
     renderUnits();
-    window.addEventListener("pageshow", () => renderUnits(document.getElementById("searchInput").value.trim()));
+    window.addEventListener("pageshow", () => {
+      renderUnits(document.getElementById("searchInput").value.trim());
+      renderCertStatus();
+    });
+    window.addEventListener("load", async () => {
+      if (window.MirasStudent && window.MirasStudent.ready) {
+        await window.MirasStudent.ready;
+        renderCertStatus();
+      }
+    });
 
     function updateExamLock(percent) {
       const btn = document.getElementById("btn-start-exam");
@@ -1215,8 +1266,8 @@
   </script>
   <script src="js/supabase.min.js"></script>
   <script src="js/supabase-client.js?v=11"></script>
-  <script src="js/student.js?v=16"></script>
-  <script src="js/leaderboard.js?v=4"></script>
+  <script src="js/student.js?v=17"></script>
+  <script src="js/leaderboard.js?v=5"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

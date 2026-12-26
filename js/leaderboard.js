@@ -363,13 +363,14 @@
         }).join("")
       : `<div class="lb-empty">${esc(tr("lb_empty", null, "لا توجد نقاط مسجّلة في هذه الجولة بعد.\nأكمل تدريباً الآن لتكون أول المتصدرين!")).replace(/\n/g, "<br>")}</div>`;
 
-    // إخفاء بطاقة «ترتيبك الحالي» تلقائياً ما دام الطالب ظاهراً ضمن أول ١٠ مراكز
-    const showMeCard = !me.is_staff && (
-      !me.show_on_leaderboard ||
-      !me.rank ||
-      me.rank > 10 ||
-      !entries.some(row => row.is_me)
-    );
+      // إخفاء بطاقة «ترتيبك الحالي» تلقائياً ما دام اسم الطالب ظاهراً ضمن القائمة المعروضة (الأوائل ٥٠)
+      const isInList = entries.some(row => row.is_me);
+      const showMeCard = !me.is_staff && (
+        !me.show_on_leaderboard ||
+        !me.rank ||
+        !isInList
+      );
+  
 
     const myRankTitle = me.show_on_leaderboard
       ? (me.rank
