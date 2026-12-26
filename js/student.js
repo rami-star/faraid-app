@@ -90,7 +90,7 @@
     if (!isNativeAndroid) return;
     try {
       if (window.Capacitor?.Plugins?.App?.getInfo) {
-        const info = await window.Capacitor.Plugins.App.getInfo();
+        const info = await withTimeout(window.Capacitor.Plugins.App.getInfo(), 3000);
         installedAppVersion = extractVersion(info?.version || "");
       }
     } catch (_) {}
@@ -277,7 +277,7 @@
         k === "miras_book_completed" ||
         k === "miras_quiz_bab1_v1" ||
         k === "faraid_user" ||
-        (includeExamDrafts && (k.startsWith("miras_cert_exam_") || k.startsWith("miras_daily_xp_")))
+        (includeExamDrafts && (k.startsWith("miras_cert_exam_") || k.startsWith("miras_daily_xp_") || k.startsWith("miras_pending_xp_")))
       ) {
         toRemove.push(k);
       }
@@ -328,14 +328,22 @@
     return null;
   }
 
+  function withTimeout(promise, ms = 6000) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Network timeout")), ms);
+      Promise.resolve(promise).then(
+        val => { clearTimeout(timer); resolve(val); },
+        err => { clearTimeout(timer); reject(err); }
+      );
+    });
+  }
+
   function restoreOfflineSession(fallbackUser = null) {
     const storedSess = readStoredSupabaseSession();
     const userObj = fallbackUser || storedSess?.user || null;
     const uid = userObj?.id || localStorage.getItem("miras_last_uid") || null;
     const cached = loadCachedProfile(uid);
     if (!cached) return false;
-    // لا نُعيد الجلسة دون اتصال إلا إذا كانت توجد جلسة Supabase محفوظة على الجهاز
-    if (!userObj && !storedSess) return false;
     currentProfile = cached;
     currentUser = userObj || { id: cached.id, email: cached._cached_email || "" };
     return true;
@@ -345,7 +353,18 @@
     if (!err) return false;
     const name = String(err.name || "");
     const msg = String(err.message || "");
-    return /retryable|fetch|network|offline|timeout|failed to fetch|load failed|networkerror/i.test(name + " " + msg);
+    return /retryable|fetch|network|offline|timeout|abort|failed to fetch|load failed|networkerror/i.test(name + " " + msg);
+  }
+
+  /* استعادة الإعدادات والجلسة المحفوظة محلياً فوراً وبشكل متزامن قبل تحميل بقية الملفات (يمنع قفل التدريبات أو ظهور شريط الزائر بدون إنترنت أو مع شبكة بطيئة) */
+  try {
+    const cachedSettings = JSON.parse(localStorage.getItem(CACHE_SETTINGS_KEY) || "null");
+    if (cachedSettings && typeof cachedSettings === "object") {
+      appSettings = Object.assign({}, appSettings, cachedSettings);
+    }
+  } catch (_) {}
+  if (!isCertPreview) {
+    restoreOfflineSession();
   }
 
   /* ==================== حقن التنسيقات ==================== */
@@ -421,7 +440,7 @@
 
     if (!window.sb || !navigator.onLine) return;
     try {
-      const { data } = await window.sb.from("app_settings").select("*").eq("id", 1).single();
+      const { data } = await withTimeout(window.sb.from("app_settings").select("*").eq("id", 1).single(), 5000);
       if (data) {
         appSettings = {
           announcement: data.announcement || "",
@@ -451,7 +470,7 @@
     let session = null;
     let sessionErr = null;
     try {
-      const res = await window.sb.auth.getSession();
+      const res = await withTimeout(window.sb.auth.getSession(), 6000);
       session = res?.data?.session || null;
       sessionErr = res?.error || null;
     } catch (e) {
@@ -459,14 +478,15 @@
     }
 
     if (!session || !session.user) {
-      // إذا فشل تجديد التوكن بسبب انقطاع أو ضعف الشبكة: نُبقي الطالب مسجّلاً محلياً ولا نحذف الكاش
-      if (!navigator.onLine || isNetworkAuthError(sessionErr)) {
+      // إذا فشل الاتصال أو انتهت المهلة أو ما زالت جلسة Supabase محفوظة على الجهاز: نُبقي الطالب مسجّلاً محلياً ولا نحذف الكاش
+      if (!navigator.onLine || isNetworkAuthError(sessionErr) || readStoredSupabaseSession()) {
         restoreOfflineSession();
         return;
       }
       currentUser = null;
       currentProfile = null;
       saveCachedProfile(null);
+      localStorage.removeItem("miras_last_uid");
       return;
     }
 
@@ -475,11 +495,14 @@
     let profile = null;
     let error = null;
     try {
-      const res = await window.sb
-        .from("profiles")
-        .select("*")
-        .eq("id", currentUser.id)
-        .single();
+      const res = await withTimeout(
+        window.sb
+          .from("profiles")
+          .select("*")
+          .eq("id", currentUser.id)
+          .single(),
+        6000
+      );
       profile = res.data;
       error = res.error;
     } catch (e) {
@@ -487,8 +510,10 @@
     }
 
     if (error || !profile) {
-      // في حال فشل الشبكة المؤقت نعود للنسخة المحفوظة محلياً
-      currentProfile = loadCachedProfile(currentUser.id);
+      // في حال فشل الشبكة المؤقت نحتفظ بالنسخة المحفوظة محلياً
+      if (!restoreOfflineSession(currentUser)) {
+        currentProfile = loadCachedProfile(currentUser.id);
+      }
       return;
     }
 
@@ -528,11 +553,14 @@
 
     // جلب التقدم المحفوظ في السحابة ودمجه محلياً
     try {
-      const { data: prog } = await window.sb
-        .from("student_progress")
-        .select("*")
-        .eq("user_id", currentUser.id)
-        .single();
+      const { data: prog } = await withTimeout(
+        window.sb
+          .from("student_progress")
+          .select("*")
+          .eq("user_id", currentUser.id)
+          .single(),
+        6000
+      );
       if (prog) {
         if (prog.exam_score !== null && prog.exam_score !== undefined && !isNaN(Number(prog.exam_score))) {
           const cloudExam = Number(prog.exam_score);
@@ -775,18 +803,108 @@
     }
   }
 
-  async function awardTrainingXp(chapter, group, ok = 0, total = 0, perfect = false) {
-    if (isCertPreview || !window.sb || !currentUser || !currentProfile || !navigator.onLine) return null;
-    if (["owner", "super_admin", "moderator"].includes(currentProfile.role)) return null;
+  const PENDING_XP_PREFIX = "miras_pending_xp_";
+
+  function getPendingXpKey() {
+    return (currentUser && currentUser.id) ? (PENDING_XP_PREFIX + currentUser.id) : null;
+  }
+
+  function queuePendingXp(entry) {
+    const k = getPendingXpKey();
+    if (!k) return;
     try {
-      const { data, error } = await window.sb.rpc("award_training_xp", {
-        p_chapter: Number(chapter),
-        p_group: String(group || "g1"),
-        p_ok: Number(ok || 0),
-        p_total: Number(total || 0),
-        p_perfect: !!perfect
-      });
-      if (error || !data?.ok) return null;
+      const list = JSON.parse(localStorage.getItem(k) || "[]");
+      const arr = Array.isArray(list) ? list : [];
+      const idx = arr.findIndex(x => x.chapter === entry.chapter && x.group === entry.group);
+      if (idx > -1) {
+        arr[idx] = {
+          chapter: entry.chapter,
+          group: entry.group,
+          ok: Math.max(Number(arr[idx].ok || 0), Number(entry.ok || 0)),
+          total: Math.max(Number(arr[idx].total || 0), Number(entry.total || 0)),
+          perfect: !!(arr[idx].perfect || entry.perfect)
+        };
+      } else {
+        arr.push(entry);
+      }
+      localStorage.setItem(k, JSON.stringify(arr));
+    } catch (_) {}
+  }
+
+  async function flushPendingXp() {
+    if (isCertPreview || !window.sb || !currentUser || !currentProfile || !navigator.onLine) return;
+    if (["owner", "super_admin", "moderator"].includes(currentProfile.role)) return;
+    const k = getPendingXpKey();
+    if (!k) return;
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { list = []; }
+    if (!Array.isArray(list) || !list.length) return;
+
+    const remaining = [];
+    let totalAwarded = 0;
+    for (const item of list) {
+      try {
+        const { data, error } = await withTimeout(
+          window.sb.rpc("award_training_xp", {
+            p_chapter: Number(item.chapter),
+            p_group: String(item.group || "g1"),
+            p_ok: Number(item.ok || 0),
+            p_total: Number(item.total || 0),
+            p_perfect: !!item.perfect
+          }),
+          6000
+        );
+        if (error) {
+          remaining.push(item);
+        } else if (data?.ok && data.awarded > 0) {
+          totalAwarded += Number(data.awarded);
+        }
+      } catch (_) {
+        remaining.push(item);
+      }
+    }
+    try {
+      if (remaining.length) localStorage.setItem(k, JSON.stringify(remaining));
+      else localStorage.removeItem(k);
+    } catch (_) {}
+
+    if (totalAwarded > 0) {
+      const pts = nFmt(totalAwarded);
+      const note = tr("st_xp_note_done", null, "إتمام التدريب");
+      showXpToast(tr("st_xp_gain", { n: pts, note }, `⚡ +${pts} نقطة — ${note}`));
+    }
+  }
+
+  async function awardTrainingXp(chapter, group, ok = 0, total = 0, perfect = false) {
+    if (isCertPreview || !currentUser || !currentProfile) return null;
+    if (["owner", "super_admin", "moderator"].includes(currentProfile.role)) return null;
+    const entry = {
+      chapter: Number(chapter),
+      group: String(group || "g1"),
+      ok: Number(ok || 0),
+      total: Number(total || 0),
+      perfect: !!perfect
+    };
+    if (!window.sb || !navigator.onLine) {
+      queuePendingXp(entry);
+      return null;
+    }
+    try {
+      const { data, error } = await withTimeout(
+        window.sb.rpc("award_training_xp", {
+          p_chapter: entry.chapter,
+          p_group: entry.group,
+          p_ok: entry.ok,
+          p_total: entry.total,
+          p_perfect: entry.perfect
+        }),
+        6000
+      );
+      if (error) {
+        queuePendingXp(entry);
+        return null;
+      }
+      if (!data?.ok) return null;
       if (data.awarded > 0) {
         const pts = nFmt(data.awarded);
         const note = data.upgraded
@@ -800,6 +918,7 @@
       }
       return data;
     } catch (_) {
+      queuePendingXp(entry);
       return null;
     }
   }
@@ -1578,11 +1697,11 @@
   function onAuthUpdated() {
     if (isRedirectingToAdmin || isCertPreview) return;
     renderStudentBar();
-    // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال
-    if (currentProfile && (!currentProfile.nationality || !currentProfile.phone)) {
+    // إذا دخل بجوجل لأول مرة وبياناته ناقصة (الجنسية أو الجوال)، نفتح نافذة الإكمال فقط عند توفر الإنترنت
+    if (currentProfile && (!currentProfile.nationality || !currentProfile.phone) && navigator.onLine && !document.getElementById("st-overlay")) {
       openProfileModal(true);
     }
-    if (currentProfile && !isCertPreview) {
+    if (currentProfile && !isCertPreview && navigator.onLine) {
       claimDailyXp();
     }
     window.dispatchEvent(new CustomEvent("miras:auth-changed", {
@@ -1626,6 +1745,8 @@
 
   /* ==================== التشغيل التلقائي ==================== */
   async function initStudent() {
+    // عرض الواجهة فوراً بالبيانات المحفوظة محلياً دون انتظار استجابة الشبكة
+    onAuthUpdated();
     if (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.App) {
       window.Capacitor.Plugins.App.addListener("appUrlOpen", async ({ url }) => {
         if (!url || !url.startsWith("com.faraid.app://auth-callback")) return;
@@ -1655,10 +1776,13 @@
         }
       });
     }
-    await Promise.all([loadAppSettings(), loadUserAndProfile(), loadInstalledVersion()]);
+    await Promise.allSettled([loadAppSettings(), loadUserAndProfile(), loadInstalledVersion()]);
     onAuthUpdated();
     checkAnnouncementUpdateModal();
-    if (currentProfile && !isCertPreview) syncProgress();
+    if (currentProfile && !isCertPreview) {
+      await flushPendingXp();
+      syncProgress();
+    }
     resolveReady(window.MirasStudent.get());
   }
 
@@ -1675,6 +1799,7 @@
     await loadUserAndProfile();
     onAuthUpdated();
     if (currentProfile) {
+      await flushPendingXp();
       syncProgress();
       claimDailyXp();
     }

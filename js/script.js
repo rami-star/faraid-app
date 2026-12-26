@@ -332,6 +332,7 @@ if (document.fonts && document.fonts.ready) {
    ========================================================================== */
 let ki = null;
 let kpMode = null;
+let replaceOnNextDigit = false;
 let kp = document.getElementById("kp");
 if (!kp && document.querySelector(".mi, .ec table input, table input[data-k]")) {
   kp = document.createElement("div");
@@ -662,6 +663,7 @@ const closeKp = () => {
   if (ki && document.activeElement === ki) ki.blur();
   ki = null;
   kpMode = null;
+  replaceOnNextDigit = false;
   document.body.style.paddingBottom = "";
 };
 
@@ -694,6 +696,7 @@ const openKpFor = (el, forcedMode = null) => {
   const modeChanged = kpMode !== mode;
   ki = el;
   kpMode = mode;
+  replaceOnNextDigit = (mode === "num");
   kpOpenedAt = Date.now();
   if (modeChanged) kp.dataset.mode = mode;
   if (wasHidden) {
@@ -882,6 +885,10 @@ const moveToNextInput = currentInp => {
 /* ----- إدخال وحذف الأرقام من اللوحة ----- */
 function insertCharToInput(inp, ch) {
   if (!inp) return;
+  if (replaceOnNextDigit) {
+    inp.value = "";
+    replaceOnNextDigit = false;
+  }
   const val = inp.value || "";
   if (ch === "." && val.includes(".")) return;
 
@@ -907,6 +914,7 @@ function insertCharToInput(inp, ch) {
 
 function backspaceInput(inp) {
   if (!inp) return;
+  replaceOnNextDigit = false;
   const val = inp.value || "";
   if (!val.length) return;
 
@@ -1108,6 +1116,7 @@ window.addEventListener("scroll", () => {
 /* تحويل الأرقام الإنجليزية إلى عربية تلقائياً عند الكتابة من كيبورد اللابتوب */
 document.addEventListener("input", e => {
   const t = e.target;
+  if (t && t === ki) replaceOnNextDigit = false;
   if (!t || t.tagName !== "INPUT" || !/\d/.test(t.value)) return;
   const type = (t.getAttribute("type") || "text").toLowerCase();
   if (type === "text" && !!t.closest("table")) {
@@ -1163,6 +1172,7 @@ document.addEventListener("keydown", e => {
     }
     if (e.key === "Delete") {
       e.preventDefault();
+      replaceOnNextDigit = false;
       t.value = "";
       t.style.outline = "";
       t.dispatchEvent(new Event("input", { bubbles: true }));
