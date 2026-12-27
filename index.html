@@ -1043,6 +1043,9 @@
     });
 
     function switchTab(tab, el) {
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
       activeTab = tab;
       document.body.classList.toggle("tab-account", tab === "account");
       document.body.classList.toggle("tab-leaderboard", tab === "leaderboard");
@@ -1079,7 +1082,6 @@
           sb.classList.add("active");
           showAll = true;
           renderUnits();
-          document.getElementById("searchInput").focus();
         } else {
           sb.classList.remove("active");
           showAll = false;
@@ -1337,7 +1339,7 @@
   <script src="js/supabase.min.js"></script>
   <script src="js/supabase-client.js?v=11"></script>
   <script src="js/student.js?v=18"></script>
-  <script src="js/leaderboard.js?v=5"></script>
+  <script src="js/leaderboard.js?v=6"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
