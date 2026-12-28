@@ -441,7 +441,15 @@
       pg_congrats_title_25: "🏆 مبارك إتمام الكتاب بالكامل!",
       pg_congrats_sub_25: "أتممت آخر أبواب الكتاب «{name}» بنجاح — يمكنك الآن دخول اختبار الشهادة من الرئيسية 🎓",
       pg_congrats_sub: "أتممت «{name}» بنسبة ١٠٠٪، هيّا إلى الباب التالي!",
-      pg_congrats_cheer: "🎉 أحسنت! همّة عالية وإنجاز متميز"
+      pg_congrats_cheer: "🎉 أحسنت! همّة عالية وإنجاز متميز",
+      kp_next: "التالي ◄",
+      kp_merge: "دمج ↕",
+      kp_unmerge: "فك ⤢",
+      kp_check: "تصحيح",
+      kp_next_title: "الانتقال للخانة التالية",
+      kp_del_title: "مسح",
+      kp_dec_title: "فاصلة عشرية",
+      kp_zero_title: "محجوب / لا شيء"
     },
 
     ur: {
@@ -687,7 +695,15 @@
       pg_congrats_title_25: "🏆 پوری کتاب مکمل کرنے پر مبارکباد!",
       pg_congrats_sub_25: "آپ نے آخری باب «{name}» کامیابی سے مکمل کر لیا — اب آپ ہوم سے سند کا امتحان دے سکتے ہیں 🎓",
       pg_congrats_sub: "آپ نے «{name}» 100% مکمل کر لیا، اب اگلے باب کی طرف بڑھیں!",
-      pg_congrats_cheer: "🎉 شاباش! شاندار محنت اور عمدہ کامیابی"
+      pg_congrats_cheer: "🎉 شاباش! شاندار محنت اور عمدہ کامیابی",
+      kp_next: "اگلا ◄",
+      kp_merge: "ضم ↕",
+      kp_unmerge: "الگ ⤢",
+      kp_check: "جانچیں",
+      kp_next_title: "اگلے خانے پر جائیں",
+      kp_del_title: "مٹائیں",
+      kp_dec_title: "اعشاریہ",
+      kp_zero_title: "محجوب / کچھ نہیں"
     },
 
     fa: {
@@ -933,7 +949,15 @@
       pg_congrats_title_25: "🏆 تکمیل کامل کتاب مبارک باد!",
       pg_congrats_sub_25: "آخرین باب کتاب «{name}» را با موفقیت به پایان رساندید — اکنون می‌توانید آزمون گواهینامه را از خانه شروع کنید 🎓",
       pg_congrats_sub: "«{name}» را ۱۰۰٪ تکمیل کردید، به سراغ باب بعدی بروید!",
-      pg_congrats_cheer: "🎉 آفرین! همت عالی و دستاوردی درخشان"
+      pg_congrats_cheer: "🎉 آفرین! همت عالی و دستاوردی درخشان",
+      kp_next: "بعدی ◄",
+      kp_merge: "ادغام ↕",
+      kp_unmerge: "جدا ⤢",
+      kp_check: "تصحیح",
+      kp_next_title: "رفتن به خانه بعدی",
+      kp_del_title: "حذف",
+      kp_dec_title: "ممیز اعشاری",
+      kp_zero_title: "محجوب / هیچ"
     },
 
     en: {
@@ -1179,7 +1203,15 @@
       pg_congrats_title_25: "🏆 Congratulations on finishing the whole book!",
       pg_congrats_sub_25: "You completed the final chapter «{name}» — you can now take the certificate exam from Home 🎓",
       pg_congrats_sub: "You completed «{name}» at 100%. Onward to the next chapter!",
-      pg_congrats_cheer: "🎉 Great job! Outstanding progress"
+      pg_congrats_cheer: "🎉 Great job! Outstanding progress",
+      kp_next: "Next ◄",
+      kp_merge: "Merge ↕",
+      kp_unmerge: "Split ⤢",
+      kp_check: "Check",
+      kp_next_title: "Move to next cell",
+      kp_del_title: "Delete",
+      kp_dec_title: "Decimal point",
+      kp_zero_title: "Blocked / None"
     },
 
     fr: {
@@ -1425,7 +1457,15 @@
       pg_congrats_title_25: "🏆 Félicitations, livre terminé !",
       pg_congrats_sub_25: "Dernier chapitre « {name} » terminé — passez l'examen depuis l'accueil 🎓",
       pg_congrats_sub: "« {name} » terminé à 100 %. Place au chapitre suivant !",
-      pg_congrats_cheer: "🎉 Bravo ! Excellente progression"
+      pg_congrats_cheer: "🎉 Bravo ! Excellente progression",
+      kp_next: "Suiv. ◄",
+      kp_merge: "Fusion ↕",
+      kp_unmerge: "Sépar. ⤢",
+      kp_check: "Vérif.",
+      kp_next_title: "Cellule suivante",
+      kp_del_title: "Effacer",
+      kp_dec_title: "Point décimal",
+      kp_zero_title: "Exclu / Aucun"
     },
 
     id: {
@@ -1671,7 +1711,15 @@
       pg_congrats_title_25: "🏆 Selamat menamatkan seluruh kitab!",
       pg_congrats_sub_25: "Bab terakhir «{name}» selesai — silakan ikut ujian sertifikat dari Beranda 🎓",
       pg_congrats_sub: "«{name}» selesai 100%. Lanjut ke bab berikutnya!",
-      pg_congrats_cheer: "🎉 Hebat! Progres luar biasa"
+      pg_congrats_cheer: "🎉 Hebat! Progres luar biasa",
+      kp_next: "Lanjut ◄",
+      kp_merge: "Gabung ↕",
+      kp_unmerge: "Pisah ⤢",
+      kp_check: "Cek",
+      kp_next_title: "Ke kolom berikutnya",
+      kp_del_title: "Hapus",
+      kp_dec_title: "Tanda desimal",
+      kp_zero_title: "Terhalang / Kosong"
     }
   };
 

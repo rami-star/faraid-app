@@ -1,25 +1,48 @@
 /* ==========================================================================
    ١. الأدوات المساعدة لتحويل الأرقام والكسور
    ========================================================================== */
-const ar = s => String(s).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
-const nv = s => parseInt(String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
+function getDigitMode() {
+  try {
+    const lang = (window.MirasI18n && window.MirasI18n.getLang)
+      ? window.MirasI18n.getLang()
+      : (localStorage.getItem("miras_lang") || "ar");
+    if (lang === "ar") return "ar";
+    if (lang === "fa") return "fa";
+    return "en";
+  } catch (_) {
+    return "ar";
+  }
+}
+const toEnDigits = s => String(s ?? "")
+  .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const ar = s => {
+  const en = toEnDigits(s);
+  const mode = getDigitMode();
+  if (mode === "ar") return en.replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  if (mode === "fa") return en.replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+  return en;
+};
+const nv = s => parseInt(toEnDigits(s), 10);
 const fr = s => {
   const [n, d] = s.split("/");
   return `<span class="f"><i>${ar(n)}</i><b>${ar(d)}</b></span>`;
 };
-const cmb = (a, b) => `<span class="cmb">${a}<span class="bq">${b}</span></span>`;
+const cmb = (a, b) => `<span class="cmb" dir="rtl">${a}<span class="bq">${b}</span></span>`;
 
-const MKV = {
-  "1/2": fr("1/2"),
-  "1/3": fr("1/3"),
-  "1/4": fr("1/4"),
-  "1/6": fr("1/6"),
-  "1/8": fr("1/8"),
-  "2/3": fr("2/3"),
-  "1/3ب": cmb(fr("1/3"), "ب"),
-  "1/6+ب": cmb(fr("1/6"), "+ ب"),
-  "مقاسمة": "مقاسمة"
-};
+const MKV = {};
+function refreshMKV() {
+  MKV["1/2"] = fr("1/2");
+  MKV["1/3"] = fr("1/3");
+  MKV["1/4"] = fr("1/4");
+  MKV["1/6"] = fr("1/6");
+  MKV["1/8"] = fr("1/8");
+  MKV["2/3"] = fr("2/3");
+  MKV["1/3ب"] = cmb(fr("1/3"), "ب");
+  MKV["1/6+ب"] = cmb(fr("1/6"), "+ ب");
+  MKV["مقاسمة"] = "مقاسمة";
+}
+refreshMKV();
 
 /* ==========================================================================
    ٢. تنسيق أبيات الشعر (.pm) في جميع الأبواب: مدّ الكشيدة الأصلية كالكتاب
@@ -963,27 +986,59 @@ if (kp) {
   kp.style.touchAction = "manipulation";
   kp.style.contain = "layout style";
 
-  const fracButtons =
-    ["1/2", "1/3", "1/4", "1/6", "1/8", "2/3", "1/3ب", "1/6+ب", "مقاسمة"]
-      .map(v => `<button type="button" class="kp-frac w" data-v="${v}">${MKV[v]}</button>`).join("") +
-    ["ع", "ب", "م", "غ", "ر"]
-      .map(v => `<button type="button" class="kp-frac kp-sym" data-v="${v}">${v}</button>`).join("");
+  const kpTr = (k, fb) => (window.MirasI18n && window.MirasI18n.t) ? window.MirasI18n.t(k) : fb;
 
-  const numButtons =
-    ["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"]
-      .map(d => `<button type="button" class="kp-num kp-digit" data-n="${d}">${d}</button>`).join("") +
-    `<button type="button" class="kp-num kp-aux" data-n="." title="فاصلة عشرية">.</button>` +
-    `<button type="button" class="kp-num kp-digit" data-n="٠">٠</button>` +
-    `<button type="button" class="kp-num kp-aux" data-n="ـ" title="محجوب / لا شيء">ـ</button>`;
+  function renderKpButtons() {
+    refreshMKV();
+    const isLtr = !!(window.MirasI18n && window.MirasI18n.getDir && window.MirasI18n.getDir() === "ltr");
+    kp.dir = isLtr ? "ltr" : "rtl";
 
-  const actionButtons =
-    `<button type="button" data-a="next" title="الانتقال للخانة التالية">التالي ◄</button>` +
-    `<button type="button" class="kp-merge" data-a="merge">دمج ↕</button>` +
-    `<button type="button" class="kp-unmerge" data-a="unmerge">فك ⤢</button>` +
-    `<button type="button" data-a="d" title="مسح">⌫</button>` +
-    `<button type="button" data-a="x">تصحيح</button>`;
+    const fracButtons =
+      ["1/2", "1/3", "1/4", "1/6", "1/8", "2/3", "1/3ب", "1/6+ب", "مقاسمة"]
+        .map(v => `<button type="button" class="kp-frac w" data-v="${v}">${MKV[v]}</button>`).join("") +
+      ["ع", "ب", "م", "غ", "ر"]
+        .map(v => `<button type="button" class="kp-frac kp-sym" data-v="${v}">${v}</button>`).join("");
 
-  kp.innerHTML = fracButtons + numButtons + actionButtons;
+    const d0 = ar("0");
+    const numButtons =
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+        .map(d => { const dl = ar(d); return `<button type="button" class="kp-num kp-digit" data-n="${dl}">${dl}</button>`; }).join("") +
+      `<button type="button" class="kp-num kp-aux" data-n="." title="${kpTr("kp_dec_title", "فاصلة عشرية")}">.</button>` +
+      `<button type="button" class="kp-num kp-digit" data-n="${d0}">${d0}</button>` +
+      `<button type="button" class="kp-num kp-aux" data-n="ـ" title="${kpTr("kp_zero_title", "محجوب / لا شيء")}">ـ</button>`;
+
+    const actionButtons =
+      `<button type="button" data-a="next" title="${kpTr("kp_next_title", "الانتقال للخانة التالية")}">${kpTr("kp_next", "التالي ◄")}</button>` +
+      `<button type="button" class="kp-merge" data-a="merge">${kpTr("kp_merge", "دمج ↕")}</button>` +
+      `<button type="button" class="kp-unmerge" data-a="unmerge">${kpTr("kp_unmerge", "فك ⤢")}</button>` +
+      `<button type="button" data-a="d" title="${kpTr("kp_del_title", "مسح")}">⌫</button>` +
+      `<button type="button" data-a="x">${kpTr("kp_check", "تصحيح")}</button>`;
+
+    kp.innerHTML = fracButtons + numButtons + actionButtons;
+    _kpMergeBtn = null;
+    _kpUnmergeBtn = null;
+    if (ki) updateMergeButtons(ki);
+  }
+
+  function syncVisibleDigitsAndFractions() {
+    refreshMKV();
+    document.querySelectorAll(".mi[data-v]").forEach(el => {
+      const v = el.dataset.v;
+      if (v && MKV[v]) el.innerHTML = MKV[v];
+    });
+    document.querySelectorAll("table input").forEach(inp => {
+      if (inp.value && /[\d٠-٩۰-۹]/.test(inp.value)) {
+        const conv = ar(inp.value);
+        if (conv !== inp.value) inp.value = conv;
+      }
+    });
+  }
+
+  renderKpButtons();
+  window.addEventListener("miras:lang-changed", () => {
+    renderKpButtons();
+    syncVisibleDigitsAndFractions();
+  });
 
   let _kpPointerHandled = false;
   let _kpResetTimer = null;
@@ -1122,11 +1177,11 @@ window.addEventListener("scroll", () => {
   }
 }, { passive: true });
 
-/* تحويل الأرقام الإنجليزية إلى عربية تلقائياً عند الكتابة من كيبورد اللابتوب */
+/* توحيد الأرقام تلقائياً بحسب لغة التطبيق المختارة عند الكتابة من لوحة المفاتيح */
 document.addEventListener("input", e => {
   const t = e.target;
   if (t && t === ki) replaceOnNextDigit = false;
-  if (!t || t.tagName !== "INPUT" || !/\d/.test(t.value)) return;
+  if (!t || t.tagName !== "INPUT" || !/[\d٠-٩۰-۹]/.test(t.value)) return;
   const type = (t.getAttribute("type") || "text").toLowerCase();
   if (type === "text" && !!t.closest("table")) {
     const p = t.selectionStart;
@@ -1323,7 +1378,7 @@ document.addEventListener("click", e => {
 
     allInputs.forEach(el => { el.style.outline = ""; });
     const ns = v => String(v || "").replace(/\s/g, "");
-    const norm = s => String(s || "").trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/ـ/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/(^|\s)ال/g, "$1").replace(/شقيقه|شقيق/g, "ش").replace(/\s+/g, "");
+    const norm = s => toEnDigits(s || "").trim().replace(/ـ/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/(^|\s)ال/g, "$1").replace(/شقيقه|شقيق/g, "ش").replace(/\s+/g, "");
     /* ١. فحص أصل/جامعة المسألة النهائية (t) */
     const tEl = q("t");
     const table = tEl && tEl.closest("table");
@@ -1798,7 +1853,7 @@ document.addEventListener("click", e => {
     /* ٢. استعادة الأرقام والفروض */
     document.querySelectorAll("input[data-g][data-i][data-k]").forEach(el => {
       const val = data[fieldKey(el)];
-      if (val !== undefined) el.value = val;
+      if (val !== undefined) el.value = ar(val);
     });
     document.querySelectorAll(".mi[data-g][data-i][data-k]").forEach(el => {
       const val = data[fieldKey(el)];
