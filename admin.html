@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1b4d3e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" href="images/icon-192.png">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -155,8 +156,42 @@
     .btn-success:hover:not(:disabled) { background: #15803d; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
     .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
     .btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin: 14px 0 12px;
+    }
+    .login-divider::before, .login-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .btn-google-login {
+      width: 100%;
+      padding: 10px 14px;
+      background: #fff;
+      color: #1f2937;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      gap: 9px;
+    }
+    .btn-google-login:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: var(--primary);
+    }
 
     /* أزرار التحكم الناعمة داخل الجدول */
     .btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
@@ -166,6 +201,8 @@
     .btn-soft-secondary:hover:not(:disabled) { background: #e2e8f0; }
     .btn-soft-success { background: var(--success-soft); color: #15803d; border: 1px solid #bbf7d0; }
     .btn-soft-success:hover:not(:disabled) { background: #dcfce7; }
+    .btn-soft-warning { background: var(--warning-soft); color: #b45309; border: 1px solid #fde68a; }
+    .btn-soft-warning:hover:not(:disabled) { background: #fef3c7; }
     .btn-soft-danger { background: var(--danger-soft); color: #b91c1c; border: 1px solid #fecaca; }
     .btn-soft-danger:hover:not(:disabled) { background: #fee2e2; }
 
@@ -446,6 +483,10 @@
       background: #f8fafc;
     }
 
+    .toolbar select {
+      min-width: 175px;
+    }
+
     .toolbar input:focus, .toolbar select:focus { background: #fff; }
 
     .table-wrap {
@@ -474,6 +515,34 @@
       font-weight: 800;
       font-size: 13px;
       border-bottom: 1.5px solid var(--border);
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    th.sortable:hover {
+      background: #eef4f1;
+      color: var(--primary);
+    }
+
+    th.sortable .sort-ind {
+      display: inline-block;
+      margin-right: 4px;
+      font-size: 11px;
+      color: #94a3b8;
+      vertical-align: middle;
+    }
+
+    th.sortable.sort-active {
+      color: var(--primary);
+      background: #eef6f3;
+    }
+
+    th.sortable.sort-active .sort-ind {
+      color: var(--primary);
     }
 
     tbody tr:last-child td { border-bottom: none; }
@@ -525,6 +594,121 @@
       direction: ltr;
       text-align: right;
     }
+
+    .sup-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 11px;
+      font-weight: 700;
+      width: fit-content;
+      max-width: 175px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cert-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #fef9e7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      font-size: 11px;
+      font-weight: 700;
+      width: fit-content;
+      white-space: nowrap;
+    }
+
+    .mod-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, #f0f9f5 0%, #e7f3ef 100%);
+      border: 1px solid #cce3da;
+      border-right: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .mod-banner-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    .mod-banner-sub {
+      font-size: 12.5px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .mod-code-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mod-code-chip {
+      font-family: monospace;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px dashed var(--primary);
+      padding: 5px 12px;
+      border-radius: 9px;
+      direction: ltr;
+    }
+
+    .staff-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .code-mini {
+      font-family: monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      direction: ltr;
+    }
+    .code-mini:hover { background: #e2e8f0; }
+
+    .count-mini {
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #c6e3d8;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .count-mini:hover { background: #d4ebe3; }
 
     /* شارة الباب الحالي */
     .chapter-done {
@@ -682,6 +866,89 @@
       color: var(--muted);
       margin: -8px 0 10px;
       line-height: 1.5;
+    }
+
+    .modal-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .modal-mode-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border-radius: 8px;
+      width: 100%;
+    }
+
+    .modal-mode-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .modal-mode-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    .promote-preview {
+      background: #f0f9f5;
+      border: 1px solid #cce3da;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: -6px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.7;
+    }
+
+    .promote-preview-head {
+      font-weight: 800;
+      color: var(--primary);
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .promote-preview-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .promote-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid #cce3da;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .promote-empty {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-bottom: 14px;
+      line-height: 1.7;
     }
 
     .pw-input-wrap {
@@ -987,7 +1254,8 @@
         gap: 8px;
         width: 100%;
       }
-      .actions .btn-edit-primary {
+      .actions .btn-edit-primary,
+      .actions .btn-span-full {
         grid-column: 1 / -1;
       }
       .actions .btn-sm {
@@ -1029,8 +1297,13 @@
         <label for="password">كلمة المرور</label>
         <input id="password" type="password" required placeholder="••••••••" />
         <button id="loginBtn" type="submit" class="btn-primary" style="width:100%; padding:11px;">تسجيل الدخول</button>
-        <div id="loginError" class="error-msg"></div>
       </form>
+      <div class="login-divider">أو</div>
+      <button id="googleLoginBtn" type="button" class="btn-google-login">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        <span>تسجيل الدخول بحساب جوجل</span>
+      </button>
+      <div id="loginError" class="error-msg"></div>
     </div>
   </div>
 
@@ -1074,7 +1347,7 @@
       <div class="stats">
         <div class="stat-card clickable" data-stat-nav="students" title="عرض قائمة الطلاب">
           <div>
-            <div class="label">إجمالي الطلاب</div>
+            <div class="label" id="statStudentsLabel">إجمالي الطلاب</div>
             <div class="value" id="statStudents">0</div>
           </div>
           <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);">👥</div>
@@ -1104,10 +1377,10 @@
 
       <!-- أزرار التبويب -->
       <div class="tabs">
-        <button class="tab-btn active" data-tab="usersTab">👥 الطلاب</button>
+        <button id="usersTabBtn" class="tab-btn active" data-tab="usersTab">👥 الطلاب</button>
         <button id="staffTabBtn" class="tab-btn hidden" data-tab="staffTab">🛡️ فريق الإدارة</button>
         <button class="tab-btn" data-tab="certsTab">🎓 طلبات الشهادات</button>
-        <button class="tab-btn" data-tab="settingsTab">⚙️ إعدادات التطبيق</button>
+        <button id="settingsTabBtn" class="tab-btn" data-tab="settingsTab">⚙️ إعدادات التطبيق</button>
         <button id="trashTabBtn" class="tab-btn hidden" data-tab="trashTab">
           🗑️ سلة المحذوفات <span id="trashCount" class="tab-count hidden">0</span>
         </button>
@@ -1115,6 +1388,17 @@
 
       <!-- تبويب الطلاب -->
       <div id="usersTab" class="card">
+        <div id="moderatorBanner" class="mod-banner hidden">
+          <div>
+            <div class="mod-banner-title">📋 مجموعة طلابك الخاصة</div>
+            <div class="mod-banner-sub">يمكنك إضافة طلابك وتعديل بياناتهم وإيقافهم ومراجعة طلبات شهاداتهم (رفض الطلبات الناقصة)، بينما يبقى الاعتماد النهائي للشهادات من صلاحية الإدارة.</div>
+          </div>
+          <div class="mod-code-box">
+            <span style="font-size:12.5px; font-weight:700; color:#334155;">كود الإشراف:</span>
+            <span id="modInviteCode" class="mod-code-chip">—</span>
+            <button type="button" id="copyModCodeBtn" class="btn-outline btn-sm">📋 نسخ الكود</button>
+          </div>
+        </div>
         <div class="toolbar">
           <div class="toolbar-group">
             <input id="searchUser" type="text" placeholder="🔍 ابحث بالاسم أو الهاتف أو الجنسية..." />
@@ -1122,6 +1406,26 @@
               <option value="all">جميع الحالات</option>
               <option value="active">نشط (مفعّل)</option>
               <option value="inactive">موقوف</option>
+            </select>
+            <select id="filterStudentSupervisor" class="hidden" aria-label="تصفية حسب المشرف">
+              <option value="all">جميع المجموعات</option>
+              <option value="unassigned">طلاب عامّون (بدون مشرف)</option>
+            </select>
+            <select id="sortStudents" aria-label="ترتيب الطلاب">
+              <option value="newest">الترتيب: الأحدث تسجيلاً</option>
+              <option value="oldest">الترتيب: الأقدم تسجيلاً</option>
+              <option value="activity_desc">آخر نشاط (الأحدث)</option>
+              <option value="activity_asc">آخر نشاط (الأقدم)</option>
+              <option value="name_asc">الاسم (أ ← ي)</option>
+              <option value="name_desc">الاسم (ي ← أ)</option>
+              <option value="training_desc">التدريبات (الأعلى ← الأقل)</option>
+              <option value="training_asc">التدريبات (الأقل ← الأعلى)</option>
+              <option value="exam_desc">درجة الاختبار (الأعلى ← الأقل)</option>
+              <option value="exam_asc">درجة الاختبار (الأقل ← الأعلى)</option>
+              <option value="nationality_asc">الدولة / الجنسية (أ ← ي)</option>
+              <option value="nationality_desc">الدولة / الجنسية (ي ← أ)</option>
+              <option value="chapter_desc">الباب الحالي (الأعلى ← الأقل)</option>
+              <option value="chapter_asc">الباب الحالي (الأقل ← الأعلى)</option>
             </select>
           </div>
           <div class="toolbar-group">
@@ -1133,12 +1437,12 @@
           <table>
             <thead>
               <tr>
-                <th>الاسم</th>
-                <th>الجنسية</th>
-                <th>الباب الحالي</th>
-                <th>التدريبات</th>
-                <th>الاختبار</th>
-                <th>آخر نشاط</th>
+                <th class="sortable" data-sort-key="name">الاسم <span class="sort-ind">⇅</span></th>
+                <th class="sortable" data-sort-key="nationality">الجنسية <span class="sort-ind">⇅</span></th>
+                <th class="sortable" data-sort-key="chapter">الباب الحالي <span class="sort-ind">⇅</span></th>
+                <th class="sortable" data-sort-key="training">التدريبات <span class="sort-ind">⇅</span></th>
+                <th class="sortable" data-sort-key="exam">الاختبار <span class="sort-ind">⇅</span></th>
+                <th class="sortable" data-sort-key="activity">آخر نشاط <span class="sort-ind">⇅</span></th>
                 <th>التحكم</th>
               </tr>
             </thead>
@@ -1231,7 +1535,7 @@
 
       <!-- تبويب سلة المحذوفات -->
       <div id="trashTab" class="card hidden">
-        <p class="trash-note">الحسابات الموجودة هنا موقوفة عن الدخول ولا تظهر في الجداول الرئيسية أو الإحصائيات، ويمكن استرجاعها في أي وقت.</p>
+        <p class="trash-note">الحسابات الموجودة هنا موقوفة عن الدخول ولا تظهر في الجداول الرئيسية أو الإحصائيات، ويمكن استرجاعها مع جميع شهاداتها في أي وقت. لإنهاء صلاحية مشرف أو إداري دون حذف حسابه أو شهادته، استخدم زر «إزالة من الإدارة» في تبويب فريق الإدارة.</p>
         <div class="toolbar">
           <input id="searchTrash" type="text" placeholder="🔍 ابحث في المحذوفات بالاسم أو الهاتف..." />
         </div>
@@ -1260,10 +1564,40 @@
       <div class="modal-header">
         <div>
           <h3 id="addUserModalTitle">إضافة مستخدم جديد</h3>
-          <div class="modal-subtitle">أدخل بيانات الحساب الجديد بدقة</div>
+          <div id="addUserModalSubtitle" class="modal-subtitle">أدخل بيانات الحساب الجديد بدقة</div>
         </div>
         <button type="button" class="modal-close" onclick="closeModal('addUserModal')">&times;</button>
       </div>
+      <div id="staffAddModeSwitch" class="modal-mode-tabs hidden">
+        <button type="button" class="modal-mode-btn active" data-staff-mode="promote">🎓 حاصل على الشهادة <span id="promoteEligibleCount"></span></button>
+        <button type="button" class="modal-mode-btn" data-staff-mode="create">➕ حساب إداري جديد</button>
+      </div>
+      <form id="promoteStaffForm" class="hidden">
+        <div id="promoteEmptyNotice" class="promote-empty hidden">
+          لا يوجد حالياً طلاب حاصلون على شهادة معتمدة لترقيتهم.<br />
+          يمكنك اختيار «حساب إداري جديد» لإنشاء حساب مباشر.
+        </div>
+        <div id="promoteFieldsWrap">
+          <label for="promoteSearch">بحث في الحاصلين على الشهادة</label>
+          <input id="promoteSearch" type="text" placeholder="🔍 ابحث بالاسم أو الهاتف أو الرقم التسلسلي..." />
+
+          <label for="promoteStudentSelect">اختر الطالب الحاصل على الشهادة</label>
+          <select id="promoteStudentSelect" required></select>
+
+          <div id="promoteStudentPreview" class="promote-preview hidden"></div>
+
+          <label for="promoteRole">الرتبة الإدارية</label>
+          <select id="promoteRole"></select>
+
+          <div class="modal-hint">تتم ترقية الطالب مباشرةً بنفس بريده وكلمة مروره الحالية، ويُنشأ له كود إشراف تلقائياً عند اختيار «مشرف».</div>
+        </div>
+
+        <div id="promoteStaffError" class="error-msg"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModal('addUserModal')">إلغاء</button>
+          <button id="promoteStaffSubmitBtn" type="submit" class="btn-success">🎓 ترقية وإضافة للإدارة</button>
+        </div>
+      </form>
       <form id="addUserForm">
         <label for="addFullName">الاسم الكامل</label>
         <input id="addFullName" type="text" required placeholder="مثال: أحمد محمد" />
@@ -1283,8 +1617,17 @@
         <label for="addNationality">الجنسية (اختياري)</label>
         <input id="addNationality" type="text" placeholder="مثال: سعودي" />
 
-        <label for="addRole">الرتبة</label>
-        <select id="addRole"></select>
+        <div id="addRoleGroup">
+          <label for="addRole">الرتبة</label>
+          <select id="addRole"></select>
+        </div>
+
+        <div id="addSupervisorGroup" class="hidden">
+          <label for="addSupervisor">المشرف المسؤول (اختياري)</label>
+          <select id="addSupervisor">
+            <option value="">— عام (بدون مشرف) —</option>
+          </select>
+        </div>
 
         <div id="addUserError" class="error-msg"></div>
         <div class="modal-footer">
@@ -1321,6 +1664,13 @@
         <div id="editRoleGroup">
           <label for="editRole">الرتبة والصلاحية</label>
           <select id="editRole"></select>
+        </div>
+
+        <div id="editSupervisorGroup" class="hidden">
+          <label for="editSupervisor">المشرف المسؤول (اختياري)</label>
+          <select id="editSupervisor">
+            <option value="">— عام (بدون مشرف) —</option>
+          </select>
         </div>
 
         <div class="modal-section">
@@ -1366,7 +1716,7 @@
   <div id="toastContainer"></div>
 
   <!-- مكتبة Supabase وملف الربط -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.min.js"></script>
   <script src="js/supabase-client.js?v=11"></script>
 
   <script>
@@ -1868,24 +2218,72 @@
       }
     });
 
-    async function init() {
-      const { data: { session } } = await window.sb.auth.getSession();
-      if (!session) return;
+    let isVerifyingLogin = false;
 
-      const savedBio = localStorage.getItem(bioKey(session.user.id));
-      const bioReady = await isBiometricSupported();
-      if (savedBio && bioReady) {
-        pendingBioUserId = session.user.id;
-        isLockedFromBackground = false;
-        document.getElementById("loginView").classList.add("hidden");
-        document.getElementById("dashboardView").classList.add("hidden");
-        document.getElementById("bioLockView").classList.remove("hidden");
-        unlockWithBiometric(true);
+    async function init() {
+      const errBox = document.getElementById("loginError");
+      const searchParams = new URLSearchParams(location.search);
+      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const oauthErr = searchParams.get("error_description") || hashParams.get("error_description");
+      if (oauthErr && errBox) {
+        errBox.textContent = "تعذّر إتمام الدخول بحساب جوجل: " + decodeURIComponent(oauthErr.replace(/\+/g, " "));
+      }
+
+      const { data: { session } } = await window.sb.auth.getSession();
+      if (session) {
+        const savedBio = localStorage.getItem(bioKey(session.user.id));
+        const bioReady = await isBiometricSupported();
+        if (savedBio && bioReady) {
+          pendingBioUserId = session.user.id;
+          isLockedFromBackground = false;
+          document.getElementById("loginView").classList.add("hidden");
+          document.getElementById("dashboardView").classList.add("hidden");
+          document.getElementById("bioLockView").classList.remove("hidden");
+          unlockWithBiometric(true);
+          return;
+        }
+        await verifyAndEnter(session.user.id);
         return;
       }
 
-      await verifyAndEnter(session.user.id);
+      // التقاط عودة تسجيل الدخول بحساب جوجل (PKCE أو Implicit)
+      if (window.sb?.auth?.onAuthStateChange) {
+        window.sb.auth.onAuthStateChange(async (event, newSession) => {
+          if (event === "SIGNED_IN" && newSession?.user && !currentProfile && !isVerifyingLogin) {
+            isVerifyingLogin = true;
+            try {
+              await verifyAndEnter(newSession.user.id);
+            } finally {
+              isVerifyingLogin = false;
+            }
+          }
+        });
+      }
     }
+
+    document.getElementById("googleLoginBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const errBox = document.getElementById("loginError");
+      const originalHtml = btn.innerHTML;
+      errBox.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "جارٍ التحويل إلى جوجل...";
+
+      const redirectUrl = window.location.href.split("#")[0].split("?")[0];
+      const { error } = await window.sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: { prompt: "select_account" }
+        }
+      });
+
+      if (error) {
+        errBox.textContent = "تعذّر الدخول بحساب جوجل: " + error.message;
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1894,33 +2292,135 @@
       errBox.textContent = "";
       btn.disabled = true;
       btn.textContent = "جارٍ الدخول...";
+      isVerifyingLogin = true;
 
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
+      try {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
 
-      const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
-      btn.disabled = false;
-      btn.textContent = "تسجيل الدخول";
-
-      if (error) {
-        errBox.textContent = "بيانات الدخول غير صحيحة.";
-        return;
+        const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          errBox.textContent = "بيانات الدخول غير صحيحة.";
+          return;
+        }
+        await verifyAndEnter(data.user.id);
+      } finally {
+        isVerifyingLogin = false;
+        btn.disabled = false;
+        btn.textContent = "تسجيل الدخول";
       }
-      await verifyAndEnter(data.user.id);
     });
+
+    const isFullAdmin = () => Boolean(currentProfile && ["owner", "super_admin"].includes(currentProfile.role));
+    const isModerator = () => Boolean(currentProfile && currentProfile.role === "moderator");
 
     function canViewProfile(target) {
       if (!target || target.role === "owner" || target.id === currentProfile.id) return false;
       if (currentProfile.role === "owner") return true;
       if (currentProfile.role === "super_admin") return ["student", "moderator"].includes(target.role);
-      if (currentProfile.role === "moderator") return target.role === "student";
+      if (currentProfile.role === "moderator") {
+        return target.role === "student" && !target.deleted_at && target.supervisor_id === currentProfile.id;
+      }
       return false;
     }
 
     function canManageTarget(target) {
       if (!target || target.id === currentProfile.id || target.role === "owner") return false;
+      if (currentProfile.role === "owner") return true;
+      if (currentProfile.role === "super_admin") return ["student", "moderator"].includes(target.role);
+      if (currentProfile.role === "moderator") {
+        return target.role === "student" && !target.deleted_at && target.supervisor_id === currentProfile.id;
+      }
+      return false;
+    }
+
+    function canArchiveTarget(target) {
+      if (!target || target.id === currentProfile.id || target.role === "owner") return false;
       return currentProfile.role === "owner" ||
         (currentProfile.role === "super_admin" && ["student", "moderator"].includes(target.role));
+    }
+
+    function getActiveModerators() {
+      return profilesList
+        .filter(u => !u.deleted_at && u.role === "moderator")
+        .sort((a, b) => arCollator.compare(a.full_name || "", b.full_name || ""));
+    }
+
+    function getSupervisorName(supervisorId) {
+      if (!supervisorId) return "";
+      return allProfilesMap[supervisorId]?.full_name || "";
+    }
+
+    function populateSupervisorDropdowns() {
+      const mods = getActiveModerators();
+      const studentCounts = {};
+      profilesList.forEach(u => {
+        if (!u.deleted_at && u.role === "student" && u.supervisor_id) {
+          studentCounts[u.supervisor_id] = (studentCounts[u.supervisor_id] || 0) + 1;
+        }
+      });
+
+      const filterSel = document.getElementById("filterStudentSupervisor");
+      if (filterSel) {
+        const prev = filterSel.value || "all";
+        filterSel.innerHTML = [
+          `<option value="all">جميع المجموعات</option>`,
+          `<option value="unassigned">طلاب عامّون (بدون مشرف)</option>`,
+          ...mods.map(m => `<option value="${esc(m.id)}">مشرف: ${esc(formatShortName(m.full_name))} (${studentCounts[m.id] || 0})</option>`)
+        ].join("");
+        const exists = Array.from(filterSel.options).some(o => o.value === prev);
+        filterSel.value = exists ? prev : "all";
+      }
+
+      const modalOptionsHtml = [
+        `<option value="">— عام (بدون مشرف) —</option>`,
+        ...mods.map(m => `<option value="${esc(m.id)}">${esc(m.full_name)}${m.invite_code ? ` (${esc(m.invite_code)})` : ""}</option>`)
+      ].join("");
+
+      const addSup = document.getElementById("addSupervisor");
+      const editSup = document.getElementById("editSupervisor");
+      if (addSup) addSup.innerHTML = modalOptionsHtml;
+      if (editSup) editSup.innerHTML = modalOptionsHtml;
+    }
+
+    window.copyInviteCode = async (code) => {
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`✓ تم نسخ كود الإشراف: ${code}`);
+      } catch (_) {
+        const tmp = document.createElement("textarea");
+        tmp.value = code;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        tmp.remove();
+        showToast(`✓ تم نسخ كود الإشراف: ${code}`);
+      }
+    };
+
+    window.filterBySupervisor = (supId) => {
+      const sel = document.getElementById("filterStudentSupervisor");
+      if (sel) sel.value = supId || "all";
+      document.getElementById("filterStudentStatus").value = "all";
+      switchAdminTab("usersTab");
+      renderUsers();
+      const panel = document.getElementById("usersTab");
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    function updateModeratorBanner() {
+      const banner = document.getElementById("moderatorBanner");
+      if (!banner) return;
+      const show = isModerator();
+      banner.classList.toggle("hidden", !show);
+      if (show) {
+        const code = currentProfile?.invite_code || "—";
+        document.getElementById("modInviteCode").textContent = code;
+        const copyBtn = document.getElementById("copyModCodeBtn");
+        copyBtn.disabled = !currentProfile?.invite_code;
+        copyBtn.onclick = () => copyInviteCode(currentProfile?.invite_code);
+      }
     }
 
     async function verifyAndEnter(userId) {
@@ -1933,11 +2433,15 @@
 
       if (error || !profile || !["owner", "super_admin", "moderator"].includes(profile.role)) {
         await window.sb.auth.signOut();
+        document.getElementById("loginView").classList.remove("hidden");
+        document.getElementById("dashboardView").classList.add("hidden");
         errBox.textContent = "هذا الحساب لا يملك صلاحية الدخول للوحة التحكم.";
         return;
       }
       if (!profile.is_active || profile.deleted_at) {
         await window.sb.auth.signOut();
+        document.getElementById("loginView").classList.remove("hidden");
+        document.getElementById("dashboardView").classList.add("hidden");
         errBox.textContent = "هذا الحساب موقوف أو محذوف حالياً.";
         return;
       }
@@ -1958,10 +2462,17 @@
       }
 
       const canManage = ["owner", "super_admin"].includes(profile.role);
-      document.getElementById("openAddUserBtn").classList.toggle("hidden", !canManage);
+      const isMod = profile.role === "moderator";
+
+      document.getElementById("openAddUserBtn").classList.toggle("hidden", !(canManage || isMod));
       document.getElementById("staffTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("trashTabBtn").classList.toggle("hidden", !canManage);
+      document.getElementById("settingsTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("saveSettingsBtn").classList.toggle("hidden", !canManage);
+      document.getElementById("filterStudentSupervisor").classList.toggle("hidden", !canManage);
+
+      document.getElementById("usersTabBtn").textContent = isMod ? "👥 طلابي" : "👥 الطلاب";
+      document.getElementById("statStudentsLabel").textContent = isMod ? "إجمالي طلابي" : "إجمالي الطلاب";
 
       document.getElementById("filterStaffRole").classList.toggle("hidden", profile.role !== "owner");
       document.getElementById("filterStaffRole").value = "all";
@@ -1980,17 +2491,23 @@
         window.sb.from("profiles").select("*").order("created_at", { ascending: false }),
         window.sb.from("student_progress").select("*"),
         window.sb.from("certificate_requests").select("*").order("requested_at", { ascending: false }),
-        window.sb.from("app_settings").select("*").eq("id", 1).single()
+        isFullAdmin()
+          ? window.sb.from("app_settings").select("*").eq("id", 1).single()
+          : Promise.resolve({ data: null })
       ]);
 
       if (pRes.error) throw pRes.error;
       const rawProfiles = pRes.data || [];
       allProfilesMap = Object.fromEntries(rawProfiles.map(p => [p.id, p]));
+      if (currentProfile && allProfilesMap[currentProfile.id]) {
+        currentProfile = allProfilesMap[currentProfile.id];
+      }
       profilesList = rawProfiles.filter(canViewProfile);
 
       progressMap = {};
       (prRes.data || []).forEach(p => { progressMap[p.user_id] = p; });
-      certsList = cRes.data || [];
+      const rawCerts = cRes.data || [];
+      certsList = isModerator() ? rawCerts.filter(c => c.user_id !== currentProfile.id) : rawCerts;
 
       if (sRes.data) {
         document.getElementById("settingAnnouncement").value = sRes.data.announcement || "";
@@ -1998,6 +2515,8 @@
         document.getElementById("settingRegOpen").value = String(sRes.data.registration_open ?? true);
       }
 
+      updateModeratorBanner();
+      if (isFullAdmin()) populateSupervisorDropdowns();
       renderStats();
       renderUsers();
       renderStaff();
@@ -2020,37 +2539,251 @@
       document.getElementById("statAvgProgress").textContent = `${avgPct}%`;
     }
 
-    function buildControlHtml(u) {
+    function getApprovedCertForUser(userId) {
+      let best = null;
+      certsList.forEach(c => {
+        if (c.user_id !== userId || c.status !== "approved") return;
+        if (!best) {
+          best = c;
+        } else {
+          const prevScore = Number(best.exam_score || 0);
+          const curScore = Number(c.exam_score || 0);
+          const prevDate = new Date(best.reviewed_at || best.requested_at || 0).getTime();
+          const curDate = new Date(c.reviewed_at || c.requested_at || 0).getTime();
+          if (curScore > prevScore || (curScore === prevScore && curDate > prevDate)) {
+            best = c;
+          }
+        }
+      });
+      return best;
+    }
+
+    function getPendingCertForUser(userId) {
+      return certsList.find(c => c.user_id === userId && c.status === "pending") || null;
+    }
+
+    function buildCertWarningText(userId, actionType = "archive") {
+      const approved = getApprovedCertForUser(userId);
+      if (approved) {
+        const parts = [];
+        if (approved.serial_number) parts.push(`الرقم التسلسلي: ${approved.serial_number}`);
+        if (approved.exam_score !== null && approved.exam_score !== undefined) parts.push(`الدرجة: ${approved.exam_score}%`);
+        const meta = parts.length ? ` (${parts.join(" — ")})` : "";
+        if (actionType === "delete") {
+          return `\n\n⚠️ تحذير شديد: هذا الحساب يملك شهادة معتمدة${meta}.\nالحذف النهائي سيمسح الشهادة وسجل التقدّم نهائياً ولا يمكن استرجاعهما أبداً.`;
+        }
+        return `\n\n⚠️ تنبيه مهم: هذا الطالب يملك شهادة معتمدة${meta}.\nنقل الحساب إلى سلة المحذوفات سيوقفه ويخفي شهادته مؤقتاً حتى يتم استرجاعه.`;
+      }
+      const pending = getPendingCertForUser(userId);
+      if (pending) {
+        const scorePart = pending.exam_score !== null && pending.exam_score !== undefined
+          ? ` (درجة الاختبار: ${pending.exam_score}%)`
+          : "";
+        if (actionType === "delete") {
+          return `\n\nملاحظة: لدى هذا الحساب طلب شهادة قيد المراجعة${scorePart} وسيُحذف معه نهائياً.`;
+        }
+        return `\n\nملاحظة: لدى هذا الطالب طلب شهادة قيد المراجعة${scorePart}.`;
+      }
+      return "";
+    }
+
+    function buildControlHtml(u, isStaffRow = false) {
       if (!canManageTarget(u)) {
         return `<span style="color:var(--muted); font-size:12px;">—</span>`;
       }
+      const allowArchive = canArchiveTarget(u);
+      const thirdBtn = allowArchive
+        ? (isStaffRow
+            ? `<button class="btn-sm btn-soft-warning" onclick="removeFromStaff('${u.id}')">إزالة من الإدارة</button>`
+            : `<button class="btn-sm btn-soft-danger" onclick="archiveUser('${u.id}')">حذف</button>`)
+        : "";
       return `
         <div class="actions">
           <button class="btn-sm btn-soft-info btn-edit-primary" onclick="openEditModal('${u.id}')">✏️ تعديل</button>
-          <button class="btn-sm ${u.is_active ? "btn-soft-secondary" : "btn-soft-success"}" onclick="toggleActive('${u.id}', ${!u.is_active})">
+          <button class="btn-sm ${u.is_active ? "btn-soft-secondary" : "btn-soft-success"}${allowArchive ? "" : " btn-span-full"}" onclick="toggleActive('${u.id}', ${!u.is_active})">
             ${u.is_active ? "إيقاف" : "تفعيل"}
           </button>
-          <button class="btn-sm btn-soft-danger" onclick="archiveUser('${u.id}')">حذف</button>
+          ${thirdBtn}
         </div>`;
     }
 
-    // جدول الطلاب (يعرض الاسم الأول والأخير فقط مع بقاء الكامل عند التمرير وفي البحث والتعديل)
-    function renderUsers() {
+    const arCollator = new Intl.Collator("ar", { sensitivity: "base", numeric: true });
+
+    function normalizeSortText(val) {
+      return String(val || "")
+        .trim()
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/[ىیئ]/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function hasLetters(val) {
+      return /[a-zA-Z\u0600-\u06FF]/.test(String(val || ""));
+    }
+
+    function getStudentChapterRank(pr) {
+      if (!pr) return 1;
+      let pdata = pr.progress_data;
+      if (typeof pdata === "string") {
+        try { pdata = JSON.parse(pdata); } catch (_) { pdata = null; }
+      }
+      const doneArr = Array.isArray(pdata?.doneChapters) ? pdata.doneChapters.map(Number) : [];
+      const doneSet = new Set(doneArr.filter(n => n >= 1 && n <= 25));
+      if (doneSet.size >= 25 || Number(pr.training_percent || 0) >= 100) return 26;
+      if (doneSet.size > 0) {
+        const maxDone = Math.max(...doneSet);
+        let firstMissing = 1;
+        for (let i = 1; i <= 25; i++) {
+          if (!doneSet.has(i)) { firstMissing = i; break; }
+        }
+        return firstMissing < maxDone ? Math.min(25, maxDone + 1) : firstMissing;
+      }
+      const pct = Number(pr.training_percent || 0);
+      if (pct > 0) return Math.min(25, Math.round((pct / 100) * 25) + 1);
+      return 1;
+    }
+
+    function getActivityTimestamp(pr) {
+      const raw = pr?.updated_at || pr?.last_updated || null;
+      if (!raw) return null;
+      const ms = new Date(raw).getTime();
+      return Number.isNaN(ms) ? null : ms;
+    }
+
+    function updateUsersSortHeaders() {
+      const sortVal = document.getElementById("sortStudents")?.value || "newest";
+      const [activeKey, activeDir] = sortVal.includes("_") ? sortVal.split("_") : [null, null];
+      document.querySelectorAll("#usersTab thead th.sortable").forEach(th => {
+        const key = th.dataset.sortKey;
+        const ind = th.querySelector(".sort-ind");
+        const isActive = key === activeKey;
+        th.classList.toggle("sort-active", isActive);
+        if (ind) {
+          ind.textContent = isActive ? (activeDir === "asc" ? "▲" : "▼") : "⇅";
+        }
+      });
+    }
+
+    function getFilteredSortedStudents() {
       const q = document.getElementById("searchUser").value.trim().toLowerCase();
       const statusFilter = document.getElementById("filterStudentStatus").value;
-      const tbody = document.getElementById("usersTableBody");
+      const supFilter = isFullAdmin() ? (document.getElementById("filterStudentSupervisor")?.value || "all") : "all";
+      const sortBy = document.getElementById("sortStudents")?.value || "newest";
 
       const filtered = profilesList.filter(u => {
         if (u.deleted_at || u.role !== "student") return false;
         const matchStatus = statusFilter === "all" ||
           (statusFilter === "active" && u.is_active) ||
           (statusFilter === "inactive" && !u.is_active);
+        const matchSup = supFilter === "all" ||
+          (supFilter === "unassigned" && !u.supervisor_id) ||
+          (u.supervisor_id === supFilter);
+        const supName = getSupervisorName(u.supervisor_id).toLowerCase();
         const matchText = !q ||
           (u.full_name || "").toLowerCase().includes(q) ||
           (u.phone || "").includes(q) ||
-          (u.nationality || "").toLowerCase().includes(q);
-        return matchStatus && matchText;
+          (u.nationality || "").toLowerCase().includes(q) ||
+          (isFullAdmin() && supName.includes(q));
+        return matchStatus && matchSup && matchText;
       });
+
+      const cmpName = (a, b) => {
+        const na = normalizeSortText(a.full_name);
+        const nb = normalizeSortText(b.full_name);
+        if (!na && !nb) return 0;
+        if (!na) return 1;
+        if (!nb) return -1;
+        return arCollator.compare(na, nb);
+      };
+
+      const cmpCreated = (a, b) => {
+        const ta = new Date(a.created_at || 0).getTime() || 0;
+        const tb = new Date(b.created_at || 0).getTime() || 0;
+        return ta - tb;
+      };
+
+      filtered.sort((a, b) => {
+        const pa = progressMap[a.id] || null;
+        const pb = progressMap[b.id] || null;
+        let diff = 0;
+
+        switch (sortBy) {
+          case "oldest":
+            diff = cmpCreated(a, b);
+            break;
+          case "newest":
+            diff = cmpCreated(b, a);
+            break;
+          case "name_asc":
+            diff = cmpName(a, b);
+            break;
+          case "name_desc":
+            diff = cmpName(b, a);
+            break;
+          case "nationality_asc":
+          case "nationality_desc": {
+            const rawA = normalizeSortText(a.nationality);
+            const rawB = normalizeSortText(b.nationality);
+            const validA = hasLetters(rawA);
+            const validB = hasLetters(rawB);
+            if (!validA && !validB) diff = 0;
+            else if (!validA) return 1;
+            else if (!validB) return -1;
+            else diff = arCollator.compare(rawA, rawB) * (sortBy === "nationality_asc" ? 1 : -1);
+            break;
+          }
+          case "training_desc":
+            diff = Number(pb?.training_percent || 0) - Number(pa?.training_percent || 0);
+            if (!diff) diff = Number(pb?.exam_score || 0) - Number(pa?.exam_score || 0);
+            break;
+          case "training_asc":
+            diff = Number(pa?.training_percent || 0) - Number(pb?.training_percent || 0);
+            if (!diff) diff = Number(pa?.exam_score || 0) - Number(pb?.exam_score || 0);
+            break;
+          case "exam_desc":
+            diff = Number(pb?.exam_score || 0) - Number(pa?.exam_score || 0);
+            if (!diff) diff = Number(pb?.training_percent || 0) - Number(pa?.training_percent || 0);
+            break;
+          case "exam_asc":
+            diff = Number(pa?.exam_score || 0) - Number(pb?.exam_score || 0);
+            if (!diff) diff = Number(pa?.training_percent || 0) - Number(pb?.training_percent || 0);
+            break;
+          case "chapter_desc":
+            diff = getStudentChapterRank(pb) - getStudentChapterRank(pa);
+            if (!diff) diff = Number(pb?.training_percent || 0) - Number(pa?.training_percent || 0);
+            break;
+          case "chapter_asc":
+            diff = getStudentChapterRank(pa) - getStudentChapterRank(pb);
+            if (!diff) diff = Number(pa?.training_percent || 0) - Number(pb?.training_percent || 0);
+            break;
+          case "activity_desc":
+          case "activity_asc": {
+            const ta = getActivityTimestamp(pa);
+            const tb = getActivityTimestamp(pb);
+            if (ta === null && tb === null) diff = 0;
+            else if (ta === null) return 1;
+            else if (tb === null) return -1;
+            else diff = sortBy === "activity_desc" ? (tb - ta) : (ta - tb);
+            break;
+          }
+          default:
+            diff = cmpCreated(b, a);
+        }
+
+        return diff || cmpName(a, b);
+      });
+
+      return filtered;
+    }
+
+    // جدول الطلاب (يعرض الاسم الأول والأخير فقط مع بقاء الكامل عند التمرير وفي البحث والتعديل)
+    function renderUsers() {
+      const tbody = document.getElementById("usersTableBody");
+      const filtered = getFilteredSortedStudents();
+      updateUsersSortHeaders();
 
       tbody.innerHTML = filtered.map(u => {
         const pr = progressMap[u.id] || null;
@@ -2070,6 +2803,9 @@
                 <div class="user-meta">
                   <span class="user-name">${esc(shortName)}</span>
                   ${u.phone ? `<span class="user-sub">${esc(u.phone)}</span>` : ""}
+                  ${isFullAdmin() && u.supervisor_id && getSupervisorName(u.supervisor_id)
+                    ? `<span class="sup-chip" title="المشرف: ${esc(getSupervisorName(u.supervisor_id))}">👤 ${esc(formatShortName(getSupervisorName(u.supervisor_id)))}</span>`
+                    : ""}
                 </div>
               </div>
             </td>
@@ -2112,13 +2848,22 @@
             </td>
             <td style="direction:ltr; text-align:right;">${esc(u.phone || "—")}</td>
             <td>${esc(u.nationality || "—")}</td>
-            <td><span class="badge badge-${u.role}">${ROLE_LABELS[u.role] || u.role}</span></td>
+            <td>
+              <span class="badge badge-${u.role}">${ROLE_LABELS[u.role] || u.role}</span>
+              ${u.role === "moderator" ? (() => {
+                const cnt = profilesList.filter(s => !s.deleted_at && s.role === "student" && s.supervisor_id === u.id).length;
+                return `<div class="staff-meta-row">
+                  ${u.invite_code ? `<button type="button" class="code-mini" onclick="event.stopPropagation(); copyInviteCode('${esc(u.invite_code)}')" title="نسخ كود الإشراف">📋 ${esc(u.invite_code)}</button>` : ""}
+                  <button type="button" class="count-mini" onclick="event.stopPropagation(); filterBySupervisor('${esc(u.id)}')" title="عرض طلاب هذا المشرف">👥 ${cnt} طالب</button>
+                </div>`;
+              })() : ""}
+            </td>
             <td>
               ${u.is_active
                 ? `<span class="activity-pill act-recent"><span class="activity-dot"></span>نشط</span>`
                 : `<span class="activity-pill act-stopped"><span class="activity-dot"></span>موقوف</span>`}
             </td>
-            <td>${buildControlHtml(u)}</td>
+            <td>${buildControlHtml(u, true)}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:26px;">لا يوجد أعضاء إدارة مطابقون</td></tr>`;
     }
@@ -2148,9 +2893,18 @@
              </div>`
           : `<span style="color:var(--muted); font-size:12px;">—</span>`;
 
+        const approvedCert = getApprovedCertForUser(u.id);
+        const certBadgeHtml = approvedCert
+          ? `<span class="cert-chip" title="توجد شهادة معتمدة مرتبطة بهذا الحساب">🎓 شهادة معتمدة${approvedCert.serial_number ? `: ${esc(approvedCert.serial_number)}` : ""}</span>`
+          : "";
         return `
           <tr data-fullname="${esc(u.full_name || "")}">
-            <td><strong>${esc(u.full_name)}</strong></td>
+            <td>
+              <div class="user-meta">
+                <strong>${esc(u.full_name)}</strong>
+                ${certBadgeHtml}
+              </div>
+            </td>
             <td style="direction:ltr; text-align:right;">${esc(u.phone || "—")}</td>
             <td>${esc(u.nationality || "—")}</td>
             <td><span class="badge badge-${u.role}">${ROLE_LABELS[u.role] || u.role}</span></td>
@@ -2160,12 +2914,77 @@
       }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:26px;">سلة المحذوفات فارغة</td></tr>`;
     }
 
+    window.removeFromStaff = async (userId) => {
+      const user = profilesList.find(u => u.id === userId);
+      if (!user || !canArchiveTarget(user) || !["moderator", "super_admin"].includes(user.role)) return;
+
+      const name = user.full_name || "هذا العضو";
+      const oldRoleLabel = ROLE_LABELS[user.role] || user.role;
+      const assignedCount = user.role === "moderator"
+        ? profilesList.filter(s => !s.deleted_at && s.role === "student" && s.supervisor_id === userId).length
+        : 0;
+      const approvedCert = getApprovedCertForUser(userId);
+
+      const details = [
+        `سيتم إزالة "${name}" من رتبة (${oldRoleLabel}) وإرجاعه إلى رتبة (طالب) في جدول الطلاب.`,
+        `• لن يُحذف الحساب، وستبقى جميع تدريباته ودرجاته وشهاداته محفوظة بالكامل${approvedCert?.serial_number ? ` (بما فيها الشهادة المعتمدة رقم ${approvedCert.serial_number})` : ""}.`
+      ];
+      if (assignedCount > 0) {
+        details.push(`• سيتم تحويل (${assignedCount}) من طلابه المرتبطين به تلقائياً إلى طلاب عامّين (بدون مشرف).`);
+      }
+      if (!user.is_active) {
+        details.push("• ملاحظة: هذا الحساب موقوف حالياً، ويمكنك إعادة تفعيله من جدول الطلاب إن أردت.");
+      }
+
+      const ok = await openConfirmDialog({
+        title: "إزالة من فريق الإدارة",
+        message: details.join("\n\n"),
+        confirmText: "إزالة وإرجاع كطالب",
+        btnClass: "btn-warning"
+      });
+      if (!ok) return;
+
+      if (user.role === "moderator") {
+        const { error: unlinkErr } = await window.sb
+          .from("profiles")
+          .update({ supervisor_id: null })
+          .eq("supervisor_id", userId);
+        if (unlinkErr) {
+          showToast("تعذّر فك ارتباط طلاب المشرف: " + unlinkErr.message, "error");
+          return;
+        }
+      }
+
+      const { error: roleErr } = await window.sb
+        .from("profiles")
+        .update({ role: "student", supervisor_id: null })
+        .eq("id", userId);
+
+      if (roleErr) {
+        showToast("تعذّر إزالة الحساب من الإدارة: " + roleErr.message, "error");
+        return;
+      }
+
+      showToast(
+        assignedCount > 0
+          ? `✓ تمت إزالة "${name}" من الإدارة وإرجاعه كطالب (وتم تحويل ${assignedCount} طالب إلى طلاب عامّين).`
+          : `✓ تمت إزالة "${name}" من الإدارة وإرجاعه إلى جدول الطلاب مع حفظ كامل بياناته.`
+      );
+      await loadAllData();
+    };
+
     window.archiveUser = async (userId) => {
       const user = profilesList.find(u => u.id === userId);
+      if (user && ["moderator", "super_admin"].includes(user.role)) {
+        showToast("لإنهاء صلاحية عضو الإدارة دون حذف بياناته أو شهاداته، استخدم زر «إزالة من الإدارة».", "error");
+        return;
+      }
       const name = user ? user.full_name : "هذا المستخدم";
+      const approvedCert = getApprovedCertForUser(userId);
+      const certWarning = buildCertWarningText(userId, "archive");
       const ok = await openConfirmDialog({
-        title: "نقل إلى سلة المحذوفات",
-        message: `هل أنت متأكد من حذف "${name}" ونقله إلى سلة المحذوفات؟`,
+        title: approvedCert ? "⚠️ تنبيه: حذف طالب لديه شهادة" : "نقل إلى سلة المحذوفات",
+        message: `هل أنت متأكد من حذف "${name}" ونقله إلى سلة المحذوفات؟${certWarning}`,
         confirmText: "نقل للسلة",
         btnClass: "btn-danger"
       });
@@ -2205,9 +3024,11 @@
     window.permanentDeleteUser = async (userId) => {
       const user = profilesList.find(u => u.id === userId);
       const name = user ? user.full_name : "هذا المستخدم";
+      const approvedCert = getApprovedCertForUser(userId);
+      const certWarning = buildCertWarningText(userId, "delete");
       const ok = await openConfirmDialog({
-        title: "⚠️ تحذير: حذف نهائي",
-        message: `سيتم حذف حساب "${name}" وجميع بياناته نهائياً ولا يمكن التراجع.\n\nهل تريد المتابعة؟`,
+        title: approvedCert ? "⚠️ تحذير شديد: حذف نهائي مع شهادة معتمدة" : "⚠️ تحذير: حذف نهائي",
+        message: `سيتم حذف حساب "${name}" وجميع بياناته نهائياً ولا يمكن التراجع.${certWarning}\n\nهل تريد المتابعة؟`,
         confirmText: "حذف نهائي",
         btnClass: "btn-danger"
       });
@@ -2222,25 +3043,223 @@
       }
     };
 
+    function getCertifiedStudentsForPromotion() {
+      const certByUser = {};
+      certsList.forEach(c => {
+        if (c.status !== "approved") return;
+        const prev = certByUser[c.user_id];
+        if (!prev) {
+          certByUser[c.user_id] = c;
+        } else {
+          const prevScore = Number(prev.exam_score || 0);
+          const curScore = Number(c.exam_score || 0);
+          const prevDate = new Date(prev.reviewed_at || prev.requested_at || 0).getTime();
+          const curDate = new Date(c.reviewed_at || c.requested_at || 0).getTime();
+          if (curScore > prevScore || (curScore === prevScore && curDate > prevDate)) {
+            certByUser[c.user_id] = c;
+          }
+        }
+      });
+
+      return profilesList
+        .filter(u => !u.deleted_at && u.role === "student" && certByUser[u.id])
+        .map(u => ({ user: u, cert: certByUser[u.id] }))
+        .sort((a, b) => arCollator.compare(a.user.full_name || "", b.user.full_name || ""));
+    }
+
+    function renderPromotePreview() {
+      const sel = document.getElementById("promoteStudentSelect");
+      const previewEl = document.getElementById("promoteStudentPreview");
+      if (!sel || !previewEl) return;
+
+      const userId = sel.value;
+      const match = getCertifiedStudentsForPromotion().find(item => item.user.id === userId);
+      if (!match) {
+        previewEl.classList.add("hidden");
+        previewEl.innerHTML = "";
+        return;
+      }
+
+      const { user: u, cert: c } = match;
+      const certDate = c.reviewed_at || c.requested_at;
+      const formattedDate = certDate ? new Date(certDate).toLocaleDateString("ar-SA") : "";
+      const supName = u.supervisor_id ? getSupervisorName(u.supervisor_id) : "";
+
+      previewEl.innerHTML = `
+        <div class="promote-preview-head">🎓 ${esc(u.full_name)}</div>
+        <div class="promote-preview-tags">
+          <span class="promote-tag">الدرجة: ${esc(c.exam_score ?? 0)}%</span>
+          ${c.serial_number ? `<span class="promote-tag" style="font-family:monospace;">${esc(c.serial_number)}</span>` : ""}
+          ${u.nationality ? `<span class="promote-tag">${esc(u.nationality)}</span>` : ""}
+          ${u.phone ? `<span class="promote-tag" style="direction:ltr;">${esc(u.phone)}</span>` : ""}
+          ${formattedDate ? `<span class="promote-tag">الاعتماد: ${esc(formattedDate)}</span>` : ""}
+          ${supName ? `<span class="promote-tag">المشرف الحالي: ${esc(formatShortName(supName))}</span>` : ""}
+          ${!u.is_active ? `<span class="promote-tag" style="color:#b91c1c; border-color:#fecaca;">موقوف — سيُفعّل عند الترقية</span>` : ""}
+        </div>`;
+      previewEl.classList.remove("hidden");
+    }
+
+    function renderPromoteStudentOptions() {
+      const eligible = getCertifiedStudentsForPromotion();
+      const q = (document.getElementById("promoteSearch")?.value || "").trim().toLowerCase();
+      const emptyEl = document.getElementById("promoteEmptyNotice");
+      const fieldsWrap = document.getElementById("promoteFieldsWrap");
+      const sel = document.getElementById("promoteStudentSelect");
+      const submitBtn = document.getElementById("promoteStaffSubmitBtn");
+      const countEl = document.getElementById("promoteEligibleCount");
+
+      if (countEl) countEl.textContent = `(${eligible.length})`;
+
+      if (eligible.length === 0) {
+        emptyEl.classList.remove("hidden");
+        fieldsWrap.classList.add("hidden");
+        submitBtn.disabled = true;
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      fieldsWrap.classList.remove("hidden");
+
+      const filtered = eligible.filter(({ user: u, cert: c }) => {
+        if (!q) return true;
+        return (u.full_name || "").toLowerCase().includes(q) ||
+          (u.phone || "").includes(q) ||
+          (u.nationality || "").toLowerCase().includes(q) ||
+          (c.serial_number || "").toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        sel.innerHTML = `<option value="">لا يوجد طالب مطابق للبحث</option>`;
+        submitBtn.disabled = true;
+      } else {
+        const prevVal = sel.value;
+        sel.innerHTML = filtered.map(({ user: u, cert: c }) => {
+          const serialTxt = c.serial_number ? ` — ${c.serial_number}` : "";
+          const natTxt = u.nationality ? ` (${u.nationality})` : "";
+          return `<option value="${esc(u.id)}">${esc(u.full_name)}${esc(natTxt)} — ${esc(c.exam_score ?? 0)}%${esc(serialTxt)}</option>`;
+        }).join("");
+        if (filtered.some(x => x.user.id === prevVal)) sel.value = prevVal;
+        submitBtn.disabled = false;
+      }
+      renderPromotePreview();
+    }
+
+    function setStaffAddMode(staffMode) {
+      const promoteForm = document.getElementById("promoteStaffForm");
+      const createForm = document.getElementById("addUserForm");
+      const subEl = document.getElementById("addUserModalSubtitle");
+      const isPromote = staffMode === "promote";
+
+      document.querySelectorAll("#staffAddModeSwitch .modal-mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.staffMode === staffMode);
+      });
+
+      promoteForm.classList.toggle("hidden", !isPromote);
+      createForm.classList.toggle("hidden", isPromote);
+      if (subEl) {
+        subEl.textContent = isPromote
+          ? "اختر طالباً حاصلاً على الشهادة المعتمدة لترقيته مباشرةً لفريق الإدارة"
+          : "أدخل بيانات الحساب الإداري الجديد بدقة";
+      }
+    }
+
+    document.querySelectorAll("#staffAddModeSwitch .modal-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => setStaffAddMode(btn.dataset.staffMode));
+    });
+    document.getElementById("promoteSearch").addEventListener("input", renderPromoteStudentOptions);
+    document.getElementById("promoteStudentSelect").addEventListener("change", renderPromotePreview);
+
+    document.getElementById("promoteStaffForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("promoteStaffError");
+      const btn = document.getElementById("promoteStaffSubmitBtn");
+      errBox.textContent = "";
+
+      const userId = document.getElementById("promoteStudentSelect").value;
+      const newRole = document.getElementById("promoteRole").value;
+      const allowedRoles = currentProfile.role === "owner" ? ["moderator", "super_admin"] : ["moderator"];
+
+      if (!userId) {
+        errBox.textContent = "يرجى اختيار طالب حاصل على الشهادة أولاً.";
+        return;
+      }
+      if (!allowedRoles.includes(newRole)) {
+        errBox.textContent = "لا تملك صلاحية الترقية إلى هذه الرتبة.";
+        return;
+      }
+
+      const targetUser = profilesList.find(u => u.id === userId);
+      btn.disabled = true;
+      btn.textContent = "جارٍ الترقية...";
+
+      try {
+        const { error } = await window.sb
+          .from("profiles")
+          .update({ role: newRole, supervisor_id: null, is_active: true })
+          .eq("id", userId);
+
+        if (error) throw new Error("تعذّرت ترقية الحساب: " + error.message);
+
+        closeModal("addUserModal");
+        showToast(`✓ تمت ترقية "${targetUser?.full_name || "الطالب"}" إلى ${ROLE_LABELS[newRole]} بنجاح.`);
+        await loadAllData();
+      } catch (err) {
+        errBox.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🎓 ترقية وإضافة للإدارة";
+      }
+    });
+
     function openAddModal(mode) {
       document.getElementById("addUserForm").reset();
       document.getElementById("addUserError").textContent = "";
+      document.getElementById("promoteStaffForm").reset();
+      document.getElementById("promoteStaffError").textContent = "";
       const addPw = document.getElementById("addPassword");
       addPw.type = "password";
       const titleEl = document.getElementById("addUserModalTitle");
+      const subEl = document.getElementById("addUserModalSubtitle");
       const addRoleSelect = document.getElementById("addRole");
+      const addRoleGroup = document.getElementById("addRoleGroup");
+      const addSupGroup = document.getElementById("addSupervisorGroup");
+      const addSupSelect = document.getElementById("addSupervisor");
+      const modeSwitch = document.getElementById("staffAddModeSwitch");
+      const promoteRoleSelect = document.getElementById("promoteRole");
 
-      if (mode === "staff") {
+      if (mode === "staff" && isFullAdmin()) {
         titleEl.textContent = "إضافة عضو في فريق الإدارة";
         const staffRoles = currentProfile.role === "owner"
           ? ["moderator", "super_admin"]
           : ["moderator"];
-        addRoleSelect.innerHTML = staffRoles
+        const rolesHtml = staffRoles
           .map(r => `<option value="${r}">${ROLE_LABELS[r]}</option>`)
           .join("");
+        addRoleSelect.innerHTML = rolesHtml;
+        promoteRoleSelect.innerHTML = rolesHtml;
+        addRoleGroup.classList.remove("hidden");
+        addSupGroup.classList.add("hidden");
+        modeSwitch.classList.remove("hidden");
+
+        renderPromoteStudentOptions();
+        const hasEligible = getCertifiedStudentsForPromotion().length > 0;
+        setStaffAddMode(hasEligible ? "promote" : "create");
       } else {
-        titleEl.textContent = "إضافة طالب جديد";
+        titleEl.textContent = isModerator() ? "إضافة طالب جديد لمجموعتك" : "إضافة طالب جديد";
+        if (subEl) subEl.textContent = "أدخل بيانات الحساب الجديد بدقة";
         addRoleSelect.innerHTML = `<option value="student">${ROLE_LABELS.student}</option>`;
+        addRoleGroup.classList.toggle("hidden", isModerator());
+        modeSwitch.classList.add("hidden");
+        document.getElementById("promoteStaffForm").classList.add("hidden");
+        document.getElementById("addUserForm").classList.remove("hidden");
+        if (isFullAdmin()) {
+          populateSupervisorDropdowns();
+          const curFilter = document.getElementById("filterStudentSupervisor")?.value || "all";
+          addSupSelect.value = (curFilter !== "all" && curFilter !== "unassigned") ? curFilter : "";
+          addSupGroup.classList.remove("hidden");
+        } else {
+          addSupGroup.classList.add("hidden");
+        }
       }
 
       document.getElementById("addUserModal").classList.remove("hidden");
@@ -2258,15 +3277,20 @@
       btn.textContent = "جارٍ الإنشاء...";
 
       try {
-        await callAdminFunction({
+        const chosenRole = isModerator() ? "student" : document.getElementById("addRole").value;
+        const payload = {
           action: "create_user",
           full_name: document.getElementById("addFullName").value.trim(),
           email: document.getElementById("addEmail").value.trim(),
           password: document.getElementById("addPassword").value,
           phone: document.getElementById("addPhone").value.trim() || null,
           nationality: document.getElementById("addNationality").value.trim() || null,
-          role: document.getElementById("addRole").value
-        });
+          role: chosenRole
+        };
+        if (isFullAdmin() && chosenRole === "student") {
+          payload.supervisor_id = document.getElementById("addSupervisor").value || null;
+        }
+        await callAdminFunction(payload);
         closeModal("addUserModal");
         showToast("✓ تم إنشاء الحساب بنجاح.");
         await loadAllData();
@@ -2278,7 +3302,15 @@
       }
     });
 
-    // نافذة التعديل الموحدة (البيانات الكاملة + الرتبة + كلمة المرور)
+    function syncEditSupervisorVisibility() {
+      const supGroup = document.getElementById("editSupervisorGroup");
+      const roleVal = document.getElementById("editRole").value;
+      const showSup = isFullAdmin() && roleVal === "student";
+      supGroup.classList.toggle("hidden", !showSup);
+    }
+    document.getElementById("editRole").addEventListener("change", syncEditSupervisorVisibility);
+
+    // نافذة التعديل الموحدة (البيانات الكاملة + الرتبة + المشرف + كلمة المرور)
     window.openEditModal = (userId) => {
       const user = profilesList.find(u => u.id === userId);
       if (!user) return;
@@ -2294,13 +3326,23 @@
       pwInput.value = "";
       pwInput.type = "password";
 
+      const roleGroup = document.getElementById("editRoleGroup");
       const roleSelect = document.getElementById("editRole");
-      const options = currentProfile.role === "owner"
-        ? ["student", "moderator", "super_admin"]
-        : ["student", "moderator"];
-      roleSelect.innerHTML = options
-        .map(r => `<option value="${r}" ${user.role === r ? "selected" : ""}>${ROLE_LABELS[r]}</option>`)
-        .join("");
+      if (isFullAdmin()) {
+        roleGroup.classList.remove("hidden");
+        const options = currentProfile.role === "owner"
+          ? ["student", "moderator", "super_admin"]
+          : ["student", "moderator"];
+        roleSelect.innerHTML = options
+          .map(r => `<option value="${r}" ${user.role === r ? "selected" : ""}>${ROLE_LABELS[r]}</option>`)
+          .join("");
+        populateSupervisorDropdowns();
+        document.getElementById("editSupervisor").value = user.supervisor_id || "";
+      } else {
+        roleGroup.classList.add("hidden");
+        roleSelect.innerHTML = `<option value="student" selected>${ROLE_LABELS.student}</option>`;
+      }
+      syncEditSupervisorVisibility();
 
       document.getElementById("editUserError").textContent = "";
       document.getElementById("editUserModal").classList.remove("hidden");
@@ -2314,7 +3356,7 @@
 
       const userId = document.getElementById("editUserId").value;
       const origRole = document.getElementById("editOriginalRole").value;
-      const newRole = document.getElementById("editRole").value;
+      const newRole = isFullAdmin() ? document.getElementById("editRole").value : origRole;
       const newPassword = document.getElementById("editNewPassword").value;
 
       if (newPassword && newPassword.length < 6) {
@@ -2326,21 +3368,36 @@
       btn.textContent = "جارٍ الحفظ...";
 
       try {
-        await callAdminFunction({
+        let unlinkedCount = 0;
+        if (isFullAdmin() && newRole && newRole !== origRole) {
+          if (origRole === "moderator" && newRole !== "moderator") {
+            unlinkedCount = profilesList.filter(s => !s.deleted_at && s.role === "student" && s.supervisor_id === userId).length;
+            const { error: unlinkErr } = await window.sb
+              .from("profiles")
+              .update({ supervisor_id: null })
+              .eq("supervisor_id", userId);
+            if (unlinkErr) throw new Error("تعذّر فك ارتباط طلاب المشرف: " + unlinkErr.message);
+          }
+          const rolePatch = { role: newRole };
+          if (newRole !== "student") rolePatch.supervisor_id = null;
+          const { error: roleErr } = await window.sb
+            .from("profiles")
+            .update(rolePatch)
+            .eq("id", userId);
+          if (roleErr) throw new Error("تعذّر تحديث الرتبة: " + roleErr.message);
+        }
+
+        const updatePayload = {
           action: "update_user",
           user_id: userId,
           full_name: document.getElementById("editFullName").value.trim(),
           phone: document.getElementById("editPhone").value.trim() || null,
           nationality: document.getElementById("editNationality").value.trim() || null
-        });
-
-        if (newRole && newRole !== origRole) {
-          const { error: roleErr } = await window.sb
-            .from("profiles")
-            .update({ role: newRole })
-            .eq("id", userId);
-          if (roleErr) throw new Error("تعذّر تحديث الرتبة: " + roleErr.message);
+        };
+        if (isFullAdmin() && newRole === "student") {
+          updatePayload.supervisor_id = document.getElementById("editSupervisor").value || null;
         }
+        await callAdminFunction(updatePayload);
 
         if (newPassword) {
           await callAdminFunction({
@@ -2351,7 +3408,8 @@
         }
 
         closeModal("editUserModal");
-        showToast(newPassword ? "✓ تم حفظ التعديلات وتحديث كلمة المرور." : "✓ تم حفظ التعديلات بنجاح.");
+        const baseMsg = newPassword ? "✓ تم حفظ التعديلات وتحديث كلمة المرور" : "✓ تم حفظ التعديلات بنجاح";
+        showToast(unlinkedCount > 0 ? `${baseMsg} (وتم تحويل ${unlinkedCount} طالب إلى طلاب عامّين).` : `${baseMsg}.`);
         await loadAllData();
       } catch (err) {
         errBox.textContent = err.message;
@@ -2371,12 +3429,15 @@
     function renderCerts() {
       const statusFilter = document.getElementById("filterCertStatus").value;
       const tbody = document.getElementById("certsTableBody");
-      const canApprove = ["owner", "super_admin"].includes(currentProfile.role);
+      const canApprove = isFullAdmin();
+      const canReviewMod = isModerator();
 
       const filtered = certsList.filter(c => statusFilter === "all" || c.status === statusFilter);
 
       tbody.innerHTML = filtered.map(c => {
-        const studentName = allProfilesMap[c.user_id]?.full_name || "طالب";
+        const stuProfile = allProfilesMap[c.user_id];
+        const studentName = stuProfile?.full_name || "طالب";
+        const supName = isFullAdmin() && stuProfile?.supervisor_id ? getSupervisorName(stuProfile.supervisor_id) : "";
         const reqDate = new Date(c.requested_at).toLocaleDateString("ar-SA");
         let decisionHtml = `<span style="color:var(--muted); font-size:12px;">—</span>`;
 
@@ -2393,11 +3454,25 @@
               <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm btn-edit-primary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">🎓 عرض الشهادة</a>
               <button class="btn-soft-danger btn-sm" onclick="rejectCert(${c.id})">إلغاء الشهادة</button>
             </div>`;
+        } else if (canReviewMod && c.status === "pending") {
+          decisionHtml = `
+            <div class="actions">
+              <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm btn-edit-primary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">👁️ معاينة الشهادة</a>
+              <button class="btn-soft-danger btn-sm btn-span-full" onclick="rejectCert(${c.id})">رفض (نقص بيانات)</button>
+            </div>`;
+        } else if (canReviewMod && c.status === "approved") {
+          decisionHtml = `
+            <div class="actions">
+              <a href="exam.html?cert_id=${c.id}" target="_blank" rel="noopener" class="btn-soft-info btn-sm btn-edit-primary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">🎓 عرض الشهادة</a>
+            </div>`;
         }
 
         return `
           <tr data-fullname="${esc(studentName)}">
-            <td><strong>${esc(studentName)}</strong></td>
+            <td>
+              <div><strong>${esc(studentName)}</strong></div>
+              ${supName ? `<span class="sup-chip" title="المشرف: ${esc(supName)}">👤 ${esc(formatShortName(supName))}</span>` : ""}
+            </td>
             <td>${renderPercentBar(c.exam_score)}</td>
             <td><span class="badge badge-${c.status}">${STATUS_LABELS[c.status]}</span></td>
             <td style="font-family:monospace;">${esc(c.serial_number || "—")}</td>
@@ -2409,6 +3484,10 @@
     }
 
     window.approveCert = async (certId) => {
+      if (!isFullAdmin()) {
+        showToast("اعتماد الشهادات من صلاحية المالك أو المدير العام فقط.", "error");
+        return;
+      }
       const ok = await openConfirmDialog({
         title: "اعتماد الشهادة",
         message: "هل أنت متأكد من اعتماد هذه الشهادة وإصدار رقمها التسلسلي؟",
@@ -2435,14 +3514,24 @@
     window.rejectCert = async (certId) => {
       const cert = certsList.find(c => c.id === certId);
       const isApproved = cert?.status === "approved";
+      if (isApproved && !isFullAdmin()) {
+        showToast("إلغاء الشهادات المعتمدة من صلاحية الإدارة العليا فقط.", "error");
+        return;
+      }
       const note = await openPromptDialog({
         title: isApproved ? "إلغاء الشهادة المعتمدة" : "رفض طلب الشهادة",
-        message: "اكتب سبب الرفض أو الإلغاء (سيظهر للطالب في حسابه):",
-        placeholder: "مثال: يرجى تعديل الاسم الكامل أو إعادة المحاولة...",
+        message: isModerator()
+          ? "اكتب سبب الرفض بوضوح (مثل نقص في الاسم الكامل أو خطأ في البيانات — سيظهر للطالب في حسابه):"
+          : "اكتب سبب الرفض أو الإلغاء (سيظهر للطالب في حسابه):",
+        placeholder: "مثال: يرجى إكمال الاسم الرباعي في صفحة حسابي ثم إعادة تقديم الطلب...",
         confirmText: isApproved ? "تأكيد الإلغاء" : "تأكيد الرفض",
         btnClass: "btn-danger"
       });
       if (note === null) return;
+      if (isModerator() && !note.trim()) {
+        showToast("يرجى كتابة سبب الرفض ليظهر للطالب.", "error");
+        return;
+      }
       const { error } = await window.sb
         .from("certificate_requests")
         .update({
@@ -2475,22 +3564,35 @@
       setTimeout(() => { statusEl.textContent = ""; }, 3000);
     });
 
-    // تصدير كشف الطلاب (بالاسم الكامل)
+    // تصدير كشف الطلاب (بالاسم الكامل وحسب الفلترة والترتيب الحالي)
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const headers = ["الاسم", "الهاتف", "الجنسية", "نسبة التدريبات", "درجة الاختبار", "الباب الحالي", "الحالة", "آخر نشاط"];
-      const rows = profilesList
-        .filter(u => !u.deleted_at && u.role === "student")
+      const showSupCol = isFullAdmin();
+      const headers = showSupCol
+        ? ["الاسم", "الهاتف", "الجنسية", "المشرف", "نسبة التدريبات", "درجة الاختبار", "الباب الحالي", "الحالة", "آخر نشاط"]
+        : ["الاسم", "الهاتف", "الجنسية", "نسبة التدريبات", "درجة الاختبار", "الباب الحالي", "الحالة", "آخر نشاط"];
+      const rows = getFilteredSortedStudents()
         .map(u => {
           const pr = progressMap[u.id] || null;
           const act = getLastActivityInfo(pr, u);
-          return [
-            u.full_name, u.phone || "", u.nationality || "",
-            (pr?.training_percent || 0) + "%",
-            (pr?.exam_score || 0) + "%",
-            getStudentCurrentChapter(pr),
-            u.is_active ? "نشط" : "موقوف",
-            act.plain
-          ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+          const cols = showSupCol
+            ? [
+                u.full_name, u.phone || "", u.nationality || "",
+                getSupervisorName(u.supervisor_id) || "عام",
+                (pr?.training_percent || 0) + "%",
+                (pr?.exam_score || 0) + "%",
+                getStudentCurrentChapter(pr),
+                u.is_active ? "نشط" : "موقوف",
+                act.plain
+              ]
+            : [
+                u.full_name, u.phone || "", u.nationality || "",
+                (pr?.training_percent || 0) + "%",
+                (pr?.exam_score || 0) + "%",
+                getStudentCurrentChapter(pr),
+                u.is_active ? "نشط" : "موقوف",
+                act.plain
+              ];
+          return cols.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
         });
       const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -2519,6 +3621,8 @@
         const target = card.dataset.statNav;
         if (target === "students") {
           document.getElementById("filterStudentStatus").value = "all";
+          const supSel = document.getElementById("filterStudentSupervisor");
+          if (supSel) supSel.value = "all";
           switchAdminTab("usersTab");
           renderUsers();
         } else if (target === "certs-pending") {
@@ -2537,6 +3641,29 @@
 
     document.getElementById("searchUser").addEventListener("input", renderUsers);
     document.getElementById("filterStudentStatus").addEventListener("change", renderUsers);
+    document.getElementById("filterStudentSupervisor").addEventListener("change", renderUsers);
+    document.getElementById("sortStudents").addEventListener("change", renderUsers);
+
+    const HEADER_DEFAULT_DIR = {
+      name: "asc",
+      nationality: "asc",
+      chapter: "desc",
+      training: "desc",
+      exam: "desc",
+      activity: "desc"
+    };
+    document.querySelectorAll("#usersTab thead th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sortKey;
+        const sel = document.getElementById("sortStudents");
+        if (!key || !sel) return;
+        const cur = sel.value;
+        const defDir = HEADER_DEFAULT_DIR[key] || "asc";
+        const oppDir = defDir === "asc" ? "desc" : "asc";
+        sel.value = (cur === `${key}_${defDir}`) ? `${key}_${oppDir}` : `${key}_${defDir}`;
+        renderUsers();
+      });
+    });
     document.getElementById("searchStaff").addEventListener("input", renderStaff);
     document.getElementById("filterStaffRole").addEventListener("change", renderStaff);
     document.getElementById("searchTrash").addEventListener("input", renderTrash);

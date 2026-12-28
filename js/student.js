@@ -35,6 +35,7 @@
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
+      currentSupervisor = null;
       bestExamScore = null;
       bestTrainingPercent = 0;
       location.replace("admin.html");
@@ -45,8 +46,10 @@
 
   let currentUser = null;
   let currentProfile = null;
+  let currentSupervisor = null;
   let bestExamScore = null;
   let bestTrainingPercent = 0;
+  const PENDING_SUP_CODE_KEY = "miras_pending_sup_code";
   let installedAppVersion = "";
   let appSettings = {
     announcement: "",
@@ -63,6 +66,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
+  const normalizeSupervisorCode = s => toEnDigits(s).trim().replace(/\s+/g, "").toUpperCase();
 
   function extractVersion(text) {
     const normalized = toEnDigits(text);
@@ -291,8 +295,12 @@
   function saveCachedProfile(profile, email = "") {
     try {
       if (profile && profile.role !== "owner") {
+        const supToSave = profile.supervisor_id
+          ? (currentSupervisor || profile._cached_supervisor || null)
+          : null;
         const toSave = Object.assign({}, profile, {
-          _cached_email: email || currentUser?.email || profile._cached_email || ""
+          _cached_email: email || currentUser?.email || profile._cached_email || "",
+          _cached_supervisor: supToSave
         });
         localStorage.setItem(CACHE_PROFILE_KEY, JSON.stringify(toSave));
       } else {
@@ -345,6 +353,7 @@
     const cached = loadCachedProfile(uid);
     if (!cached) return false;
     currentProfile = cached;
+    currentSupervisor = cached.supervisor_id ? (cached._cached_supervisor || null) : null;
     currentUser = userObj || { id: cached.id, email: cached._cached_email || "" };
     return true;
   }
@@ -425,6 +434,51 @@
       .st-upd-desc{font-size:.92rem;color:#52607a;line-height:1.65;margin:0 0 16px}
       .st-upd-go{display:block;width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;background:#1d56d8;color:#fff;font-weight:700;font-size:.96rem;text-decoration:none;margin-bottom:8px}
       .st-upd-later{width:100%;padding:10px 16px;border-radius:12px;border:1px solid #d8e0f0;background:#f8faff;color:#475569;font-weight:700;font-size:.9rem;cursor:pointer;font-family:inherit}
+      #st-sup-card{margin:0 0 14px;padding:18px 16px;background:#fff;border:1px solid #e5ebf5;border-radius:20px;box-shadow:0 4px 16px rgba(15,23,42,.04);font-family:"Tajawal","Segoe UI",sans-serif;text-align:start}
+      #st-sup-card .st-sup-title{margin:0 0 4px;font-size:16px;font-weight:800;color:#121826}
+      #st-sup-card .st-sup-desc{margin:0 0 12px;font-size:13px;color:#6c7589;line-height:1.6}
+      #st-sup-card .st-sup-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      #st-sup-card .st-sup-input{flex:1;min-width:140px;padding:10px 12px;border:1.5px solid #d8e0f0;border-radius:12px;font-size:15px;font-weight:700;font-family:monospace,"Tajawal",sans-serif;letter-spacing:.8px;text-transform:uppercase;background:#f8faff;color:#121826;box-sizing:border-box}
+      #st-sup-card .st-sup-input:focus{outline:2px solid #1d56d8;border-color:transparent;background:#fff}
+      #st-sup-card .st-sup-btn{padding:10px 16px;border:none;border-radius:12px;background:#1d56d8;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
+      #st-sup-card .st-sup-btn:disabled{opacity:.6;cursor:wait}
+      #st-sup-card .st-sup-actions{display:flex;gap:8px;flex-wrap:wrap}
+      #st-sup-card .st-sup-btn-soft{flex:1;min-width:110px;padding:9px 12px;border:1px solid #d8e0f0;border-radius:10px;background:#f8faff;color:#17375e;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+      #st-sup-card .st-sup-btn-danger{flex:1;min-width:110px;padding:9px 12px;border:1px solid #fecaca;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+      #st-sup-card .st-sup-linked{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:14px;padding:11px 13px;margin-bottom:10px}
+      #st-sup-card .st-sup-lbl{font-size:12px;color:#166534;font-weight:600;display:block}
+      #st-sup-card .st-sup-name{font-size:14.5px;font-weight:800;color:#14532d}
+      #st-sup-card .st-sup-code{font-family:monospace;font-size:12.5px;font-weight:800;background:#fff;color:#1b4d3e;border:1px dashed #1b4d3e;padding:3px 9px;border-radius:7px;direction:ltr}
+      #st-sup-card .st-sup-msg{font-size:12.5px;font-weight:700;margin-top:8px;line-height:1.5}
+      #st-sup-card .st-sup-msg.err{color:#c0392b}
+      #st-sup-card .st-sup-msg.ok{color:#15803d}
+      .st-country-wrap{position:relative;display:block;width:100%}
+      .st-country-hidden{position:absolute !important;opacity:0 !important;pointer-events:none !important;width:1px !important;height:1px !important;padding:0 !important;border:0 !important;margin:0 !important;left:0;top:0}
+      .st-country-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:11px;background:#fff;color:#121826;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;text-align:start;transition:border-color .15s,box-shadow .15s;min-height:44px;box-sizing:border-box}
+      .st-country-trigger:hover{border-color:#94a3b8}
+      .st-country-trigger:focus{outline:none;border-color:#1d56d8;box-shadow:0 0 0 3px rgba(29,86,216,.14)}
+      .st-country-trigger.is-empty{color:#8c96a9;font-weight:500}
+      .st-country-trigger.is-invalid{border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.14)}
+      .st-country-val{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+      .st-country-val span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .st-country-arrow{color:#64748b;font-size:12px;flex-shrink:0}
+      .st-cflag{width:22px;height:15px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.12);flex-shrink:0;display:inline-block}
+      .st-cflag-fb{font-size:16px;line-height:1;flex-shrink:0}
+      #st-country-overlay{position:fixed;inset:0;z-index:10080;background:rgba(15,28,46,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:"Tajawal","Segoe UI",sans-serif}
+      .st-country-modal{width:min(94vw,430px);height:min(82vh,560px);background:#fff;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 46px rgba(0,0,0,.3)}
+      .st-country-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 18px 10px;border-bottom:1px solid #eef1f6}
+      .st-country-hd h3{margin:0;font-size:17px;font-weight:800;color:#17375e}
+      .st-country-search-box{padding:10px 14px;border-bottom:1px solid #eef1f6;background:#f8faff}
+      .st-country-search{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #d8e0f0;border-radius:11px;font-size:15px;font-family:inherit;background:#fff;color:#121826;outline:none}
+      .st-country-search:focus{border-color:#1d56d8;box-shadow:0 0 0 3px rgba(29,86,216,.12)}
+      .st-country-list{flex:1;overflow-y:auto;padding:6px 8px 10px;-webkit-overflow-scrolling:touch}
+      .st-country-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:none;background:transparent;border-radius:11px;cursor:pointer;font-family:inherit;font-size:14.5px;font-weight:600;color:#121826;text-align:start;transition:background .12s}
+      .st-country-item:hover{background:#f1f5fe}
+      .st-country-item.selected{background:#e3edff;color:#1d56d8;font-weight:800}
+      .st-country-item-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+      .st-country-item-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .st-country-check{color:#1d56d8;font-weight:800;font-size:15px;flex-shrink:0}
+      .st-country-empty{padding:28px 16px;text-align:center;color:#6c7589;font-size:14px;font-weight:700}
     `;
     document.head.appendChild(style);
   }
@@ -525,6 +579,7 @@
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
+      currentSupervisor = null;
       bestExamScore = null;
       bestTrainingPercent = 0;
       alert("عذراً، هذا الحساب موقوف حالياً. يرجى التواصل مع الإدارة.");
@@ -574,16 +629,607 @@
         }
       }
     } catch (_) {}
+
+    // تطبيق كود المشرف المعلّق إن وُجد ثم جلب بيانات المشرف الحالي
+    await applyPendingSupervisorCodeIfAny();
+    await loadMySupervisor();
   }
+
+  /* ==================== نظام ربط الطالب بالمشرف (كود الإشراف) ==================== */
+  async function validateSupervisorCode(rawCode) {
+    const code = normalizeSupervisorCode(rawCode);
+    if (!code) return { ok: true, valid: true, empty: true };
+    if (!window.sb || !navigator.onLine) {
+      return { ok: false, error: tr("sup_err_offline", null, "يتطلب ربط أو تغيير المشرف اتصالاً بالإنترنت.") };
+    }
+    try {
+      const { data, error } = await withTimeout(
+        window.sb.rpc("validate_supervisor_code", { p_code: code }),
+        6000
+      );
+      if (error) {
+        return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+      }
+      return {
+        ok: true,
+        valid: !!data?.valid,
+        supervisor_name: data?.supervisor_name || ""
+      };
+    } catch (_) {
+      return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+    }
+  }
+
+  async function loadMySupervisor() {
+    if (!currentProfile || currentProfile.role !== "student") {
+      currentSupervisor = null;
+      return null;
+    }
+    if (!currentProfile.supervisor_id) {
+      currentSupervisor = null;
+      saveCachedProfile(currentProfile, currentUser?.email || "");
+      return null;
+    }
+    if (!window.sb || !navigator.onLine) {
+      return currentSupervisor;
+    }
+    try {
+      const { data, error } = await withTimeout(window.sb.rpc("get_my_supervisor"), 5000);
+      if (!error && data?.ok) {
+        currentSupervisor = data.supervisor || null;
+        if (!currentSupervisor) currentProfile.supervisor_id = null;
+        saveCachedProfile(currentProfile, currentUser?.email || "");
+      }
+    } catch (_) {}
+    return currentSupervisor;
+  }
+
+  async function joinSupervisor(rawCode, opts = {}) {
+    const code = normalizeSupervisorCode(rawCode);
+    if (!code) {
+      return { ok: false, error: tr("sup_err_empty", null, "يرجى إدخال كود المشرف أولاً.") };
+    }
+    if (!window.sb || !currentUser || !currentProfile) {
+      return { ok: false, error: tr("toast_login_first", null, "يرجى تسجيل الدخول أولاً") };
+    }
+    if (!navigator.onLine) {
+      return { ok: false, error: tr("sup_err_offline", null, "يتطلب ربط أو تغيير المشرف اتصالاً بالإنترنت.") };
+    }
+    try {
+      const { data, error } = await withTimeout(
+        window.sb.rpc("join_supervisor_by_code", { p_code: code }),
+        6000
+      );
+      if (error) {
+        return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+      }
+      if (!data?.ok) {
+        if (data?.code === "not_found") {
+          return { ok: false, error: tr("sup_err_invalid", null, "كود المشرف غير صحيح أو غير نشط، تأكد من الكود من مشرفك.") };
+        }
+        return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+      }
+      currentSupervisor = data.supervisor || null;
+      currentProfile.supervisor_id = currentSupervisor?.id || null;
+      saveCachedProfile(currentProfile, currentUser?.email || "");
+      if (!opts.silent) {
+        renderSupervisorCard(false);
+        window.dispatchEvent(new CustomEvent("miras:auth-changed", {
+          detail: { user: currentUser, profile: currentProfile, settings: appSettings }
+        }));
+      }
+      return { ok: true, supervisor: currentSupervisor };
+    } catch (_) {
+      return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+    }
+  }
+
+  async function leaveSupervisor() {
+    if (!window.sb || !currentUser || !currentProfile) {
+      return { ok: false, error: tr("toast_login_first", null, "يرجى تسجيل الدخول أولاً") };
+    }
+    if (!navigator.onLine) {
+      return { ok: false, error: tr("sup_err_offline", null, "يتطلب ربط أو تغيير المشرف اتصالاً بالإنترنت.") };
+    }
+    try {
+      const { data, error } = await withTimeout(window.sb.rpc("leave_supervisor"), 6000);
+      if (error || !data?.ok) {
+        return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+      }
+      currentSupervisor = null;
+      currentProfile.supervisor_id = null;
+      saveCachedProfile(currentProfile, currentUser?.email || "");
+      renderSupervisorCard(false);
+      window.dispatchEvent(new CustomEvent("miras:auth-changed", {
+        detail: { user: currentUser, profile: currentProfile, settings: appSettings }
+      }));
+      return { ok: true };
+    } catch (_) {
+      return { ok: false, error: tr("sup_err_generic", null, "تعذّر تحديث بيانات المشرف حالياً.") };
+    }
+  }
+
+  async function applyPendingSupervisorCodeIfAny() {
+    if (!window.sb || !currentUser || !currentProfile || !navigator.onLine) return;
+    if (currentProfile.role !== "student") return;
+
+    const localPending = normalizeSupervisorCode(localStorage.getItem(PENDING_SUP_CODE_KEY) || "");
+    const metaPending = normalizeSupervisorCode(currentUser?.user_metadata?.supervisor_code || "");
+    const codeToApply = localPending || metaPending;
+    if (!codeToApply) return;
+
+    try { localStorage.removeItem(PENDING_SUP_CODE_KEY); } catch (_) {}
+
+    if (!currentProfile.supervisor_id) {
+      await joinSupervisor(codeToApply, { silent: true });
+    }
+    if (metaPending) {
+      try {
+        await window.sb.auth.updateUser({ data: { supervisor_code: null } });
+      } catch (_) {}
+    }
+  }
+
+  /* ==================== محرك ومنتقي الدول العالمي (جميع دول العالم + بحث متعدد اللغات) ==================== */
+  const WORLD_COUNTRIES = [
+    ["sa","السعودية"],["eg","مصر"],["ye","اليمن"],["sy","سوريا"],["jo","الأردن"],["ps","فلسطين"],
+    ["lb","لبنان"],["iq","العراق"],["kw","الكويت"],["ae","الإمارات"],["qa","قطر"],["bh","البحرين"],
+    ["om","عمان"],["sd","السودان"],["ly","ليبيا"],["tn","تونس"],["dz","الجزائر"],["ma","المغرب"],
+    ["mr","موريتانيا"],["so","الصومال"],["dj","جيبوتي"],["km","جزر القمر"],["er","إريتريا"],["et","إثيوبيا"],
+    ["ss","جنوب السودان"],["td","تشاد"],["ng","نيجيريا"],["ne","النيجر"],["ml","مالي"],["sn","السنغال"],
+    ["gn","غينيا"],["gw","غينيا بيساو"],["gq","غينيا الاستوائية"],["gh","غانا"],["ke","كينيا"],["ug","أوغندا"],
+    ["tz","تنزانيا"],["cm","الكاميرون"],["za","جنوب أفريقيا"],["bj","بنين"],["tg","توغو"],["ci","ساحل العاج"],
+    ["bf","بوركينا فاسو"],["gm","غامبيا"],["sl","سيراليون"],["lr","ليبيريا"],["rw","رواندا"],["bi","بوروندي"],
+    ["mw","ملاوي"],["zm","زامبيا"],["zw","زيمبابوي"],["mz","موزمبيق"],["mg","مدغشقر"],["mu","موريشيوس"],
+    ["ga","الغابون"],["cg","الكونغو"],["cd","الكونغو الديمقراطية"],["cf","أفريقيا الوسطى"],["ao","أنغولا"],["bw","بوتسوانا"],
+    ["na","ناميبيا"],["ls","ليسوتو"],["sz","إسواتيني"],["cv","الرأس الأخضر"],["st","ساو تومي وبرينسيبي"],["sc","سيشل"],
+    ["eh","الصحراء الغربية"],["re","لا ريونيون"],["yt","مايوت"],["af","أفغانستان"],["pk","باكستان"],["in","الهند"],
+    ["bd","بنغلاديش"],["id","إندونيسيا"],["my","ماليزيا"],["bn","بروناي"],["sg","سنغافورة"],["th","تايلاند"],
+    ["ph","الفلبين"],["lk","سريلانكا"],["mv","المالديف"],["mm","ميانمار"],["np","نيبال"],["bt","بوتان"],
+    ["tr","تركيا"],["ir","إيران"],["uz","أوزبكستان"],["kz","كازاخستان"],["kg","قيرغيزستان"],["tj","طاجيكستان"],
+    ["tm","تركمانستان"],["az","أذربيجان"],["ge","جورجيا"],["am","أرمينيا"],["cn","الصين"],["jp","اليابان"],
+    ["kr","كوريا الجنوبية"],["kp","كوريا الشمالية"],["vn","فيتنام"],["kh","كمبوديا"],["la","لاوس"],["mn","منغوليا"],
+    ["tw","تايوان"],["hk","هونغ كونغ"],["mo","ماكاو"],["tl","تيمور الشرقية"],["cy","قبرص"],["ru","روسيا"],
+    ["ba","البوسنة والهرسك"],["al","ألبانيا"],["xk","كوسوفو"],["gb","بريطانيا"],["fr","فرنسا"],["de","ألمانيا"],
+    ["es","إسبانيا"],["it","إيطاليا"],["nl","هولندا"],["be","بلجيكا"],["se","السويد"],["no","النرويج"],
+    ["ch","سويسرا"],["at","النمسا"],["dk","الدنمارك"],["fi","فنلندا"],["ie","أيرلندا"],["pt","البرتغال"],
+    ["pl","بولندا"],["gr","اليونان"],["ua","أوكرانيا"],["ro","رومانيا"],["bg","بلغاريا"],["hu","المجر"],
+    ["cz","التشيك"],["sk","سلوفاكيا"],["hr","كرواتيا"],["rs","صربيا"],["si","سلوفينيا"],["mk","مقدونيا الشمالية"],
+    ["me","الجبل الأسود"],["md","مولدوفا"],["by","بيلاروسيا"],["lt","ليتوانيا"],["lv","لاتفيا"],["ee","إستونيا"],
+    ["is","آيسلندا"],["lu","لوكسمبورغ"],["mt","مالطا"],["ad","أندورا"],["li","ليختنشتاين"],["mc","موناكو"],
+    ["sm","سان مارينو"],["va","الفاتيكان"],["us","الولايات المتحدة"],["ca","كندا"],["mx","المكسيك"],["br","البرازيل"],
+    ["ar","الأرجنتين"],["co","كولومبيا"],["cl","تشيلي"],["pe","بيرو"],["ve","فنزويلا"],["ec","الإكوادور"],
+    ["bo","بوليفيا"],["py","باراغواي"],["uy","أوروغواي"],["gy","غيانا"],["sr","سورينام"],["pa","بنما"],
+    ["cr","كوستاريكا"],["ni","نيكاراغوا"],["hn","هندوراس"],["sv","السلفادور"],["gt","غواتيمالا"],["bz","بليز"],
+    ["cu","كوبا"],["do","جمهورية الدومينيكان"],["ht","هايتي"],["jm","جامايكا"],["tt","ترينيداد وتوباغو"],["bs","الباهاما"],
+    ["bb","باربادوس"],["lc","سانت لوسيا"],["vc","سانت فينسنت والغرينادين"],["gd","غرينادا"],["ag","أنتيغوا وباربودا"],["dm","دومينيكا"],
+    ["kn","سانت كيتس ونيفيس"],["pr","بورتوريكو"],["gl","غرينلاند"],["gp","غوادلوب"],["mq","مارتينيك"],["gf","غويانا الفرنسية"],
+    ["cw","كوراساو"],["aw","أروبا"],["au","أستراليا"],["nz","نيوزيلندا"],["pg","بابوا غينيا الجديدة"],["fj","فيجي"],
+    ["sb","جزر سليمان"],["vu","فانواتو"],["ws","ساموا"],["to","تونغا"],["ki","كيريباتي"],["fm","ميكرونيزيا"],
+    ["mh","جزر مارشال"],["pw","بالاو"],["nr","ناورو"],["tv","توفالو"],["nc","كاليدونيا الجديدة"]
+  ];
+
+  const WORLD_AR_BY_CODE = {};
+  WORLD_COUNTRIES.forEach(([c, arName]) => { WORLD_AR_BY_CODE[c] = arName; });
+
+  const COUNTRY_EXTRA_ALIASES = {
+    "sa":["سعودي","سعودية","المملكة العربية السعودية","ksa","saudi","saudi arabia","ስዑዲ ዓረብ","ስዑድያ","ሳውዲ ዓረብ"],
+    "eg":["مصري","مصرية","egypt","egyptian","mesir","ግብጺ","ግብጽ"],
+    "ye":["يمني","يمنية","يماني","yemen","yaman","የመን"],
+    "sy":["سوري","سورية","شامي","syria","suriah","ሶርያ"],
+    "jo":["أردني","أردنية","jordan","yordania","ዮርዳኖስ"],
+    "ps":["فلسطيني","فلسطينية","غزة","القدس","palestine","palestina","ፍልስጤም"],
+    "lb":["لبناني","لبنانية","lebanon","liban","ሊባኖስ"],
+    "iq":["عراقي","عراقية","iraq","irak","ዒራቕ","ኢራቅ"],
+    "kw":["كويتي","كويتية","kuwait","ኩዌት"],
+    "ae":["إماراتي","إماراتية","امراتي","uae","emirates","الإمارات العربية المتحدة","ኢማራት"],
+    "qa":["قطري","قطرية","qatar","ቐጠር","ቃጣር"],
+    "bh":["بحريني","بحرينية","bahrain","ባሕሬን"],
+    "om":["عماني","عمانية","سلطنة عمان","oman","ዑማን"],
+    "sd":["سوداني","سودانية","sudan","soudan","ሱዳን","ሱዳናዊ"],
+    "ss":["جنوب سوداني","south sudan","ደቡብ ሱዳን"],
+    "ly":["ليبي","ليبية","libya","ሊብያ"],
+    "tn":["تونسي","تونسية","tunisia","ቱኒዝያ"],
+    "dz":["جزائري","جزائرية","دزيري","algeria","algerie","aljazair","ኣልጀርያ"],
+    "ma":["مغربي","مغربية","morocco","maroc","maroko","ሞሮኮ"],
+    "mr":["موريتاني","موريتانية","شنقيطي","mauritania","ሞሪታንያ"],
+    "so":["صومالي","صومالية","سومالي","somalia","ሶማልያ","ሶማል"],
+    "dj":["جيبوتي","djibouti","ጅቡቲ"],
+    "km":["قمري","جزر القمر","comoros"],
+    "er":["إريتري","إريترية","أرتري","ارتري","اريتريا","ارتريا","eritrea","eritrean","erythree","ኤርትራ","ኤርትራዊ","ኤርትራዊት","ኤርትራውያን","ኤርትሪያ"],
+    "et":["إثيوبي","إثيوبية","اثيوبي","حبشي","ethiopia","ethiopian","ኢትዮጵያ","ኢትዮጵያዊ","ኢትዮጵያዊት"],
+    "td":["تشادي","chad","tchad","ቻድ"],
+    "ng":["نيجيري","نيجيرية","نجيري","nigeria","ናይጀርያ"],
+    "ne":["نيجري","niger"],
+    "ml":["مالي","mali","ማሊ"],
+    "sn":["سنغالي","سنقالي","senegal","ሴኔጋል"],
+    "gn":["غيني","guinea","guinee"],
+    "gh":["غاني","ghana","ጋና"],
+    "ke":["كيني","kenya","ኬንያ"],
+    "ug":["أوغندي","يوغندي","uganda","ኡጋንዳ"],
+    "tz":["تنزاني","tanzania","ታንዛንያ"],
+    "cm":["كاميروني","cameroon","cameroun"],
+    "za":["جنوب أفريقي","south africa"],
+    "ci":["إيفواري","كوت ديفوار","ivory coast","cote d ivoire"],
+    "af":["أفغاني","افغان","افغاني","afghanistan","afghan","ኣፍጋኒስታን"],
+    "pk":["باكستاني","بكستاني","pakistan","pakistani","ፓኪስታን"],
+    "in":["هندي","هندية","india","indian","bharat","ህንዲ","ህንድ"],
+    "bd":["بنغلاديشي","بنغالي","بنجالي","بنقالي","bangladesh","bengali","ባንግላደሽ"],
+    "id":["إندونيسي","اندونيسي","اندونيسيا","indonesia","indonesian","ኢንዶነዥያ"],
+    "my":["ماليزي","مليزي","malaysia","malay","ማሌዥያ"],
+    "th":["تايلاندي","تايلندي","تيلندي","تيلاند","فطاني","thailand","thai"],
+    "ph":["فلبيني","فلبينية","philippines","filipino"],
+    "lk":["سريلانكي","سيريلانكي","سيلاني","sri lanka"],
+    "mm":["بورمي","برماوي","روهينغا","روهنجي","myanmar","burma"],
+    "tr":["تركي","تركية","turkey","turkiye","turkish","ቱርኪ"],
+    "ir":["إيراني","فارسي","iran","persian","ኢራን"],
+    "uz":["أوزبكي","اوزبك","uzbekistan"],
+    "kz":["كازاخستاني","كازاخي","kazakhstan"],
+    "kg":["قيرغيزي","قرغيزي","kyrgyzstan"],
+    "tj":["طاجيكي","تاجيكي","tajikistan"],
+    "tm":["تركماني","turkmenistan"],
+    "az":["أذربيجاني","أذري","azerbaijan"],
+    "ru":["روسي","شيشاني","داغستاني","russia","russian","ሩስያ"],
+    "ba":["بوسني","بشناقي","bosnia"],
+    "al":["ألباني","albania"],
+    "xk":["كوسوفي","kosovo"],
+    "us":["أمريكا","أمريكي","امريكي","usa","america","united states","ኣሜሪካ","አሜሪካ"],
+    "gb":["بريطاني","إنجليزي","انجليزي","المملكة المتحدة","uk","britain","england","united kingdom","ብሪጣንያ"],
+    "fr":["فرنسي","france","french","ፈረንሳ"],
+    "de":["ألماني","germany","deutschland","ጀርመን"],
+    "ca":["كندي","canada","ካናዳ"],
+    "au":["أسترالي","australia","ኣውስትራልያ"],
+    "nl":["هولندي","netherlands","holland","belanda","ሆላንድ"],
+    "es":["إسباني","spain","espagne","ስጳኛ"],
+    "it":["إيطالي","italy","italie","ኢጣልያ"],
+    "se":["سويدي","sweden","ስዊድን"],
+    "no":["نرويجي","norway","ኖርወይ"],
+    "ch":["سويسري","switzerland","ስዊዘርላንድ"],
+    "cn":["صيني","china","ቻይና"],
+    "jp":["ياباني","japan","ጃፓን"],
+    "br":["برازيلي","brazil","ብራዚል"]
+  };
+
+  function normalizeCountryText(raw) {
+    return String(raw || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/[ىیئۓے]/g, "ي")
+      .replace(/[کگ]/g, "ك")
+      .replace(/[ةۀہھ]/g, "ه")
+      .replace(/ؤ/g, "و")
+      .replace(/پ/g, "ب")
+      .replace(/چ/g, "ج")
+      .replace(/ژ/g, "ز")
+      .replace(/ڤ/g, "ف")
+      .replace(/[\u0021-\u0040\u005B-\u0060\u007B-\u007E\u00A0-\u00BF\u2000-\u206F\u3000-\u303F\uFF00-\uFFEF،؛؟«»""''()\[\]{}\-_/\\.,!?;:+*=|@#%^&~`0-9٠-٩۰-۹]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function codeToFlagEmoji(code) {
+    if (!code || code.length !== 2) return "";
+    return String.fromCodePoint(
+      0x1F1E6 + (code.toUpperCase().charCodeAt(0) - 65),
+      0x1F1E6 + (code.toUpperCase().charCodeAt(1) - 65)
+    );
+  }
+
+  function countryFlagHtml(code, extraCls = "st-cflag") {
+    const c = String(code || "").toLowerCase();
+    if (!c || !WORLD_AR_BY_CODE[c]) return "";
+    const em = codeToFlagEmoji(c);
+    return `<img class="${extraCls}" src="https://flagcdn.com/w40/${c}.png" srcset="https://flagcdn.com/w80/${c}.png 2x" alt="" loading="lazy" decoding="async" data-fb="${em}" onerror="var s=document.createElement('span');s.className='st-cflag-fb';s.textContent=this.dataset.fb;this.replaceWith(s)">`;
+  }
+
+  const displayNameCache = {};
+  function getCountryDisplayName(code, lang) {
+    const c = String(code || "").toLowerCase();
+    if (!WORLD_AR_BY_CODE[c]) return "";
+    const uiLang = lang || (I() ? I().getLang() : "ar");
+    if (uiLang === "ar") return WORLD_AR_BY_CODE[c];
+    const cacheKey = uiLang + ":" + c;
+    if (displayNameCache[cacheKey]) return displayNameCache[cacheKey];
+    let name = "";
+    if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
+      try {
+        const dn = new Intl.DisplayNames([uiLang], { type: "region" });
+        const out = dn.of(c.toUpperCase());
+        if (out && out.toLowerCase() !== c) name = out;
+      } catch (_) {}
+      if (!name && uiLang !== "en") {
+        try {
+          const enDn = new Intl.DisplayNames(["en"], { type: "region" });
+          const out = enDn.of(c.toUpperCase());
+          if (out && out.toLowerCase() !== c) name = out;
+        } catch (_) {}
+      }
+    }
+    const finalName = name || WORLD_AR_BY_CODE[c];
+    displayNameCache[cacheKey] = finalName;
+    return finalName;
+  }
+
+  let COUNTRY_LOOKUP = null;
+  function getCountryLookup() {
+    if (COUNTRY_LOOKUP) return COUNTRY_LOOKUP;
+    const map = {};
+    const addKey = (raw, code) => {
+      const nk = normalizeCountryText(raw);
+      if (nk && !map[nk]) map[nk] = code;
+      const noAl = nk.replace(/(^|\s)ال/g, "$1").trim();
+      if (noAl && !map[noAl]) map[noAl] = code;
+    };
+    WORLD_COUNTRIES.forEach(([code, arName]) => {
+      addKey(arName, code);
+      (COUNTRY_EXTRA_ALIASES[code] || []).forEach(al => addKey(al, code));
+    });
+    if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
+      const locales = [
+        "ar","en","fr","ur","fa","id","ms","tr","ti","am","so","sw","ha","bn","hi","ru","de","es","pt","it",
+        "zh","ja","ko","th","vi","bs","sq","uz","kk","ky","tg","az","nl","pl","uk"
+      ];
+      for (let i = 0; i < locales.length; i++) {
+        let dn;
+        try { dn = new Intl.DisplayNames([locales[i]], { type: "region" }); } catch (_) { continue; }
+        for (let j = 0; j < WORLD_COUNTRIES.length; j++) {
+          const code = WORLD_COUNTRIES[j][0];
+          try {
+            const label = dn.of(code.toUpperCase());
+            if (label && label.toLowerCase() !== code) addKey(label, code);
+          } catch (_) {}
+        }
+      }
+    }
+    COUNTRY_LOOKUP = map;
+    return map;
+  }
+
+  function resolveCountryCodeGlobal(raw) {
+    if (!raw) return null;
+    const str = String(raw).trim();
+    const flagMatch = str.match(/[\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF]/);
+    if (flagMatch) {
+      const code = Array.from(flagMatch[0]).map(ch => String.fromCharCode(ch.codePointAt(0) - 0x1F1E6 + 97)).join("");
+      if (WORLD_AR_BY_CODE[code]) return code;
+    }
+    const norm = normalizeCountryText(str);
+    if (!norm) return null;
+    if (norm.length === 2 && WORLD_AR_BY_CODE[norm]) return norm;
+    const map = getCountryLookup();
+    if (map[norm]) return map[norm];
+    const noAl = norm.replace(/(^|\s)ال/g, "$1").trim();
+    if (map[noAl]) return map[noAl];
+    const joined = noAl.replace(/\s+/g, "");
+    if (map[joined]) return map[joined];
+
+    // مطابقة جزئية للبادئات (مثل ኤርትራዊ ← ኤርትራ، جزائري ← جزائر)
+    const keys = Object.keys(map);
+    let bestCode = null;
+    let bestLen = 0;
+    const padded = " " + norm + " ";
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (k.length < 4) continue;
+      if ((norm.startsWith(k) || noAl.startsWith(k) || padded.indexOf(" " + k + " ") !== -1) && k.length > bestLen) {
+        bestLen = k.length;
+        bestCode = map[k];
+      }
+    }
+    return bestCode;
+  }
+
+  let SEARCH_INDEX_BY_LANG = {};
+  function getCountrySearchList(uiLang) {
+    const lang = uiLang || (I() ? I().getLang() : "ar");
+    if (SEARCH_INDEX_BY_LANG[lang]) return SEARCH_INDEX_BY_LANG[lang];
+    let enDn = null;
+    let tiDn = null;
+    if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
+      try { enDn = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
+      try { tiDn = new Intl.DisplayNames(["ti"], { type: "region" }); } catch (_) {}
+    }
+    const list = WORLD_COUNTRIES.map(([code, arName]) => {
+      const label = getCountryDisplayName(code, lang);
+      let enName = "";
+      let tiName = "";
+      try { if (enDn) enName = enDn.of(code.toUpperCase()) || ""; } catch (_) {}
+      try { if (tiDn) tiName = tiDn.of(code.toUpperCase()) || ""; } catch (_) {}
+      const extra = (COUNTRY_EXTRA_ALIASES[code] || []).join(" ");
+      const hay = normalizeCountryText([label, arName, enName, tiName, extra, code].join(" "));
+      const hayNoAl = hay.replace(/(^|\s)ال/g, "$1").trim();
+      return { code, arName, label, hay: hay + " " + hayNoAl };
+    });
+    let collator = null;
+    try { collator = new Intl.Collator(lang, { sensitivity: "base" }); } catch (_) {}
+    list.sort((a, b) => collator ? collator.compare(a.label, b.label) : a.label.localeCompare(b.label));
+    SEARCH_INDEX_BY_LANG[lang] = list;
+    return list;
+  }
+
+  function openCountryPicker({ currentValue = "", onSelect } = {}) {
+    const prev = document.getElementById("st-country-overlay");
+    if (prev) prev.remove();
+
+    const dir = getDir();
+    const uiLang = I() ? I().getLang() : "ar";
+    const selectedCode = resolveCountryCodeGlobal(currentValue);
+    const items = getCountrySearchList(uiLang);
+
+    const ov = document.createElement("div");
+    ov.id = "st-country-overlay";
+    ov.innerHTML = `
+      <div class="st-country-modal" dir="${dir}" role="dialog" aria-modal="true">
+        <div class="st-country-hd">
+          <h3>${esc(tr("country_pick_title", null, "اختر الدولة / الجنسية"))}</h3>
+          <button type="button" class="st-close" id="st-country-close" aria-label="Close">${esc(tr("close", null, "✕"))}</button>
+        </div>
+        <div class="st-country-search-box">
+          <input type="text" id="st-country-search" class="st-country-search" autocomplete="off" placeholder="${esc(tr("country_search_ph", null, "🔍 ابحث عن الدولة..."))}">
+        </div>
+        <div class="st-country-list" id="st-country-list"></div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+
+    const listEl = ov.querySelector("#st-country-list");
+    const searchInp = ov.querySelector("#st-country-search");
+
+    const closePicker = () => {
+      document.removeEventListener("keydown", onEsc);
+      ov.remove();
+    };
+    const onEsc = e => { if (e.key === "Escape") closePicker(); };
+    document.addEventListener("keydown", onEsc);
+    ov.querySelector("#st-country-close").onclick = closePicker;
+    ov.onclick = e => { if (e.target === ov) closePicker(); };
+
+    function renderList(query = "") {
+      const q = normalizeCountryText(query);
+      const qNoAl = q.replace(/(^|\s)ال/g, "$1").trim();
+      const filtered = !q
+        ? items
+        : items.filter(it => it.hay.indexOf(q) !== -1 || (qNoAl && it.hay.indexOf(qNoAl) !== -1));
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="st-country-empty">${esc(tr("country_no_results", null, "لا توجد دولة مطابقة للبحث"))}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(it => {
+        const isSel = it.code === selectedCode;
+        return `
+          <button type="button" class="st-country-item${isSel ? " selected" : ""}" data-code="${it.code}">
+            <span class="st-country-item-left">
+              ${countryFlagHtml(it.code)}
+              <span class="st-country-item-name">${esc(it.label)}</span>
+            </span>
+            ${isSel ? `<span class="st-country-check">✓</span>` : ""}
+          </button>`;
+      }).join("");
+    }
+
+    listEl.onclick = e => {
+      const btn = e.target.closest(".st-country-item");
+      if (!btn) return;
+      const code = btn.dataset.code;
+      const arName = WORLD_AR_BY_CODE[code] || "";
+      const label = getCountryDisplayName(code, uiLang);
+      closePicker();
+      if (typeof onSelect === "function") onSelect({ code, arName, label });
+    };
+
+    searchInp.oninput = () => renderList(searchInp.value);
+    renderList("");
+
+    const selItem = listEl.querySelector(".st-country-item.selected");
+    if (selItem) {
+      setTimeout(() => selItem.scrollIntoView({ block: "center" }), 20);
+    }
+    setTimeout(() => searchInp.focus(), 60);
+  }
+
+  const enhancedCountryInputs = new Set();
+
+  function syncCountryInput(inputEl) {
+    if (!inputEl || !inputEl._countryTrigger) return;
+    const trigger = inputEl._countryTrigger;
+    const raw = String(inputEl.value || "").trim();
+    trigger.classList.remove("is-invalid");
+    if (!raw) {
+      trigger.classList.add("is-empty");
+      trigger.innerHTML = `
+        <span class="st-country-val"><span>${esc(tr("country_pick_ph", null, "اختر الدولة أو الجنسية..."))}</span></span>
+        <span class="st-country-arrow">▾</span>
+      `;
+      return;
+    }
+    trigger.classList.remove("is-empty");
+    const code = resolveCountryCodeGlobal(raw);
+    const label = code ? getCountryDisplayName(code) : raw;
+    const flag = code ? countryFlagHtml(code) : "";
+    trigger.innerHTML = `
+      <span class="st-country-val">${flag}<span>${esc(label)}</span></span>
+      <span class="st-country-arrow">▾</span>
+    `;
+  }
+
+  function enhanceCountryInput(inputEl) {
+    if (!inputEl) return null;
+    if (inputEl._countryTrigger) {
+      syncCountryInput(inputEl);
+      return inputEl._countryTrigger;
+    }
+
+    const wrap = document.createElement("span");
+    wrap.className = "st-country-wrap";
+    inputEl.parentNode.insertBefore(wrap, inputEl);
+    wrap.appendChild(inputEl);
+
+    inputEl.dataset.countryInput = "1";
+    inputEl.required = false;
+    inputEl.tabIndex = -1;
+    inputEl.setAttribute("aria-hidden", "true");
+    inputEl.classList.add("st-country-hidden");
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "st-country-trigger";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    wrap.appendChild(trigger);
+
+    inputEl._countryTrigger = trigger;
+    enhancedCountryInputs.add(inputEl);
+
+    trigger.onclick = () => {
+      openCountryPicker({
+        currentValue: inputEl.value,
+        onSelect: ({ arName }) => {
+          inputEl.value = arName;
+          syncCountryInput(inputEl);
+          inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+    };
+
+    syncCountryInput(inputEl);
+    return trigger;
+  }
+
+  function refreshAllCountryInputs() {
+    enhancedCountryInputs.forEach(inp => {
+      if (!document.body.contains(inp)) {
+        enhancedCountryInputs.delete(inp);
+      } else {
+        syncCountryInput(inp);
+      }
+    });
+  }
+
+  window.MirasCountries = {
+    list: WORLD_COUNTRIES,
+    resolveCountryCode: resolveCountryCodeGlobal,
+    getCanonicalName: code => WORLD_AR_BY_CODE[String(code || "").toLowerCase()] || "",
+    getDisplayName: getCountryDisplayName,
+    flagHtml: countryFlagHtml,
+    openPicker: openCountryPicker,
+    enhanceInput: enhanceCountryInput,
+    syncInput: syncCountryInput
+  };
 
   /* ==================== تحديث بيانات الطالب ==================== */
   async function updateProfile({ full_name, nationality, phone }) {
     if (!window.sb || !currentUser || !currentProfile) {
       return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
     }
+    const rawNat = String(nationality || "").trim();
+    const resolvedNatCode = resolveCountryCodeGlobal(rawNat);
     const clean = {
       full_name: String(full_name || "").trim(),
-      nationality: String(nationality || "").trim(),
+      nationality: resolvedNatCode ? WORLD_AR_BY_CODE[resolvedNatCode] : rawNat,
       phone: String(phone || "").trim()
     };
     if (!clean.full_name || !clean.nationality || !clean.phone) {
@@ -743,6 +1389,7 @@
       localStorage.removeItem("miras_last_uid");
       currentUser = null;
       currentProfile = null;
+      currentSupervisor = null;
       bestExamScore = null;
       bestTrainingPercent = 0;
       return { ok: true };
@@ -1066,8 +1713,130 @@
     overlay.onclick = e => { if (e.target === overlay) dismiss(); };
   }
 
+  function renderSupervisorCard(editing = false, feedback = null) {
+    const accountView = document.getElementById("accountView");
+    let card = document.getElementById("st-sup-card");
+    if (!accountView || !currentProfile || currentProfile.role !== "student") {
+      if (card) card.remove();
+      return;
+    }
+
+    const profileCard = document.getElementById("acc-profile-card");
+    const phoneEl = document.getElementById("accPhone");
+    const formEl = phoneEl ? phoneEl.closest("form") : null;
+    let anchor = profileCard || null;
+    if (!anchor && formEl) {
+      const p = formEl.parentElement;
+      anchor = (p && p.id !== "accountView" && !p.querySelector("#acc-lang-grid")) ? p : formEl;
+    }
+
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "st-sup-card";
+      if (anchor && anchor.parentElement) {
+        anchor.insertAdjacentElement("afterend", card);
+      } else {
+        accountView.appendChild(card);
+      }
+    } else if (anchor && anchor.parentElement && anchor.nextElementSibling !== card) {
+      anchor.insertAdjacentElement("afterend", card);
+    }
+
+    const dir = getDir();
+    card.dir = dir;
+    const isLinked = Boolean(currentProfile.supervisor_id);
+    const supName = currentSupervisor?.full_name || "—";
+    const supCode = currentSupervisor?.invite_code || "";
+    const fbHtml = feedback
+      ? `<div class="st-sup-msg ${feedback.type === "err" ? "err" : "ok"}">${esc(feedback.text)}</div>`
+      : `<div class="st-sup-msg" id="st-sup-msg"></div>`;
+
+    if (isLinked && !editing) {
+      card.innerHTML = `
+        <h3 class="st-sup-title">${esc(tr("sup_card_title", null, "👤 مشرف المجموعة (اختياري)"))}</h3>
+        <div class="st-sup-linked">
+          <div>
+            <span class="st-sup-lbl">${esc(tr("sup_current_lbl", null, "المشرف الحالي:"))}</span>
+            <span class="st-sup-name">${esc(supName)}</span>
+          </div>
+          ${supCode ? `<span class="st-sup-code">${esc(supCode)}</span>` : ""}
+        </div>
+        <div class="st-sup-actions">
+          <button type="button" class="st-sup-btn-soft" id="st-sup-change-btn">${esc(tr("sup_change_btn", null, "تغيير المشرف"))}</button>
+          <button type="button" class="st-sup-btn-danger" id="st-sup-leave-btn">${esc(tr("sup_leave_btn", null, "إلغاء الارتباط"))}</button>
+        </div>
+        ${fbHtml}
+      `;
+
+      card.querySelector("#st-sup-change-btn").onclick = () => renderSupervisorCard(true);
+      card.querySelector("#st-sup-leave-btn").onclick = async () => {
+        const msgConfirm = tr("sup_leave_confirm", { name: supName }, `هل تريد إلغاء ارتباطك بالمشرف «${supName}» والانتقال للقائمة العامة؟`);
+        if (!confirm(msgConfirm)) return;
+        const leaveBtn = card.querySelector("#st-sup-leave-btn");
+        leaveBtn.disabled = true;
+        const res = await leaveSupervisor();
+        if (!res.ok) {
+          renderSupervisorCard(false, { type: "err", text: res.error });
+        } else {
+          renderSupervisorCard(false, { type: "ok", text: tr("sup_left_ok", null, "✓ تم إلغاء الارتباط بالمشرف بنجاح") });
+        }
+      };
+      return;
+    }
+
+    card.innerHTML = `
+      <h3 class="st-sup-title">${esc(tr("sup_card_title", null, "👤 مشرف المجموعة (اختياري)"))}</h3>
+      <p class="st-sup-desc">${esc(tr("sup_card_desc", null, "إذا كنت تدرس ضمن حلقة أو مع معلم، أدخل كود الإشراف ليرتبط حسابك بمشرفك ويتابع تقدمك."))}</p>
+      <form id="st-sup-form" class="st-sup-row">
+        <input type="text" id="st-sup-input" class="st-sup-input" dir="ltr" maxlength="16" autocomplete="off" placeholder="${esc(tr("sup_code_ph", null, "مثال: M-CBS9"))}" />
+        <button type="submit" id="st-sup-submit" class="st-sup-btn">${esc(tr("sup_join_btn", null, "ربط بالمشرف"))}</button>
+        ${isLinked ? `<button type="button" id="st-sup-cancel" class="st-sup-btn-soft" style="flex:0">${esc(tr("cancel", null, "إلغاء"))}</button>` : ""}
+      </form>
+      ${fbHtml}
+    `;
+
+    const cancelBtn = card.querySelector("#st-sup-cancel");
+    if (cancelBtn) cancelBtn.onclick = () => renderSupervisorCard(false);
+
+    card.querySelector("#st-sup-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const inp = card.querySelector("#st-sup-input");
+      const btn = card.querySelector("#st-sup-submit");
+      const msgEl = card.querySelector(".st-sup-msg");
+      const code = normalizeSupervisorCode(inp.value);
+      if (!code) {
+        msgEl.className = "st-sup-msg err";
+        msgEl.textContent = tr("sup_err_empty", null, "يرجى إدخال كود المشرف أولاً.");
+        inp.focus();
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = tr("sup_joining_btn", null, "جارٍ الربط...");
+      msgEl.className = "st-sup-msg";
+      msgEl.textContent = "";
+
+      const res = await joinSupervisor(code);
+      if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = tr("sup_join_btn", null, "ربط بالمشرف");
+        msgEl.className = "st-sup-msg err";
+        msgEl.textContent = res.error;
+        return;
+      }
+      const joinedName = res.supervisor?.full_name || "";
+      renderSupervisorCard(false, {
+        type: "ok",
+        text: tr("sup_joined_ok", { name: joinedName }, `✓ تم ربط حسابك بالمشرف «${joinedName}» بنجاح`)
+      });
+    };
+  }
+
   function renderStudentBar() {
     renderAnnouncement();
+    renderSupervisorCard(false);
+    const accNatEl = document.getElementById("accNationality");
+    if (accNatEl) enhanceCountryInput(accNatEl);
+    refreshAllCountryInputs();
     const home = isHomePage();
     let bar = document.getElementById("st-bar");
 
@@ -1161,6 +1930,9 @@
               </label>
               <label>${esc(tr("acc_phone", null, "رقم الجوال *"))}
                 <input type="tel" name="phone" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx">
+              </label>
+              <label>${esc(tr("sup_code_lbl", null, "كود المشرف (اختياري)"))}
+                <input type="text" name="supervisor_code" data-optional="1" dir="ltr" style="text-align:right;text-transform:uppercase" maxlength="16" autocomplete="off" placeholder="${esc(tr("sup_code_ph", null, "مثال: M-CBS9"))}">
               </label>
             </div>
             <label>${esc(tr("st_email_lbl", null, "البريد الإلكتروني *"))}
@@ -1281,12 +2053,17 @@
       }, 1000);
     }
 
+    const signupNatInput = signupFields.querySelector('input[name="nationality"]');
+    if (signupNatInput) enhanceCountryInput(signupNatInput);
+
     function setMode(m) {
       mode = m;
       authPanel.style.display = "block";
       resetPanel.style.display = "none";
       signupFields.style.display = m === "signup" ? "flex" : "none";
-      signupFields.querySelectorAll("input").forEach(i => { i.required = (m === "signup"); });
+      signupFields.querySelectorAll("input").forEach(i => {
+        i.required = (m === "signup") && !i.dataset.optional && !i.dataset.countryInput;
+      });
       if (forgotRow) forgotRow.style.display = m === "login" ? "flex" : "none";
       submitBtn.textContent = m === "signup"
         ? tr("st_submit_signup", null, "إنشاء الحساب")
@@ -1546,10 +2323,41 @@
         if (currentProfile && !isCertPreview) syncProgress();
       } else {
         const full_name = String(fd.get("full_name") || "").trim();
-        const nationality = String(fd.get("nationality") || "").trim();
+        const rawNat = String(fd.get("nationality") || "").trim();
+        const resolvedNat = resolveCountryCodeGlobal(rawNat);
+        const nationality = resolvedNat ? WORLD_AR_BY_CODE[resolvedNat] : rawNat;
         const phone = String(fd.get("phone") || "").trim();
+        const supervisor_code = normalizeSupervisorCode(fd.get("supervisor_code"));
 
-        // ١. التحقق من تكرار رقم الجوال قبل إنشاء الحساب
+        if (!nationality) {
+          submitBtn.disabled = false;
+          msgEl.className = "st-msg err";
+          msgEl.textContent = tr("country_required_err", null, "يرجى اختيار الدولة / الجنسية أولاً.");
+          if (signupNatInput?._countryTrigger) {
+            signupNatInput._countryTrigger.classList.add("is-invalid");
+            signupNatInput._countryTrigger.focus();
+          }
+          return;
+        }
+
+        // ١. التحقق من كود المشرف (إذا أدخله الطالب) قبل إنشاء الحساب
+        if (supervisor_code) {
+          const supCheck = await validateSupervisorCode(supervisor_code);
+          if (!supCheck.ok) {
+            submitBtn.disabled = false;
+            msgEl.className = "st-msg err";
+            msgEl.textContent = supCheck.error;
+            return;
+          }
+          if (!supCheck.valid) {
+            submitBtn.disabled = false;
+            msgEl.className = "st-msg err";
+            msgEl.textContent = tr("sup_err_invalid", null, "كود المشرف غير صحيح أو غير نشط، تأكد من الكود من مشرفك.");
+            return;
+          }
+        }
+
+        // ٢. التحقق من تكرار رقم الجوال قبل إنشاء الحساب
         const phoneCheck = await checkPhoneTaken(phone, null);
         if (!phoneCheck.ok) {
           submitBtn.disabled = false;
@@ -1564,13 +2372,18 @@
           return;
         }
 
-        // ٢. إنشاء الحساب في Supabase Auth
+        // ٣. إنشاء الحساب في Supabase Auth
+        const signUpMeta = { full_name, nationality, phone };
+        if (supervisor_code) {
+          signUpMeta.supervisor_code = supervisor_code;
+          try { localStorage.setItem(PENDING_SUP_CODE_KEY, supervisor_code); } catch (_) {}
+        }
         const { data, error } = await window.sb.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.href.split("#")[0],
-            data: { full_name, nationality, phone }
+            data: signUpMeta
           }
         });
 
@@ -1637,12 +2450,20 @@
           <label>${esc(tr("acc_phone", null, "رقم الجوال *"))}
             <input type="tel" name="phone" required dir="ltr" style="text-align:right" value="${esc(currentProfile.phone || "")}" placeholder="05xxxxxxxx">
           </label>
+          ${(currentProfile.role === "student" && !currentProfile.supervisor_id) ? `
+            <label>${esc(tr("sup_code_lbl", null, "كود المشرف (اختياري)"))}
+              <input type="text" name="supervisor_code" dir="ltr" style="text-align:right;text-transform:uppercase" maxlength="16" autocomplete="off" placeholder="${esc(tr("sup_code_ph", null, "مثال: M-CBS9"))}">
+            </label>
+          ` : ""}
           <button type="submit" class="st-submit" id="st-prof-submit">${esc(tr("acc_save_btn", null, "حفظ البيانات"))}</button>
           <div id="st-prof-msg" class="st-msg"></div>
         </form>
       </div>
     `;
     document.body.appendChild(overlay);
+
+    const profNatInput = overlay.querySelector('input[name="nationality"]');
+    if (profNatInput) enhanceCountryInput(profNatInput);
 
     const closeBtn = overlay.querySelector(".st-close");
     if (closeBtn) closeBtn.onclick = () => overlay.remove();
@@ -1652,9 +2473,33 @@
       const fd = new FormData(e.target);
       const btn = overlay.querySelector("#st-prof-submit");
       const msg = overlay.querySelector("#st-prof-msg");
+      const natVal = String(fd.get("nationality") || "").trim();
+      if (!natVal) {
+        msg.className = "st-msg err";
+        msg.textContent = tr("country_required_err", null, "يرجى اختيار الدولة / الجنسية أولاً.");
+        if (profNatInput?._countryTrigger) {
+          profNatInput._countryTrigger.classList.add("is-invalid");
+          profNatInput._countryTrigger.focus();
+        }
+        return;
+      }
+      const supCode = normalizeSupervisorCode(fd.get("supervisor_code"));
       btn.disabled = true;
       btn.textContent = tr("acc_saving_btn", null, "جارٍ الحفظ...");
       msg.textContent = "";
+
+      if (supCode) {
+        const supCheck = await validateSupervisorCode(supCode);
+        if (!supCheck.ok || !supCheck.valid) {
+          btn.disabled = false;
+          btn.textContent = tr("acc_save_btn", null, "حفظ البيانات");
+          msg.className = "st-msg err";
+          msg.textContent = supCheck.ok
+            ? tr("sup_err_invalid", null, "كود المشرف غير صحيح أو غير نشط، تأكد من الكود من مشرفك.")
+            : supCheck.error;
+          return;
+        }
+      }
 
       const res = await updateProfile({
         full_name: fd.get("full_name"),
@@ -1662,15 +2507,20 @@
         phone: fd.get("phone")
       });
 
-      btn.disabled = false;
-      btn.textContent = tr("acc_save_btn", null, "حفظ البيانات");
-
       if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = tr("acc_save_btn", null, "حفظ البيانات");
         msg.className = "st-msg err";
         msg.textContent = res.error;
         return;
       }
 
+      if (supCode) {
+        await joinSupervisor(supCode);
+      }
+
+      btn.disabled = false;
+      btn.textContent = tr("acc_save_btn", null, "حفظ البيانات");
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       overlay.remove();
     };
@@ -1689,6 +2539,7 @@
     localStorage.removeItem("miras_last_uid");
     currentUser = null;
     currentProfile = null;
+    currentSupervisor = null;
     bestExamScore = null;
     bestTrainingPercent = 0;
     location.reload();
@@ -1722,7 +2573,9 @@
       nationality: currentProfile.nationality || "",
       phone: currentProfile.phone || "",
       email: currentUser?.email || "",
-      role: currentProfile.role
+      role: currentProfile.role,
+      supervisor_id: currentProfile.supervisor_id || null,
+      supervisor: currentSupervisor
     } : null,
     isLoggedIn: () => !!currentProfile,
     isStaff: () => !!(currentProfile && ["owner", "super_admin", "moderator"].includes(currentProfile.role)),
@@ -1740,7 +2593,10 @@
     awardTrainingXp,
     awardExamXp,
     getLeaderboard,
-    updateLeaderboardSettings
+    updateLeaderboardSettings,
+    getSupervisor: () => currentSupervisor,
+    joinSupervisor,
+    leaveSupervisor
   };
 
   /* ==================== التشغيل التلقائي ==================== */

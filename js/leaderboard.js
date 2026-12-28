@@ -78,7 +78,9 @@
     "pt","pl","gr","ua","cn","jp","kr","br","ar","mx","rw","bi","mw","zm","zw","mz","mg","mu","ga","cg","cd","cf",
     "ao","bw","na","ls","sz","gw","gq","cv","st","sc","ge","am","cy","mt","ro","bg","hu","cz","sk","hr","rs","si",
     "mk","me","md","by","lt","lv","ee","is","lu","co","cl","pe","ve","ec","bo","py","uy","cu","do","jm","tt","kh",
-    "la","vn","mn","tw","hk","kp","tl","pg","fj"
+    "la","vn","mn","tw","hk","mo","kp","tl","pg","fj","bt","eh","re","yt","ad","li","mc","sm","va","gy","sr","pa",
+    "cr","ni","hn","sv","gt","bz","ht","bs","bb","lc","vc","gd","ag","dm","kn","pr","gl","gp","mq","gf","cw","aw",
+    "sb","vu","ws","to","ki","fm","mh","pw","nr","tv","nc"
   ]);
 
   const COUNTRY_MAP = {
@@ -225,7 +227,14 @@
     "mexico":"mx","mexican":"mx","mex":"mx","mexique":"mx","mexicain":"mx","كولومبيا":"co","كولومبي":"co","colombia":"co","colombian":"co","col":"co",
     "تشيلي":"cl","تشيليي":"cl","chile":"cl","chilean":"cl","chl":"cl","بيرو":"pe","بيروفي":"pe","peru":"pe","peruvian":"pe","per":"pe",
     "فنزويلا":"ve","فنزويلي":"ve","venezuela":"ve","venezuelan":"ve","ven":"ve","الاكوادور":"ec","اكوادوري":"ec","ecuador":"ec","ecu":"ec","ترينيداد":"tt",
-    "trinidad":"tt","tto":"tt","جامايكا":"jm","جامايكي":"jm","jamaica":"jm","jam":"jm","فيجي":"fj","fiji":"fj","fijian":"fj","fji":"fj"
+    "trinidad":"tt","tto":"tt","جامايكا":"jm","جامايكي":"jm","jamaica":"jm","jam":"jm","فيجي":"fj","fiji":"fj","fijian":"fj","fji":"fj",
+    "ኤርትራ":"er","ኤርትራዊ":"er","ኤርትራዊት":"er","ኤርትራውያን":"er","ኤርትሪያ":"er","ኢትዮጵያ":"et","ኢትዮጵያዊ":"et","ኢትዮጵያዊት":"et","ሱዳን":"sd","ሱዳናዊ":"sd","ሱዳናዊት":"sd",
+    "ደቡብ ሱዳን":"ss","ስዑዲ ዓረብ":"sa","ስዑድያ":"sa","ሳውዲ ዓረብ":"sa","ሳዑዲ አረቢያ":"sa","የመን":"ye","የመናዊ":"ye","ግብጺ":"eg","ግብጽ":"eg","ግብጻዊ":"eg",
+    "ሶማልያ":"so","ሶማል":"so","ሶማላዊ":"so","ጅቡቲ":"dj","ኬንያ":"ke","ኡጋንዳ":"ug","ታንዛንያ":"tz","ናይጀርያ":"ng","ጋና":"gh","ሴኔጋል":"sn","ማሊ":"ml","ቻድ":"td",
+    "ፍልስጤም":"ps","ሶርያ":"sy","ዮርዳኖስ":"jo","ሊባኖስ":"lb","ዒራቕ":"iq","ኢራቅ":"iq","ኩዌት":"kw","ቐጠር":"qa","ቃጣር":"qa","ባሕሬን":"bh","ዑማን":"om","ኢማራት":"ae",
+    "ሊብያ":"ly","ቱኒዝያ":"tn","ኣልጀርያ":"dz","ሞሮኮ":"ma","ሞሪታንያ":"mr","ኣሜሪካ":"us","አሜሪካ":"us","ብሪጣንያ":"gb","ጀርመን":"de","ፈረንሳ":"fr","ካናዳ":"ca",
+    "ኣውስትራልያ":"au","ቱርኪ":"tr","ቱርክ":"tr","ህንዲ":"in","ህንድ":"in","ፓኪስታን":"pk","ባንግላደሽ":"bd","ኢንዶነዥያ":"id","ማሌዥያ":"my","ኣፍጋኒስታን":"af","ኢራን":"ir",
+    "ሩስያ":"ru","ቻይና":"cn","ጃፓን":"jp","ብራዚል":"br","ስጳኛ":"es","ኢጣልያ":"it","ሆላንድ":"nl","ስዊድን":"se","ኖርወይ":"no","ስዊዘርላንድ":"ch"
   };
 
   const PREFIX_MAP = {
@@ -257,7 +266,8 @@
     "canad":"ca","austral":"au","zealand":"nz","spani":"es","espag":"es","ital":"it","dutch":"nl","netherl":"nl","hollan":"nl","belg":"be","swed":"se","sued":"se",
     "norw":"no","norveg":"no","swiss":"ch","suiss":"ch","switzer":"ch","austri":"at","autrich":"at","danish":"dk","denmark":"dk","danemark":"dk","finl":"fi","irel":"ie",
     "irish":"ie","irland":"ie","portug":"pt","pola":"pl","poli":"pl","pologn":"pl","greec":"gr","greek":"gr","ukrain":"ua","roman":"ro","bulgar":"bg","hungar":"hu",
-    "czech":"cz","croat":"hr","serb":"rs","macedon":"mk","cypri":"cy","brazil":"br","bresil":"br","argentin":"ar","mexic":"mx","colomb":"co","venezuel":"ve"
+    "czech":"cz","croat":"hr","serb":"rs","macedon":"mk","cypri":"cy","brazil":"br","bresil":"br","argentin":"ar","mexic":"mx","colomb":"co","venezuel":"ve",
+    "ኤርትራ":"er","ኤርትር":"er","ኢትዮጵ":"et","ሱዳን":"sd","ስዑዲ":"sa","ሳዑዲ":"sa","ሶማል":"so","ጅቡቲ":"dj","ግብጽ":"eg","ግብጻ":"eg","የመን":"ye"
   };
 
   function normalizeNat(raw) {
@@ -275,9 +285,38 @@
       .replace(/چ/g, "ج")
       .replace(/ژ/g, "ز")
       .replace(/ڤ/g, "ف")
-      .replace(/[^a-z\u0600-\u06FF\s]/g, " ")
+      .replace(/[\u0021-\u0040\u005B-\u0060\u007B-\u007E\u00A0-\u00BF\u2000-\u206F\u3000-\u303F\uFF00-\uFFEF،؛؟«»""''()\[\]{}\-_/\\.,!?;:+*=|@#%^&~`0-9٠-٩۰-۹]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  let INTL_COUNTRY_MAP = null;
+  function getIntlCountryMap() {
+    if (INTL_COUNTRY_MAP) return INTL_COUNTRY_MAP;
+    INTL_COUNTRY_MAP = {};
+    if (typeof Intl === "undefined" || typeof Intl.DisplayNames !== "function") return INTL_COUNTRY_MAP;
+    const locales = [
+      "ar","en","fr","ur","fa","id","ms","tr","ti","am","so","sw","ha","bn","hi","ru","de","es","pt","it",
+      "zh","ja","ko","th","vi","bs","sq","uz","kk","ky","tg","az","nl","pl","uk","sv","no","da","fi","el",
+      "ro","bg","hu","cs","sk","hr","sr"
+    ];
+    const codes = Array.from(ISO_VALID);
+    for (let i = 0; i < locales.length; i++) {
+      let dn;
+      try { dn = new Intl.DisplayNames([locales[i]], { type: "region" }); } catch (_) { continue; }
+      for (let j = 0; j < codes.length; j++) {
+        const c = codes[j];
+        try {
+          const label = dn.of(c.toUpperCase());
+          if (!label || label.toLowerCase() === c) continue;
+          const nk = normalizeNat(label);
+          if (nk && !INTL_COUNTRY_MAP[nk]) INTL_COUNTRY_MAP[nk] = c;
+          const noAl = nk.replace(/(^|\s)ال/g, "$1").trim();
+          if (noAl && !INTL_COUNTRY_MAP[noAl]) INTL_COUNTRY_MAP[noAl] = c;
+        } catch (_) {}
+      }
+    }
+    return INTL_COUNTRY_MAP;
   }
 
   const NORM_COUNTRY_MAP = {};
@@ -341,6 +380,12 @@
     const joined = noAl.replace(/\s+/g, "");
     if (NORM_COUNTRY_MAP[joined]) return NORM_COUNTRY_MAP[joined];
 
+    // ٠) مطابقة متعددة اللغات عبر Intl.DisplayNames لجميع دول العالم (تشمل التجرينية والأمهرية وغيرها)
+    const intlMap = getIntlCountryMap();
+    if (intlMap[norm]) return intlMap[norm];
+    if (intlMap[noAl]) return intlMap[noAl];
+    if (intlMap[joined]) return intlMap[joined];
+
     // ١) مطابقة عبارة أو كلمة كاملة (الأطول أولاً لمنع التداخل مثل جنوب السودان/السودان وصومالي/مالي)
     const padded = " " + norm + " ";
     const paddedNoAl = " " + noAl + " ";
@@ -380,6 +425,19 @@
         }
       }
       if (foundCode && !ambiguous) return foundCode;
+    }
+
+    // ٤) مطابقة جزئية داخل قاموس اللغات العالمي في حال وجود بادئة أو لاحقة (مثل ኤርትራዊ)
+    const intlKeys = Object.keys(intlMap);
+    for (let i = 0; i < intlKeys.length; i++) {
+      const k = intlKeys[i];
+      if (k.length >= 3 && (norm === k || norm.startsWith(k) || padded.indexOf(" " + k + " ") !== -1)) {
+        return intlMap[k];
+      }
+    }
+
+    if (window.MirasCountries && typeof window.MirasCountries.resolveCountryCode === "function") {
+      return window.MirasCountries.resolveCountryCode(raw);
     }
 
     return null;
@@ -818,7 +876,7 @@
     }
   }
 
-  window.MirasLeaderboard = { load };
+  window.MirasLeaderboard = { load, resolveCountryCode };
 
   window.addEventListener("miras:auth-changed", () => {
     const box = document.getElementById("leaderboardView");

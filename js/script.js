@@ -712,7 +712,7 @@ const hasCustomOrder = tbl =>
   !!tbl && (
     tbl.classList.contains("x12c") ||
     tbl.classList.contains("x13") ||
-    (tbl.classList.contains("x12") && !!tbl.querySelector('input[data-k="a"]'))
+    ((tbl.classList.contains("x11") || tbl.classList.contains("x12")) && !!tbl.querySelector('input[data-k="a"]'))
   );
 
 const getOrderedInputs = card => {
@@ -730,7 +730,7 @@ const getOrderedInputs = card => {
 
   const tbl = card.matches && card.matches("table")
     ? card
-    : card.querySelector("table.x12c, table.x13, table.x12");
+    : card.querySelector("table.x12c, table.x13, table.x12, table.x11");
 
   let result;
   if (!hasCustomOrder(tbl)) {
@@ -869,10 +869,19 @@ const moveToNextInput = currentInp => {
     return focusTargetField(ordered[idx + 1]);
   }
 
-  /* الانتقال إلى الشباك / البطاقة التالية */
+  /* الانتقال إلى الشباك / البطاقة التالية (مع مواصلة المسائل عند انقسام نفس المجموعة على صفحتين) */
   const scope = card.closest(".eg") || card.closest("section.pg") || document;
   const cards = Array.from(scope.querySelectorAll(hasEc ? ".ec" : "table"));
-  const nextCard = cards[cards.indexOf(card) + 1];
+  let nextCard = cards[cards.indexOf(card) + 1];
+  if (!nextCard && hasEc) {
+    const g = currentInp.dataset.g;
+    if (g) {
+      const sameGroupCards = Array.from(document.querySelectorAll(".ec")).filter(ec =>
+        ec.querySelector(`[data-g="${g}"]`)
+      );
+      nextCard = sameGroupCards[sameGroupCards.indexOf(card) + 1];
+    }
+  }
   if (!nextCard) return closeKp();
 
   const firstMi = Array.from(nextCard.querySelectorAll(".mi")).find(isVisCell);
@@ -1451,7 +1460,7 @@ document.addEventListener("click", e => {
     /* شطب أصل المسألة القديم في العول والرد بعد الضغط على زر التصحيح فقط */
     if (table) {
       const strikeEl = table.classList.contains("x12c") ? q("ar")
-        : (table.classList.contains("x12") ? q("a")
+        : ((table.classList.contains("x11") || table.classList.contains("x12")) ? q("a")
         : (table.matches('table:has(tr:first-child th[rowspan="2"])')
             ? table.querySelector('tr:nth-child(2) td:only-child input[data-k]')
             : null));

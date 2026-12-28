@@ -51,7 +51,7 @@
   <meta name="apple-mobile-web-app-title" content="الفوائد في الفرائض">
 
   <link rel="stylesheet" href="css/fonts.css">
-  <script src="js/i18n.js?v=3"></script>
+  <script src="js/i18n.js?v=6"></script>
   <style>
 :root {
       --primary: #1d56d8;
@@ -637,7 +637,7 @@
     <!-- ================= الشاشة الرئيسية واستكشاف ================= -->
     <div id="mainView">
       <h1 class="welcome-title">
-        <span data-i18n="welcome_back" style="color:inherit;">مرحباً بعودتك،</span><br>
+        <span data-i18n="welcome_back" style="color:inherit;">حياك الله،</span><br>
         <span id="studentName"><span id="welcome-name">طالبنا</span>!</span>
       </h1>
       <p class="welcome-sub" data-i18n="welcome_sub">هل أنت مستعد لمواصلة التعلم اليوم؟</p>
@@ -1124,7 +1124,9 @@
       actionsCard.style.display = "block";
 
       document.getElementById("accFullName").value = st.full_name || "";
-      document.getElementById("accNationality").value = st.nationality || "";
+      const accNat = document.getElementById("accNationality");
+      accNat.value = st.nationality || "";
+      if (window.MirasCountries) window.MirasCountries.enhanceInput(accNat);
       document.getElementById("accPhone").value = st.phone || "";
 
       if (st.email) {
@@ -1143,9 +1145,18 @@
         return;
       }
       const full_name = document.getElementById("accFullName").value.trim();
-      const nationality = document.getElementById("accNationality").value.trim();
+      const natEl = document.getElementById("accNationality");
+      const nationality = natEl.value.trim();
       const phone = document.getElementById("accPhone").value.trim();
-      if (!full_name || !nationality || !phone) return;
+      if (!nationality) {
+        showToast(tr("country_required_err", null, "يرجى اختيار الدولة / الجنسية أولاً."));
+        if (natEl._countryTrigger) {
+          natEl._countryTrigger.classList.add("is-invalid");
+          natEl._countryTrigger.focus();
+        }
+        return;
+      }
+      if (!full_name || !phone) return;
 
       const btn = document.getElementById("accSaveBtn");
       btn.disabled = true;
@@ -1338,8 +1349,8 @@
   </script>
   <script src="js/supabase.min.js"></script>
   <script src="js/supabase-client.js?v=11"></script>
-  <script src="js/student.js?v=18"></script>
-  <script src="js/leaderboard.js?v=6"></script>
+  <script src="js/student.js?v=20"></script>
+  <script src="js/leaderboard.js?v=7"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
