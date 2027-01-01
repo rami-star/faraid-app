@@ -177,6 +177,9 @@
     table.wd-tbl td.wd-tot input { width: 110px; color: #14532d; font-size: 20px; }
     table.wd-tbl td.wd-name { background: #fff; color: #17375e; font-weight: 700; padding: 4px 12px; white-space: nowrap; min-width: 82px; }
     table.wd-tbl td.wd-note { background: #fff; color: #17375e; font-weight: 700; padding: 4px 10px; white-space: nowrap; min-width: 78px; }
+    table.wd-tbl td.wd-note-num { background: #e8f0fe; padding: 0; width: 92px; min-width: 84px; }
+    table.wd-tbl td.wd-note-num input { width: 84px; font-size: 18px; color: #14532d; }
+    table.wd-tbl td.wd-note-mi { background: #e8f0fe; padding: 0; width: 82px; min-width: 78px; }
     table.wd-tbl td.wd-val  { background: #fffbe6; width: 118px; }
     table.wd-tbl td.wd-val input { width: 110px; font-size: 19px; }
     table.wd-tbl td.wd-val.wd-wasiya input { color: #14532d; }
@@ -345,6 +348,9 @@
       table.wd-tbl { width: 100%; font-size: 16px; }
       table.wd-tbl td.wd-tot, table.wd-tbl td.wd-val { width: 90px; }
       table.wd-tbl td.wd-tot input, table.wd-tbl td.wd-val input { width: 100%; font-size: 16px; }
+      table.wd-tbl td.wd-note-num, table.wd-tbl td.wd-note-mi { width: 72px; min-width: 72px; }
+      table.wd-tbl td.wd-note-num input { width: 100%; font-size: 16px; }
+      table.wd-tbl td.wd-note-mi .mi { font-size: 16px; min-height: 36px; }
     }
 
     /* ===== ضبط عرض عمود الورثة والشبابيك على مقاس النص فقط ===== */
@@ -458,42 +464,40 @@
       white-space: nowrap;
       font-weight: 700;
     }
-
     #cert-qr-wrap {
-  position: absolute;
-  left: 11.8%;
-  top: 73.6%;
-  width: 8.8%;
-  text-align: center;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-#cert-qr-wrap .qr-frame {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: #ffffff;
-  border: 0.16cqw solid #8c8256;
-  border-radius: 0.55cqw;
-  padding: 0.35cqw;
-  box-shadow: 0 2px 6px rgba(22, 36, 29, 0.10);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#cert-qr-wrap .qr-frame svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-#cert-qr-wrap .qr-caption {
-  margin-top: 0.32cqw;
-  font-family: "Amiri", "Traditional Arabic", serif;
-  font-size: 0.95cqw;
-  font-weight: 700;
-  color: #24332a;
-  white-space: nowrap;
-}
-
+      position: absolute;
+      left: 11.8%;
+      top: 73.6%;
+      width: 8.8%;
+      text-align: center;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    #cert-qr-wrap .qr-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      border: 0.16cqw solid #8c8256;
+      border-radius: 0.55cqw;
+      padding: 0.35cqw;
+      box-shadow: 0 2px 6px rgba(22, 36, 29, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #cert-qr-wrap .qr-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #cert-qr-wrap .qr-caption {
+      margin-top: 0.32cqw;
+      font-family: "Amiri", "Traditional Arabic", serif;
+      font-size: 0.95cqw;
+      font-weight: 700;
+      color: #24332a;
+      white-space: nowrap;
+    }
 
     .btn-print {
       padding: 10px 24px; border: none; border-radius: 10px;
@@ -709,7 +713,6 @@
         <div class="qr-frame" id="cert-qr"></div>
         <div class="qr-caption">للتحقق من الشهادة</div>
       </div>
-      
     </div>
     <button type="button" id="btn-print-cert" class="btn-print" onclick="printCertificate()">طباعة الشهادة / حفظ PDF</button>
 
@@ -741,9 +744,9 @@
 
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=12"></script>
-<script src="js/student.js?v=20"></script>
+<script src="js/student.js?v=21"></script>
 <script src="js/qr-svg.js?v=1"></script>
-<script src="js/exam-data.js?v=12"></script>
+<script src="js/exam-data.js?v=13"></script>
 <script>
 (function () {
   "use strict";
@@ -843,20 +846,19 @@
     if (hijriEl) hijriEl.textContent = hijriCore ? `تحريراً في ${hijriCore}` : "";
     if (gregEl) gregEl.textContent = hijriCore ? `الموافق ${gregCore}` : `تحريراً في ${gregCore}`;
 
-
     const qrWrap = document.getElementById("cert-qr-wrap");
-const qrBox = document.getElementById("cert-qr");
-if (qrWrap && qrBox && window.MirasQR) {
-  const verifyBase = "https://rami-star.github.io/faraid-app/verify.html";
-  const isApproved = cert && cert.status === "approved" && cert.serial_number && !/^سيصدر/.test(cert.serial_number);
-  const qrUrl = isApproved
-    ? `${verifyBase}?code=${encodeURIComponent(String(cert.serial_number).trim())}`
-    : verifyBase;
-  qrBox.innerHTML = window.MirasQR.toSvg(qrUrl, { fg: "#16241d", bg: "#ffffff", margin: 2 });
-  const cap = qrWrap.querySelector(".qr-caption");
-  if (cap) cap.textContent = isApproved ? "للتحقق من الشهادة" : "معاينة رمز التحقق";
-  qrWrap.style.display = "block";
-}
+    const qrBox = document.getElementById("cert-qr");
+    if (qrWrap && qrBox && window.MirasQR) {
+      const verifyBase = "https://rami-star.github.io/faraid-app/verify.html";
+      const isApproved = cert && cert.status === "approved" && cert.serial_number && !/^سيصدر/.test(cert.serial_number);
+      const qrUrl = isApproved
+        ? `${verifyBase}?code=${encodeURIComponent(String(cert.serial_number).trim())}`
+        : verifyBase;
+      qrBox.innerHTML = window.MirasQR.toSvg(qrUrl, { fg: "#16241d", bg: "#ffffff", margin: 2 });
+      const cap = qrWrap.querySelector(".qr-caption");
+      if (cap) cap.textContent = isApproved ? "للتحقق من الشهادة" : "معاينة رمز التحقق";
+      qrWrap.style.display = "block";
+    }
 
     certSec.style.display = "block";
 
@@ -1175,14 +1177,22 @@ if (qrWrap && qrBox && window.MirasQR) {
       </tr>`;
 
     const body = q.rows.map((rowObj, r) => {
-      const noteHtml = rowObj.frac
-        ? `<span class="wd-frac"><span>${rowObj.frac[0]}</span><span>${rowObj.frac[1]}</span></span>`
-        : (rowObj.note || "");
+      let noteTd = "";
+      if (rowObj.expectedNote !== undefined) {
+        noteTd = `<td class="wd-note wd-note-num"><input type="text" class="wd-note-inp" data-wd-note="${r}"></td>`;
+      } else if (rowObj.expectedAnsiba) {
+        noteTd = `<td class="wd-note wd-note-mi"><div class="mi" tabindex="0" data-row="${r}"></div></td>`;
+      } else {
+        const noteHtml = rowObj.frac
+          ? `<span class="wd-frac"><span>${rowObj.frac[0]}</span><span>${rowObj.frac[1]}</span></span>`
+          : (rowObj.note || "");
+        noteTd = `<td class="wd-note">${noteHtml}</td>`;
+      }
       const valCls = rowObj.isWasiya ? "wd-val wd-wasiya" : "wd-val";
       return `
         <tr>
           <td class="wd-name">${rowObj.name}</td>
-          <td class="wd-note">${noteHtml}</td>
+          ${noteTd}
           ${q.colLabels.map((_, c) => `<td class="${valCls}"><input type="text" data-wd-r="${r}" data-wd-c="${c}"></td>`).join("")}
         </tr>`;
     }).join("");
@@ -2194,7 +2204,16 @@ if (qrWrap && qrBox && window.MirasQR) {
         if (!chkNum(tbl.querySelector(`input[data-wd-tot="${c}"]`), q.expectedTotals[c], paint)) allOk = false;
       }
       for (let r = 0; r < q.rows.length; r++) {
-        const expArr = q.rows[r].expected || [];
+        const rowObj = q.rows[r];
+        if (rowObj.expectedNote !== undefined) {
+          if (!chkNum(tbl.querySelector(`input[data-wd-note="${r}"]`), rowObj.expectedNote, paint)) allOk = false;
+        } else if (rowObj.expectedAnsiba) {
+          const miEl = tbl.querySelector(`.mi[data-row="${r}"]`);
+          const val = miEl ? normMi(miEl.dataset.v) : "";
+          const okMi = val !== "" && String(rowObj.expectedAnsiba).split("|").some(opt => val === normMi(opt));
+          if (!markCell(miEl, okMi, paint)) allOk = false;
+        }
+        const expArr = rowObj.expected || [];
         for (let c = 0; c < expArr.length; c++) {
           if (!chkNum(tbl.querySelector(`input[data-wd-c="${c}"][data-wd-r="${r}"]`), expArr[c], paint)) allOk = false;
         }
@@ -2631,7 +2650,8 @@ if (qrWrap && qrBox && window.MirasQR) {
       tbl.querySelectorAll(".ts-jam-share").forEach(el => pushVis(list, el));
 
     } else if (type === "wasiya_dual") {
-      /* الإجازة المطلقة ثم الرد المطلق: الإجمالي ← السهام */
+      /* مبلغ الوصية ← الإجازة المطلقة ثم الرد المطلق: الإجمالي ← السهام */
+      tbl.querySelectorAll("[data-wd-note]").forEach(el => pushVis(list, el));
       const cols = tbl.querySelectorAll("[data-wd-tot]").length;
       for (let c = 0; c < cols; c++) {
         pushVis(list, tbl.querySelector(`[data-wd-tot="${c}"]`));
@@ -3017,6 +3037,6 @@ if (qrWrap && qrBox && window.MirasQR) {
     });
   })();
 </script>
-<script src="js/script.js?v=18"></script>
+<script src="js/script.js?v=19"></script>
 </body>
 </html>

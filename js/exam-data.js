@@ -2163,7 +2163,7 @@ window.EXAM_DATA = {
       "rows": [
         {
           "name": "الوصية",
-          "note": "٤٥,٠٠٠",
+          "expectedNote": 45000,
           "isWasiya": true,
           "expected": [
             45000,
@@ -2172,10 +2172,7 @@ window.EXAM_DATA = {
         },
         {
           "name": "الزوج",
-          "frac": [
-            "١",
-            "٢"
-          ],
+          "expectedAnsiba": "1/2",
           "expected": [
             22500,
             30000
@@ -2183,7 +2180,7 @@ window.EXAM_DATA = {
         },
         {
           "name": "الأب",
-          "note": "ب",
+          "expectedAnsiba": "ب|ع",
           "expected": [
             15000,
             20000
@@ -2191,10 +2188,7 @@ window.EXAM_DATA = {
         },
         {
           "name": "الأم",
-          "frac": [
-            "١",
-            "٣"
-          ],
+          "expectedAnsiba": "1/3ب|1/3",
           "expected": [
             7500,
             10000

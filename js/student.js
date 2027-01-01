@@ -1858,27 +1858,8 @@
       if (wName) wName.textContent = defStudent;
     }
 
-    if (!home) {
-      if (bar) bar.remove();
-      return;
-    }
-
-    // شريط دخول خفيف يظهر للزائر فقط في الرئيسية
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "st-bar";
-      document.body.prepend(bar);
-    }
-
-    bar.innerHTML = `
-      <div class="st-info">
-        <span class="st-name">${esc(tr("st_guest_bar", null, "👋 تتصفح كزائر"))}</span>
-      </div>
-      <div class="st-actions">
-        <button type="button" id="st-login-btn">${esc(tr("acc_login_btn", null, "تسجيل الدخول / حساب جديد"))}</button>
-      </div>
-    `;
-    bar.querySelector("#st-login-btn").onclick = () => openAuthModal("login");
+    // إزالة شريط الزائر العلوي والاكتفاء ببطاقة التسجيل داخل التدريبات وتبويب حسابي
+    if (bar) bar.remove();
   }
 
   /* ==================== نافذة تسجيل الدخول / إنشاء الحساب / استعادة كلمة المرور ==================== */
