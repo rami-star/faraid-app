@@ -459,6 +459,42 @@
       font-weight: 700;
     }
 
+    #cert-qr-wrap {
+  position: absolute;
+  left: 11.8%;
+  top: 73.6%;
+  width: 8.8%;
+  text-align: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+#cert-qr-wrap .qr-frame {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #ffffff;
+  border: 0.16cqw solid #8c8256;
+  border-radius: 0.55cqw;
+  padding: 0.35cqw;
+  box-shadow: 0 2px 6px rgba(22, 36, 29, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#cert-qr-wrap .qr-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#cert-qr-wrap .qr-caption {
+  margin-top: 0.32cqw;
+  font-family: "Amiri", "Traditional Arabic", serif;
+  font-size: 0.95cqw;
+  font-weight: 700;
+  color: #24332a;
+  white-space: nowrap;
+}
+
+
     .btn-print {
       padding: 10px 24px; border: none; border-radius: 10px;
       background: #2e7d32; color: #fff; font-size: 15px; font-weight: 700;
@@ -521,10 +557,128 @@
     html.cert-mode.cert-ready #cert-loading { display: none; }
 
   
+
+    /* ===== وضع مراجعة أوراق الطلاب للإدارة (قراءة فقط + إبراز الأخطاء) ===== */
+    html.review-mode .footer-actions,
+    html.review-mode #kp,
+    html.review-mode #kp-rel {
+      display: none !important;
+    }
+    html.review-mode.review-loading .tabs,
+    html.review-mode.review-loading .sec {
+      display: none !important;
+    }
+    html.review-mode table.shabak input,
+    html.review-mode table.shabak .mi,
+    html.review-mode .opt-lbl {
+      pointer-events: none;
+    }
+    html.review-mode table.shabak input:disabled {
+      opacity: 1;
+      -webkit-text-fill-color: currentColor;
+    }
+    .rev-banner {
+      background: #ffffff;
+      border: 2px solid #17375e;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(23,55,94,.08);
+      text-align: right !important;
+    }
+    .rev-banner h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: #17375e;
+    }
+    .rev-meta {
+      font-size: 13.5px;
+      color: #475569;
+      margin: 0 0 10px;
+      line-height: 1.7;
+    }
+    .rev-scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .rev-pill {
+      background: #f1f5f9;
+      color: #17375e;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .rev-pill.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .rev-pill.ok  { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+    .rev-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-rev-filter {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1.5px solid #c0392b;
+      background: #fff;
+      color: #c0392b;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-rev-filter.active {
+      background: #c0392b;
+      color: #fff;
+    }
+    .opt-lbl.rev-right {
+      background: #ecfdf5 !important;
+      border-color: #16a34a !important;
+      color: #14532d;
+      font-weight: 700;
+    }
+    .opt-lbl.rev-wrong {
+      background: #fef2f2 !important;
+      border-color: #dc2626 !important;
+      color: #991b1b;
+      font-weight: 700;
+    }
+    .tab-err-badge {
+      display: inline-block;
+      margin-right: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .tab-btn.active .tab-err-badge {
+      background: #ef4444;
+      color: #fff;
+    }
+    .q-card.rev-hidden { display: none !important; }
+    .rev-empty-sec {
+      text-align: center;
+      padding: 24px 16px;
+      background: #ecfdf5;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+
   </style>
     <script>
       if (/[?&](?:cert_id=|viewcert=1)/.test(location.search)) {
         document.documentElement.classList.add("cert-mode");
+      }
+      if (/[?&]review_user=/.test(location.search)) {
+        document.documentElement.classList.add("review-mode", "review-loading");
       }
     </script>
   
@@ -551,6 +705,11 @@
         <div class="cd-line" id="cert-hijri"></div>
         <div class="cd-line" id="cert-greg"></div>
       </div>
+      <div id="cert-qr-wrap" style="display:none">
+        <div class="qr-frame" id="cert-qr"></div>
+        <div class="qr-caption">للتحقق من الشهادة</div>
+      </div>
+      
     </div>
     <button type="button" id="btn-print-cert" class="btn-print" onclick="printCertificate()">طباعة الشهادة / حفظ PDF</button>
 
@@ -581,14 +740,25 @@
 <div id="kp-rel" hidden></div>
 
 <script src="js/supabase.min.js"></script>
-<script src="js/supabase-client.js?v=11"></script>
+<script src="js/supabase-client.js?v=12"></script>
 <script src="js/student.js?v=20"></script>
-<script src="js/exam-data.js?v=11"></script>
+<script src="js/qr-svg.js?v=1"></script>
+<script src="js/exam-data.js?v=12"></script>
 <script>
 (function () {
   "use strict";
-  // true = ፈተና 
+  // true = ፈተና
   const EXAM_DEBUG_MODE = false;
+  const REVIEW_USER_ID = new URLSearchParams(location.search).get("review_user");
+  const IS_REVIEW_MODE = Boolean(REVIEW_USER_ID);
+  if (IS_REVIEW_MODE) {
+    document.documentElement.classList.add("review-mode", "review-loading");
+    const sumInit = document.getElementById("summary-box");
+    if (sumInit) {
+      sumInit.style.display = "block";
+      sumInit.innerHTML = `<div style="padding:12px;font-weight:700;color:#17375e">⏳ جارٍ تحميل ورقة اختبار الطالب...</div>`;
+    }
+  }
 
   const SECTION_IDS = ["sec-theory", "sec-basic", "sec-special", "sec-munasakhat"];
   const SECTION_NAMES = ["القسم النظري", "الفروض والانكسار", "التقديرات والتنزيل والتركات", "المناسخات"];
@@ -672,6 +842,21 @@
     const gregEl = document.getElementById("cert-greg");
     if (hijriEl) hijriEl.textContent = hijriCore ? `تحريراً في ${hijriCore}` : "";
     if (gregEl) gregEl.textContent = hijriCore ? `الموافق ${gregCore}` : `تحريراً في ${gregCore}`;
+
+
+    const qrWrap = document.getElementById("cert-qr-wrap");
+const qrBox = document.getElementById("cert-qr");
+if (qrWrap && qrBox && window.MirasQR) {
+  const verifyBase = "https://rami-star.github.io/faraid-app/verify.html";
+  const isApproved = cert && cert.status === "approved" && cert.serial_number && !/^سيصدر/.test(cert.serial_number);
+  const qrUrl = isApproved
+    ? `${verifyBase}?code=${encodeURIComponent(String(cert.serial_number).trim())}`
+    : verifyBase;
+  qrBox.innerHTML = window.MirasQR.toSvg(qrUrl, { fg: "#16241d", bg: "#ffffff", margin: 2 });
+  const cap = qrWrap.querySelector(".qr-caption");
+  if (cap) cap.textContent = isApproved ? "للتحقق من الشهادة" : "معاينة رمز التحقق";
+  qrWrap.style.display = "block";
+}
 
     certSec.style.display = "block";
 
@@ -1168,6 +1353,7 @@
   }
 
   function clearExamDraftLocal() {
+    if (IS_REVIEW_MODE) return;
     clearTimeout(draftSaveTimer);
     clearTimeout(cloudSyncTimer);
     try {
@@ -1180,6 +1366,7 @@
   }
 
   async function syncExamDraftNow() {
+    if (IS_REVIEW_MODE) return false;
     clearTimeout(cloudSyncTimer);
     if (!window.MirasStudent || !window.MirasStudent.isLoggedIn()) return false;
     return await window.MirasStudent.sync();
@@ -1229,8 +1416,7 @@
     };
   }).filter(Boolean);
 
-  function saveDraft(scheduleCloud = true) {
-    clearTimeout(draftSaveTimer);
+  function collectExamState() {
     const now = Date.now();
     const state = { updatedAt: now, secIdx: currentSecIdx, theory: {}, shabak: {} };
     DATA.theory.forEach(q => {
@@ -1259,12 +1445,80 @@
         inpSpans
       };
     });
-    loadedDraftTs = now;
+    return state;
+  }
+
+  function applyExamState(state, restoreSection = true) {
+    if (!state || typeof state !== "object") return;
+    if (state.theory) {
+      document.querySelectorAll('#sec-theory input[type="radio"], #sec-theory input[type="checkbox"]').forEach(el => {
+        el.checked = false;
+      });
+      Object.entries(state.theory).forEach(([id, val]) => {
+        if (Array.isArray(val)) {
+          val.forEach(v => {
+            const el = document.querySelector(`input[name="${id}"][value="${toEn(v)}"]`);
+            if (el) el.checked = true;
+          });
+        } else if (val !== undefined && val !== null && val !== "") {
+          const r = document.querySelector(`input[name="${id}"][value="${toEn(val)}"]`);
+          if (r) r.checked = true;
+        }
+      });
+    }
+    if (state.shabak) {
+      Object.entries(state.shabak).forEach(([id, obj]) => {
+        const tbl = document.querySelector(`table.shabak[data-qid="${id}"]`);
+        if (!tbl) return;
+        const inps = tbl.querySelectorAll("input");
+        const mis = tbl.querySelectorAll(".mi");
+
+        if (obj.miSpans && typeof mergeDown === "function") {
+          Object.entries(obj.miSpans).forEach(([idx, span]) => {
+            const el = mis[Number(idx)];
+            const td = el && el.closest("td");
+            if (el && td && td.style.display !== "none" && (td.rowSpan || 1) === 1) {
+              for (let k = 1; k < span; k++) mergeDown(el);
+            }
+          });
+        }
+        if (obj.inpSpans && typeof mergeDownS === "function") {
+          Object.entries(obj.inpSpans).forEach(([idx, span]) => {
+            const el = inps[Number(idx)];
+            const td = el && el.closest("td");
+            if (el && td && td.style.display !== "none" && (td.rowSpan || 1) === 1) {
+              for (let k = 1; k < span; k++) mergeDownS(el);
+            }
+          });
+        }
+
+        (obj.inputs || []).forEach((v, i) => {
+          if (inps[i]) inps[i].value = (typeof ar === "function" ? ar(v) : v);
+        });
+        (obj.mis || []).forEach((v, i) => {
+          if (mis[i] && v) {
+            mis[i].dataset.v = v;
+            mis[i].innerHTML = (typeof MKV !== "undefined" && MKV[v]) ? MKV[v] : v;
+          }
+        });
+      });
+    }
+    if (restoreSection && typeof state.secIdx === "number" && state.secIdx >= 0 && state.secIdx < SECTION_IDS.length) {
+      switchSection(state.secIdx, false);
+    }
+  }
+
+  function saveDraft(scheduleCloud = true) {
+    if (IS_REVIEW_MODE) return;
+    clearTimeout(draftSaveTimer);
+    const state = collectExamState();
+    loadedDraftTs = state.updatedAt;
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
     if (scheduleCloud) scheduleCloudSync();
   }
 
   function loadDraft() {
+    if (IS_REVIEW_MODE) return;
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return;
@@ -1275,61 +1529,7 @@
       if (ts === loadedDraftTs) return;
       loadedDraftTs = ts;
 
-      if (state.theory) {
-        document.querySelectorAll('#sec-theory input[type="radio"], #sec-theory input[type="checkbox"]').forEach(el => {
-          el.checked = false;
-        });
-        Object.entries(state.theory).forEach(([id, val]) => {
-          if (Array.isArray(val)) {
-            val.forEach(v => {
-              const el = document.querySelector(`input[name="${id}"][value="${toEn(v)}"]`);
-              if (el) el.checked = true;
-            });
-          } else if (val !== undefined && val !== null && val !== "") {
-            const r = document.querySelector(`input[name="${id}"][value="${toEn(val)}"]`);
-            if (r) r.checked = true;
-          }
-        });
-      }
-      if (state.shabak) {
-        Object.entries(state.shabak).forEach(([id, obj]) => {
-          const tbl = document.querySelector(`table.shabak[data-qid="${id}"]`);
-          if (!tbl) return;
-          const inps = tbl.querySelectorAll("input");
-          const mis = tbl.querySelectorAll(".mi");
-
-          if (obj.miSpans && typeof mergeDown === "function") {
-            Object.entries(obj.miSpans).forEach(([idx, span]) => {
-              const el = mis[Number(idx)];
-              const td = el && el.closest("td");
-              if (el && td && td.style.display !== "none" && (td.rowSpan || 1) === 1) {
-                for (let k = 1; k < span; k++) mergeDown(el);
-              }
-            });
-          }
-          if (obj.inpSpans && typeof mergeDownS === "function") {
-            Object.entries(obj.inpSpans).forEach(([idx, span]) => {
-              const el = inps[Number(idx)];
-              const td = el && el.closest("td");
-              if (el && td && td.style.display !== "none" && (td.rowSpan || 1) === 1) {
-                for (let k = 1; k < span; k++) mergeDownS(el);
-              }
-            });
-          }
-
-          (obj.inputs || []).forEach((v, i) => { if (inps[i]) inps[i].value = v; });
-          (obj.mis || []).forEach((v, i) => {
-            if (mis[i] && v) {
-              mis[i].dataset.v = v;
-              mis[i].innerHTML = (typeof MKV !== "undefined" && MKV[v]) ? MKV[v] : v;
-            }
-          });
-        });
-      }
-
-      if (typeof state.secIdx === "number" && state.secIdx >= 0 && state.secIdx < SECTION_IDS.length) {
-        switchSection(state.secIdx, false);
-      }
+      applyExamState(state, true);
     } catch (_) {}
   }
 
@@ -1373,17 +1573,199 @@
     loadDraft();
   }
 
-  /* التحقق الآمن عبر Supabase وعرض شهادة الطالب الحقيقي */
+  /* التحقق الآمن عبر Supabase وعرض شهادة الطالب أو مراجعة ورقة اختباره */
   (async function verifyExamAccess() {
-    if (!window.MirasStudent) {
-      loadDraft();
-      return;
+    if (window.MirasStudent && window.MirasStudent.ready) {
+      await window.MirasStudent.ready;
     }
-    await window.MirasStudent.ready;
 
     const urlParams = new URLSearchParams(location.search);
     const adminCertId = urlParams.get("cert_id");
     const isStudentCertView = urlParams.get("viewcert") === "1";
+
+    /* ٠. وضع مراجعة ورقة اختبار طالب (للمالك والمدير العام فقط) */
+    if (IS_REVIEW_MODE) {
+      const escHtml = s => String(s ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+
+      if (!window.sb) {
+        alert("تعذّر الاتصال بقاعدة البيانات.");
+        location.replace("admin.html");
+        return;
+      }
+
+      const { data: { session } } = await window.sb.auth.getSession();
+      if (!session?.user) {
+        alert("يرجى تسجيل الدخول في لوحة التحكم أولاً.");
+        location.replace("admin.html");
+        return;
+      }
+
+      const { data: adminProf } = await window.sb
+        .from("profiles")
+        .select("role, is_active, deleted_at")
+        .eq("id", session.user.id)
+        .single();
+
+      if (!adminProf || !["owner", "super_admin"].includes(adminProf.role) || !adminProf.is_active || adminProf.deleted_at) {
+        alert("مراجعة أوراق اختبار الطلاب مخصصة للمالك والمدير العام فقط.");
+        location.replace("admin.html");
+        return;
+      }
+
+      const [{ data: stuProf }, { data: subRow, error: subErr }] = await Promise.all([
+        window.sb.from("profiles").select("full_name, nationality, phone").eq("id", REVIEW_USER_ID).single(),
+        window.sb.from("exam_submissions").select("*").eq("user_id", REVIEW_USER_ID).single()
+      ]);
+
+      if (subErr || !subRow || !subRow.answers) {
+        alert("لا توجد ورقة إجابة محفوظة لهذا الطالب.");
+        location.replace("admin.html");
+        return;
+      }
+
+      const stuName = (stuProf?.full_name || "طالب").trim();
+      document.title = `مراجعة اختبار — ${stuName}`;
+      const h1 = document.querySelector(".top-bar h1");
+      if (h1) h1.textContent = `مراجعة ورقة اختبار: ${stuName}`;
+      const backLink = document.querySelector(".top-bar a");
+      if (backLink) {
+        backLink.href = "admin.html";
+        backLink.textContent = "العودة للوحة التحكم";
+      }
+
+      applyExamState(subRow.answers, false);
+      document.querySelectorAll("input, .mi").forEach(el => {
+        if (el.tagName === "INPUT") {
+          el.disabled = true;
+          el.readOnly = true;
+        }
+        el.tabIndex = -1;
+      });
+
+      const W = Object.assign({ theory: 0.5, basic: 1, special: 1.25, munasakhat: 2 }, DATA.weights || {});
+      let earned = 0;
+      const secOk = [0, 0, 0, 0];
+      const secErr = [0, 0, 0, 0];
+      const totalPoints =
+        DATA.theory.length * W.theory +
+        DATA.basic.length * W.basic +
+        DATA.special.length * W.special +
+        DATA.munasakhat.length * W.munasakhat;
+
+      DATA.theory.forEach(q => {
+        const checkedEls = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`));
+        const checkedVals = checkedEls.map(el => Number(toEn(el.value))).sort((a, b) => a - b);
+        const expectedVals = q.type === "multi" ? [...q.ans].sort((a, b) => a - b) : [q.ans];
+        const ok = checkedVals.length === expectedVals.length && checkedVals.every((v, i) => v === expectedVals[i]);
+
+        if (ok) { earned += W.theory; secOk[0]++; } else { secErr[0]++; }
+        setDebugCardBadge(q.id, !checkedVals.length ? "skip" : (ok ? "ok" : "no"));
+
+        if (!ok) {
+          document.querySelectorAll(`input[name="${q.id}"]`).forEach(inp => {
+            const val = Number(toEn(inp.value));
+            const lbl = inp.closest(".opt-lbl");
+            if (!lbl) return;
+            if (expectedVals.includes(val)) lbl.classList.add("rev-right");
+            else if (inp.checked) lbl.classList.add("rev-wrong");
+          });
+        }
+      });
+
+      const shabakGroups = [
+        { list: DATA.basic,      w: W.basic,      idx: 1 },
+        { list: DATA.special,    w: W.special,    idx: 2 },
+        { list: DATA.munasakhat, w: W.munasakhat, idx: 3 }
+      ];
+      shabakGroups.forEach(grp => {
+        grp.list.forEach(q => {
+          const answered = isShabakAnswered(q);
+          const ok = gradeShabakQuestion(q, true);
+          if (ok) { earned += grp.w; secOk[grp.idx]++; } else { secErr[grp.idx]++; }
+          setDebugCardBadge(q.id, !answered ? "skip" : (ok ? "ok" : "no"));
+        });
+      });
+
+      SECTION_IDS.forEach((secId, idx) => {
+        const tab = document.querySelector(`.tab-btn[data-sec="${secId}"]`);
+        if (tab && secErr[idx] > 0) {
+          tab.insertAdjacentHTML("beforeend", ` <span class="tab-err-badge">${arNum(secErr[idx])} خطأ</span>`);
+        }
+      });
+
+      const rawPct = totalPoints ? (earned / totalPoints) * 100 : 0;
+      const subDate = subRow.submitted_at
+        ? new Date(subRow.submitted_at).toLocaleString("ar-SA", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+        : "";
+      const totalErrs = secErr.reduce((a, b) => a + b, 0);
+      const savedScoreNote = (subRow.score !== undefined && subRow.score !== null && Math.round(rawPct) !== Number(subRow.score))
+        ? ` | الدرجة المسجّلة وقت التسليم: <b>${arNum(subRow.score)}٪</b>`
+        : "";
+
+      const sum = document.getElementById("summary-box");
+      sum.className = "rev-banner";
+      sum.style.display = "block";
+      sum.innerHTML = `
+        <h2>ورقة إجابة الطالب: ${escHtml(stuName)} — النتيجة: ${arScore(rawPct)}٪ (${arScore(earned)} من ${arScore(totalPoints)})</h2>
+        <p class="rev-meta">
+          ${stuProf?.nationality ? `الجنسية: <b>${escHtml(stuProf.nationality)}</b> | ` : ""}
+          ${stuProf?.phone ? `الهاتف: <b dir="ltr">${escHtml(stuProf.phone)}</b> | ` : ""}
+          تاريخ التسليم: <b>${escHtml(subDate || "—")}</b>${savedScoreNote}
+        </p>
+        <div class="rev-scores">
+          <span class="rev-pill ${secErr[0] ? "err" : "ok"}">النظري: ${arNum(secOk[0])}/${arNum(DATA.theory.length)}</span>
+          <span class="rev-pill ${secErr[1] ? "err" : "ok"}">الفروض: ${arNum(secOk[1])}/${arNum(DATA.basic.length)}</span>
+          <span class="rev-pill ${secErr[2] ? "err" : "ok"}">التقديرات والتركات: ${arNum(secOk[2])}/${arNum(DATA.special.length)}</span>
+          <span class="rev-pill ${secErr[3] ? "err" : "ok"}">المناسخات: ${arNum(secOk[3])}/${arNum(DATA.munasakhat.length)}</span>
+        </div>
+        <div class="rev-controls">
+          <button type="button" id="btn-rev-only-err" class="btn-rev-filter">
+            إظهار الأخطاء فقط (${arNum(totalErrs)})
+          </button>
+          <span style="font-size:12.5px;color:#64748b">في النظري: الأخضر = الإجابة الصحيحة، والأحمر = اختيار الطالب الخاطئ. في الشبابيك: الخانات الخاطئة محددة بالأحمر.</span>
+        </div>
+      `;
+
+      let onlyErrors = false;
+      const btnOnlyErr = document.getElementById("btn-rev-only-err");
+      const syncReviewEmptyStates = () => {
+        SECTION_IDS.forEach((secId, idx) => {
+          const secEl = document.getElementById(secId);
+          if (!secEl) return;
+          const oldNote = secEl.querySelector(".rev-empty-sec");
+          if (oldNote) oldNote.remove();
+          if (onlyErrors && secErr[idx] === 0) {
+            const note = document.createElement("div");
+            note.className = "rev-empty-sec";
+            note.textContent = "✓ جميع إجابات الطالب في هذا القسم صحيحة.";
+            secEl.prepend(note);
+          }
+        });
+      };
+      btnOnlyErr.onclick = () => {
+        onlyErrors = !onlyErrors;
+        btnOnlyErr.classList.toggle("active", onlyErrors);
+        btnOnlyErr.textContent = onlyErrors
+          ? "عرض جميع الأسئلة"
+          : `إظهار الأخطاء فقط (${arNum(totalErrs)})`;
+        document.querySelectorAll(".q-card").forEach(card => {
+          card.classList.toggle("rev-hidden", onlyErrors && card.classList.contains("ex-ok"));
+        });
+        syncReviewEmptyStates();
+      };
+
+      document.documentElement.classList.remove("review-loading");
+      const firstErrSec = secErr.findIndex(c => c > 0);
+      switchSection(firstErrSec !== -1 ? firstErrSec : 0, false);
+      return;
+    }
+
+    if (!window.MirasStudent) {
+      loadDraft();
+      return;
+    }
 
     /* ١. فتح شهادة طالب محدّد من لوحة التحكم (معاينة قبل الاعتماد أو عرض بعد الاعتماد) */
     if (adminCertId) {
@@ -1939,7 +2321,7 @@
     card.classList.remove("ex-ok", "ex-no");
     const old = card.querySelector(".q-dbg-mark");
     if (old) old.remove();
-    if (!EXAM_DEBUG_MODE) return;
+    if (!EXAM_DEBUG_MODE && !IS_REVIEW_MODE) return;
 
     const title = card.querySelector(".q-title");
     const sp = document.createElement("span");
@@ -2053,10 +2435,28 @@
     const passed = rawPct >= minScore;
     const syncPct = passed ? Math.round(rawPct) : Math.min(minScore - 1, Math.floor(rawPct));
 
+    const answersSnapshot = collectExamState();
     clearExamDraftLocal();
 
     if (window.MirasStudent && window.MirasStudent.isLoggedIn()) {
       await window.MirasStudent.sync({ examScore: syncPct });
+      if (window.sb) {
+        try {
+          const stNow = window.MirasStudent.get();
+          if (stNow?.id) {
+            await window.sb.from("exam_submissions").upsert({
+              user_id: stNow.id,
+              answers: answersSnapshot,
+              score: syncPct,
+              raw_score: Math.round(rawPct * 100) / 100,
+              earned: Math.round(earned * 100) / 100,
+              total_points: totalPoints,
+              section_ok: secOk,
+              submitted_at: new Date().toISOString()
+            }, { onConflict: "user_id" });
+          }
+        } catch (_) {}
+      }
     }
 
     sum.style.display = "block";
@@ -2617,6 +3017,6 @@
     });
   })();
 </script>
-<script src="js/script.js?v=17"></script>
+<script src="js/script.js?v=18"></script>
 </body>
 </html>

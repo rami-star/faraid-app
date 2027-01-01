@@ -773,6 +773,30 @@
       color: #334155;
     }
 
+    .exam-score-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 4px 8px;
+      margin: -4px -8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .exam-score-btn:hover {
+      background: #eef6f3;
+      border-color: #94c7b4;
+    }
+    .exam-score-btn .score-eye {
+      font-size: 12px;
+      opacity: 0.72;
+    }
+    .exam-score-btn:hover .score-eye {
+      opacity: 1;
+    }
+
     .actions {
       display: flex;
       gap: 6px;
@@ -1762,7 +1786,7 @@
 
   <!-- مكتبة Supabase وملف الربط -->
   <script src="js/supabase.min.js"></script>
-  <script src="js/supabase-client.js?v=11"></script>
+  <script src="js/supabase-client.js?v=12"></script>
 
   <script>
     const ROLE_LABELS = {
@@ -1940,6 +1964,31 @@
         </div>`;
     }
 
+    function renderExamScoreCell(userId, val) {
+      const barHtml = renderPercentBar(val);
+      const score = Number(val || 0);
+      const hasPaper = Boolean(submissionsMap[userId]);
+      if (!isFullAdmin() || (score <= 0 && !hasPaper)) {
+        return barHtml;
+      }
+      const tip = hasPaper
+        ? "اضغط لفتح ورقة اختبار الطالب ومعاينة الأخطاء"
+        : "تم التسليم قبل تفعيل حفظ الأوراق — اضغط للتفاصيل";
+      return `
+        <button type="button" class="exam-score-btn" title="${esc(tip)}" onclick="event.stopPropagation(); openExamReview('${esc(userId)}')">
+          ${barHtml}${hasPaper ? `<span class="score-eye">🔍</span>` : ""}
+        </button>`;
+    }
+
+    window.openExamReview = (userId) => {
+      if (!isFullAdmin()) return;
+      if (!submissionsMap[userId]) {
+        showToast("لا توجد ورقة إجابة محفوظة لهذا الطالب (تم التسليم قبل تفعيل ميزة حفظ الأوراق).", "error");
+        return;
+      }
+      window.open(`exam.html?review_user=${encodeURIComponent(userId)}`, "_blank", "noopener");
+    };
+
     function getInitial(name) {
       const clean = String(name || "").trim();
       return clean ? clean[0] : "؟";
@@ -1984,6 +2033,7 @@
     let profilesList = [];
     let allProfilesMap = {};
     let progressMap = {};
+    let submissionsMap = {};
     let certsList = [];
 
     const esc = (str) => String(str ?? "").replace(/[&<>"']/g, m => ({
@@ -2532,13 +2582,16 @@
     }
 
     async function loadAllData() {
-      const [pRes, prRes, cRes, sRes] = await Promise.all([
+      const [pRes, prRes, cRes, sRes, subRes] = await Promise.all([
         window.sb.from("profiles").select("*").order("created_at", { ascending: false }),
         window.sb.from("student_progress").select("*"),
         window.sb.from("certificate_requests").select("*").order("requested_at", { ascending: false }),
         isFullAdmin()
           ? window.sb.from("app_settings").select("*").eq("id", 1).single()
-          : Promise.resolve({ data: null })
+          : Promise.resolve({ data: null }),
+        isFullAdmin()
+          ? window.sb.from("exam_submissions").select("user_id, submitted_at")
+          : Promise.resolve({ data: [] })
       ]);
 
       if (pRes.error) throw pRes.error;
@@ -2551,6 +2604,8 @@
 
       progressMap = {};
       (prRes.data || []).forEach(p => { progressMap[p.user_id] = p; });
+      submissionsMap = {};
+      (subRes?.data || []).forEach(s => { submissionsMap[s.user_id] = s; });
       const rawCerts = cRes.data || [];
       certsList = isModerator() ? rawCerts.filter(c => c.user_id !== currentProfile.id) : rawCerts;
 
@@ -2857,7 +2912,7 @@
             <td>${esc(u.nationality || "—")}</td>
             <td>${chapterHtml}</td>
             <td>${renderPercentBar(pr?.training_percent || 0)}</td>
-            <td>${renderPercentBar(pr?.exam_score || 0)}</td>
+            <td>${renderExamScoreCell(u.id, pr?.exam_score || 0)}</td>
             <td>${activity.html}</td>
             <td>${buildControlHtml(u)}</td>
           </tr>`;
@@ -3518,7 +3573,7 @@
               <div><strong>${esc(studentName)}</strong></div>
               ${supName ? `<span class="sup-chip" title="المشرف: ${esc(supName)}">👤 ${esc(formatShortName(supName))}</span>` : ""}
             </td>
-            <td>${renderPercentBar(c.exam_score)}</td>
+            <td>${renderExamScoreCell(c.user_id, c.exam_score)}</td>
             <td><span class="badge badge-${c.status}">${STATUS_LABELS[c.status]}</span></td>
             <td style="font-family:monospace;">${esc(c.serial_number || "—")}</td>
             <td>${reqDate}</td>

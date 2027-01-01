@@ -7,7 +7,7 @@ function getDigitMode() {
       ? window.MirasI18n.getLang()
       : (localStorage.getItem("miras_lang") || "ar");
     if (lang === "ar") return "ar";
-    if (lang === "fa") return "fa";
+    if (lang === "fa" || lang === "ps") return "fa";
     return "en";
   } catch (_) {
     return "ar";
@@ -531,7 +531,93 @@ function unmergeCell(cell) {
   invalidateKpOrderCache();
 }
 
-function checkMandatoryMerge(g, i, item, table, started, paint = true) {
+const gcdNum = (a, b) => {
+  a = Math.abs(a);
+  b = Math.abs(b);
+  while (b) { const t = a % b; a = b; b = t; }
+  return a || 1;
+};
+
+const parsePureFrac = str => {
+  const m = String(str || "").replace(/\s/g, "").match(/^(\d+)\/(\d+)$/);
+  if (!m) return null;
+  const n = parseInt(m[1], 10), d = parseInt(m[2], 10);
+  return d > 0 ? [n, d] : null;
+};
+
+function getSplitFractionGroups(sol, q) {
+  const splitMap = new Map();
+  const splitValidKeys = new Set();
+  const splitAttemptKeys = new Set();
+
+  if (!sol || !Array.isArray(sol.merge) || !sol.merge.length || !Array.isArray(sol.hs)) {
+    return { splitMap, splitValidKeys, splitAttemptKeys };
+  }
+
+  const mergedSRows = new Set((sol.mergeS || []).flat());
+
+  sol.merge.forEach(grp => {
+    if (!Array.isArray(grp) || grp.length < 2) return;
+    if (grp.some(r => mergedSRows.has(r))) return;
+
+    const optLists = grp.map(r => {
+      const mVal = sol.hs[r] && sol.hs[r][2];
+      if (!mVal) return [];
+      return String(mVal).split("|").map(s => s.replace(/\s/g, "")).filter(s => parsePureFrac(s));
+    });
+    if (optLists.some(list => !list.length)) return;
+    const sharedFracStr = optLists[0].find(f => optLists.every(list => list.includes(f)));
+    const sharedFrac = parsePureFrac(sharedFracStr);
+    if (!sharedFrac) return;
+
+    const shares = grp.map(r => {
+      const hsVal = sol.hs[r] && sol.hs[r][1];
+      if (typeof hsVal === "number" && hsVal > 0) return hsVal;
+      if (sol.c) {
+        const fVal = sol.c["f" + r];
+        if (typeof fVal === "number" && fVal > 0) return fVal;
+        const sVal = sol.c["s" + r];
+        if (typeof sVal === "number" && sVal > 0) return sVal;
+      }
+      return 0;
+    });
+    if (shares.some(s => s <= 0)) return;
+    const totalShare = shares.reduce((acc, v) => acc + v, 0);
+    if (totalShare <= 0) return;
+
+    const rowFracs = [];
+    for (let idx = 0; idx < grp.length; idx++) {
+      const num = sharedFrac[0] * shares[idx];
+      const den = sharedFrac[1] * totalShare;
+      const g = gcdNum(num, den);
+      const fracStr = (num / g) + "/" + (den / g);
+      if (!MKV[fracStr]) return;
+      rowFracs.push(fracStr);
+    }
+
+    const grpKey = grp.join(",");
+    const cells = grp.map(r => q("m" + r));
+    const allUnmerged = cells.every(el => {
+      if (!el) return false;
+      const td = el.closest("td");
+      return td && td.style.display !== "none" && (td.rowSpan || 1) === 1;
+    });
+    if (!allUnmerged) return;
+
+    const matches = cells.map((el, idx) => String(el.dataset.v || "").replace(/\s/g, "") === rowFracs[idx]);
+    if (matches.every(Boolean)) splitValidKeys.add(grpKey);
+    if (matches.some(Boolean)) {
+      splitAttemptKeys.add(grpKey);
+      grp.forEach((r, idx) => {
+        splitMap.set(r, { expFrac: rowFracs[idx], grpKey, grp });
+      });
+    }
+  });
+
+  return { splitMap, splitValidKeys, splitAttemptKeys };
+}
+
+function checkMandatoryMerge(g, i, item, table, started, paint = true, splitValidKeys = null, splitAttemptKeys = null) {
   const rows = getMiRows(table).filter(r => !r.td.classList.contains("f-aux") && !!r.td.querySelector(".mi[data-k]"));
   const required = item.merge || [];
   const actual = [];
@@ -544,11 +630,26 @@ function checkMandatoryMerge(g, i, item, table, started, paint = true) {
   });
   const expected = required.map(grp => grp.join(","));
   const isZeroGrp = key => key.split(",").every(r => item.hs && item.hs[+r] && item.hs[+r][1] === 0);
-  const ok = expected.every(e => actual.includes(e)) && actual.every(a => expected.includes(a) || isZeroGrp(a));
+  const isSplitOk = key => !!(splitValidKeys && splitValidKeys.has(key));
+  const isSplitTry = key => !!(splitAttemptKeys && splitAttemptKeys.has(key));
+  const ok = expected.every(e => actual.includes(e) || isSplitOk(e)) && actual.every(a => expected.includes(a) || isZeroGrp(a));
 
   if (!ok && started && paint) {
-    required.flat().forEach(rIdx => {
-      const mi = rows[rIdx] && rows[rIdx].td.querySelector(".mi");
+    required.forEach(grp => {
+      const key = grp.join(",");
+      if (actual.includes(key) || isSplitOk(key) || isSplitTry(key)) return;
+      grp.forEach(rIdx => {
+        const mi = rows[rIdx] && rows[rIdx].td.querySelector(".mi");
+        if (mi) {
+          mi.style.outlineOffset = "-2px";
+          mi.style.outline = "2px solid #c0392b";
+        }
+      });
+    });
+    actual.forEach(key => {
+      if (expected.includes(key) || isZeroGrp(key)) return;
+      const firstIdx = parseInt(key.split(",")[0], 10);
+      const mi = rows[firstIdx] && rows[firstIdx].td.querySelector(".mi");
       if (mi) {
         mi.style.outlineOffset = "-2px";
         mi.style.outline = "2px solid #c0392b";
@@ -1402,6 +1503,7 @@ document.addEventListener("click", e => {
     const evaluate = (sol, paint) => {
       let errs = 0;
       let matched = 0;
+      const { splitMap, splitValidKeys, splitAttemptKeys } = getSplitFractionGroups(sol, q);
       const checkEl = (el, v, isFilled = false) => {
         if (paint) mark(el, v);
         if (!v) errs++;
@@ -1424,10 +1526,13 @@ document.addEventListener("click", e => {
         if (m) {
           const mc = qm(k);
           const uM = mc ? ns(mc.dataset.v) : "";
-          const okM = !!mc && uM !== "" && String(m).split("|").some(opt => {
-            const o = ns(opt);
-            return uM === o || (o === "ب" && uM === "ع");
-          });
+          const splitInfo = splitMap.get(k);
+          const okM = splitInfo
+            ? (!!mc && uM === splitInfo.expFrac)
+            : (!!mc && uM !== "" && String(m).split("|").some(opt => {
+                const o = ns(opt);
+                return uM === o || (o === "ب" && uM === "ع");
+              }));
           isOk = checkEl(mc, okM, uM !== "") && isOk;
         }
       });
@@ -1453,7 +1558,7 @@ document.addEventListener("click", e => {
 
       /* ٤. فحص الدمج الإلزامي للفروض والسهام */
       if (table && (started || (sol.merge && sol.merge.length) || (sol.mergeS && sol.mergeS.length))) {
-        const mergeOk = checkMandatoryMerge(g, i, sol, table, started, paint);
+        const mergeOk = checkMandatoryMerge(g, i, sol, table, started, paint, splitValidKeys, splitAttemptKeys);
         const mergeSOk = checkMandatoryMergeS(g, i, sol, table, started, paint);
         if (!mergeOk) {
           isOk = false;

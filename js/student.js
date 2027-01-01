@@ -11,8 +11,9 @@
   const nFmt = s => (I() ? I().num(s) : String(s ?? "").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]));
 
   let isRedirectingToAdmin = false;
+  const _examParams = new URLSearchParams(location.search);
   const isCertPreview = /exam(?:\.html)?$/i.test(location.pathname) &&
-    new URLSearchParams(location.search).has("cert_id");
+    (_examParams.has("cert_id") || _examParams.has("review_user"));
 
   /* تنظيف أي نسخة قديمة عالقة للمالك في ذاكرة الطلاب المؤقتة */
   try {
@@ -897,8 +898,8 @@
       .normalize("NFKD")
       .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, "")
       .replace(/[أإآٱ]/g, "ا")
-      .replace(/[ىیئۓے]/g, "ي")
-      .replace(/[کگ]/g, "ك")
+      .replace(/[ىیئۓےېۍ]/g, "ي")
+      .replace(/[کگګ]/g, "ك")
       .replace(/[ةۀہھ]/g, "ه")
       .replace(/ؤ/g, "و")
       .replace(/پ/g, "ب")
@@ -969,7 +970,7 @@
     });
     if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
       const locales = [
-        "ar","en","fr","ur","fa","id","ms","tr","ti","am","so","sw","ha","bn","hi","ru","de","es","pt","it",
+        "ar","en","fr","ur","fa","ps","id","ms","tr","ti","am","so","sw","ha","bn","hi","ru","de","es","pt","it",
         "zh","ja","ko","th","vi","bs","sq","uz","kk","ky","tg","az","nl","pl","uk"
       ];
       for (let i = 0; i < locales.length; i++) {

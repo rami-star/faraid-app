@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>التحقق من الشهادة — الفوائد في تسهيل مسائل الفرائض</title>
+  <link rel="stylesheet" href="css/fonts.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --primary: #1b4d3e;
+      --primary-dark: #12362b;
+      --accent: #c59b27;
+      --success: #15803d;
+      --success-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: "Tajawal", "Noto Naskh Arabic", "Segoe UI", sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; padding: 20px 14px 40px;
+      background: radial-gradient(circle at top right, #e6f4ef 0%, #f4f7f6 60%, #eef2f7 100%);
+      color: var(--text);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .box {
+      width: 100%; max-width: 540px;
+      background: var(--card); border-radius: 18px;
+      border: 1px solid var(--border); border-top: 4px solid var(--primary);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+      padding: 26px 22px;
+    }
+    .head { text-align: center; margin-bottom: 18px; }
+    .logo {
+      width: 54px; height: 54px; margin: 0 auto 10px;
+      border-radius: 14px; background: #e7f3ef; color: var(--primary);
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--primary); }
+    .sub { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .search-form { display: flex; gap: 8px; margin: 16px 0 18px; }
+    .search-form input {
+      flex: 1; padding: 10px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 15px; font-weight: 700;
+      direction: ltr; text-align: center; text-transform: uppercase;
+      font-family: monospace, "Tajawal", sans-serif; outline: none;
+    }
+    .search-form input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27,77,62,.12); }
+    .search-form button {
+      border: none; border-radius: 10px; background: var(--primary); color: #fff;
+      padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .search-form button:hover { background: var(--primary-dark); }
+    .state {
+      border-radius: 14px; padding: 18px 16px; line-height: 1.7;
+      border: 1.5px solid var(--border); background: #f8fafc;
+    }
+    .state.ok { background: var(--success-soft); border-color: #86efac; }
+    .state.err { background: var(--danger-soft); border-color: #fecaca; text-align: center; }
+    .badge-ok {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--success); color: #fff;
+      padding: 5px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .badge-err {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--danger); color: #fff;
+      padding: 5px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .rows {
+      background: #fff; border: 1px solid #d1fae5; border-radius: 12px;
+      padding: 6px 14px; margin-top: 6px;
+    }
+    .row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 14.5px;
+    }
+    .row:last-child { border-bottom: none; }
+    .k { color: var(--muted); font-weight: 700; font-size: 13px; white-space: nowrap; }
+    .v { color: var(--text); font-weight: 800; text-align: left; }
+    .v.ltr { direction: ltr; font-family: monospace, "Tajawal", sans-serif; }
+    .sup-foot {
+      margin-top: 12px; font-size: 12.5px; color: #166534; text-align: center; font-weight: 700;
+    }
+    .back-link {
+      display: block; text-align: center; margin-top: 18px;
+      color: var(--primary); font-weight: 700; font-size: 13.5px; text-decoration: none;
+    }
+    .back-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div class="logo">⚖️</div>
+      <h1>التحقق من الشهادة الإلكترونية</h1>
+      <p class="sub">منصة وتطبيق «الفوائد في تسهيل مسائل الفرائض»</p>
+    </div>
+
+    <form id="verifyForm" class="search-form">
+      <input id="serialInput" type="text" placeholder="FRD-2027-00001" autocomplete="off" required />
+      <button type="submit" id="verifyBtn">تحقّق</button>
+    </form>
+
+    <div id="resultBox"></div>
+    <a class="back-link" href="index.html">← الانتقال إلى منصة وتطبيق الفرائض</a>
+  </div>
+
+  <script src="js/supabase.min.js"></script>
+  <script src="js/supabase-client.js?v=12"></script>
+  <script>
+    (function () {
+      "use strict";
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+      const arNum = s => String(s ?? "").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+      const form = document.getElementById("verifyForm");
+      const inp = document.getElementById("serialInput");
+      const btn = document.getElementById("verifyBtn");
+      const box = document.getElementById("resultBox");
+
+      function formatDates(iso) {
+        if (!iso) return { hijri: "—", greg: "—" };
+        const dt = new Date(iso);
+        if (isNaN(dt.getTime())) return { hijri: "—", greg: "—" };
+        const greg = `${arNum(dt.getDate())} / ${arNum(dt.getMonth() + 1)} / ${arNum(dt.getFullYear())} م`;
+        let hijri = "";
+        const fmt = cal => {
+          const parts = new Intl.DateTimeFormat(`ar-SA-u-ca-${cal}`, {
+            day: "numeric", month: "numeric", year: "numeric"
+          }).formatToParts(dt);
+          const d = parts.find(p => p.type === "day")?.value || "";
+          const m = parts.find(p => p.type === "month")?.value || "";
+          const y = parts.find(p => p.type === "year")?.value || "";
+          return (d && m && y) ? `${arNum(d)} / ${arNum(m)} / ${arNum(y)} هـ` : "";
+        };
+        try { hijri = fmt("islamic-umalqura"); } catch (_) {}
+        if (!hijri) { try { hijri = fmt("islamic"); } catch (_) {} }
+        return { hijri: hijri || "—", greg };
+      }
+
+      async function checkSerial(rawCode) {
+        const code = String(rawCode || "").trim().toUpperCase();
+        if (!code) return;
+        inp.value = code;
+        btn.disabled = true;
+        box.innerHTML = `<div class="state" style="text-align:center;font-weight:700;color:#475569">⏳ جارٍ التحقق من الرقم التسلسلي...</div>`;
+
+        try {
+          const { data, error } = await window.sb.rpc("verify_certificate", { p_serial: code });
+          if (error) throw error;
+
+          if (!data || !data.valid) {
+            box.innerHTML = `
+              <div class="state err">
+                <div class="badge-err">✗ لم يتم العثور على شهادة معتمدة</div>
+                <div style="font-size:14px;color:#7f1d1d;font-weight:600">
+                  الرقم التسلسلي <span dir="ltr" style="font-family:monospace">${esc(code)}</span> غير مسجّل كشهادة معتمدة حالياً، أو تم إلغاؤها من الإدارة.
+                </div>
+              </div>`;
+            return;
+          }
+
+          const dates = formatDates(data.reviewed_at);
+          const scoreRow = (data.exam_score !== null && data.exam_score !== undefined)
+            ? `<div class="row"><span class="k">درجة الاختبار الختامي</span><span class="v">${arNum(data.exam_score)}٪</span></div>`
+            : "";
+
+          box.innerHTML = `
+            <div class="state ok">
+              <div style="text-align:center">
+                <div class="badge-ok">✓ شهادة معتمدة وصحيحة</div>
+              </div>
+              <div class="rows">
+                <div class="row"><span class="k">اسم الطالب / الطالبة</span><span class="v">${esc(data.full_name)}</span></div>
+                ${data.nationality ? `<div class="row"><span class="k">الجنسية</span><span class="v">${esc(data.nationality)}</span></div>` : ""}
+                <div class="row"><span class="k">الرقم التسلسلي</span><span class="v ltr">${esc(data.serial_number)}</span></div>
+                ${scoreRow}
+                <div class="row"><span class="k">تاريخ الاعتماد (هجري)</span><span class="v">${esc(dates.hijri)}</span></div>
+                <div class="row"><span class="k">تاريخ الاعتماد (ميلادي)</span><span class="v">${esc(dates.greg)}</span></div>
+                <div class="row"><span class="k">البرنامج العلمي</span><span class="v">الفوائد في تسهيل مسائل الفرائض</span></div>
+              </div>
+              <div class="sup-foot">بإشراف الشيخ: فايز بن أحمد الغامدي — المشرف العام على المنصة والتطبيق</div>
+            </div>`;
+        } catch (e) {
+          box.innerHTML = `
+            <div class="state err">
+              <div class="badge-err">⚠️ تعذّر الاتصال بالخادم</div>
+              <div style="font-size:13.5px;color:#7f1d1d">يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.</div>
+            </div>`;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      form.addEventListener("submit", e => {
+        e.preventDefault();
+        const code = inp.value.trim().toUpperCase();
+        if (!code) return;
+        const url = new URL(location.href);
+        url.searchParams.set("code", code);
+        history.replaceState(null, "", url.toString());
+        checkSerial(code);
+      });
+
+      const initialCode = new URLSearchParams(location.search).get("code");
+      if (initialCode) checkSerial(initialCode);
+    })();
+  </script>
+</body>
+</html>
