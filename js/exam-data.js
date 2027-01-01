@@ -2127,19 +2127,20 @@ window.EXAM_DATA = {
     {
       "id": "sp19",
       "title": "مسألة وصية: أوصى لفقير بثلث ماله (١/٣)، ومات عن: زوجة / ابن — والتركة ٢٤,٠٠٠ ريال.",
-      "cols": 2,
+      "cols": 3,
       "heirs": [
-        "موصى له (١/٣)",
+        "وصية بـ ١/٣",
         "زوجة",
         "ابن"
       ],
-      "expectedOrigin": 12,
+      "expectedOrigin": 24,
       "expectedShares": [
-        4,
-        1,
-        7
+        8,
+        2,
+        14
       ],
       "extraCol": {
+        "header": "التركة",
         "expectedTotal": 24000,
         "expected": [
           8000,
@@ -3379,15 +3380,16 @@ window.EXAM_DATA = {
     sp17: { expectedAnsiba: ["1/4", "1/2", "ع|ب"] },
     sp18: { expectedAnsiba: ["1/8", "1/6", "1/6", "ع|ب"] },
     sp19: {
-      hideJsRow: true,
-      expectedAnsiba: ["1/3", "1/8", "ع|ب"],
+      expectedAnsiba: ["1/3|", "1/8", "ع|ب"],
       expectedCols: [
-        { origin: 3, shares: [1, null, null], groups: [{ rows: [1, 2], val: 2 }] },
-        { origin: 12, shares: [4, 1, 7] }
+        { origin: 3, js: 8, shares: [1, null, null], groups: [{ rows: [1, 2], val: 2 }] },
+        { origin: 8, js: 2, shares: [0, 1, 7] },
+        { origin: 24, js: 1000, shares: [8, 2, 14] }
       ],
       altExpectedCols: [[
-        { origin: 8, shares: [0, 1, 7] },
-        { origin: 12, shares: [4, 1, 7] }
+        { origin: 3, js: 4, shares: [1, null, null], groups: [{ rows: [1, 2], val: 2 }] },
+        { origin: 8, js: 1, shares: [0, 1, 7] },
+        { origin: 12, js: 2000, shares: [4, 1, 7] }
       ]]
     }
   };

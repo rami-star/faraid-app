@@ -746,11 +746,11 @@
 <script src="js/supabase-client.js?v=12"></script>
 <script src="js/student.js?v=21"></script>
 <script src="js/qr-svg.js?v=1"></script>
-<script src="js/exam-data.js?v=13"></script>
+<script src="js/exam-data.js?v=14"></script>
 <script>
 (function () {
   "use strict";
-  // true = ፈተና
+  // true = وضع الفحص التجريبي (يُظهر الأخطاء محلياً ولا يرفع النتيجة)
   const EXAM_DEBUG_MODE = false;
   const REVIEW_USER_ID = new URLSearchParams(location.search).get("review_user");
   const IS_REVIEW_MODE = Boolean(REVIEW_USER_ID);
@@ -950,13 +950,13 @@
     if (showJsRow) {
       let jsCells = "";
       for (let c = 0; c < q.cols; c++) {
-        if (c === q.cols - 1 && q.cols > 1) {
+        if (c === q.cols - 1 && q.cols > 1 && !hasExtra) {
           jsCells += `<th class="col-jam">الجامعة</th>`;
         } else {
           jsCells += `<td class="cell-js"><input type="text" class="js-inp" data-col="${c}"></td>`;
         }
       }
-      const extraJs = hasExtra ? `<td class="cell-js"><input type="text" class="extra-js-inp"></td>` : "";
+      const extraJs = hasExtra ? `<th class="col-jam">${q.extraCol.header || "التركة"}</th>` : "";
       jsRow = `<tr><th class="col-ansiba" rowspan="2">الأنصباء</th><th class="col-heirs" rowspan="2">الورثة</th>${jsCells}${extraJs}</tr>`;
     }
 
@@ -1978,7 +1978,8 @@
       if (exp === null || exp === undefined || exp === "") return;
       const el = getVisibleMi(tbl, r);
       const val = el ? normMi(el.dataset.v) : "";
-      const ok = val !== "" && String(exp).split("|").some(opt => val === normMi(opt));
+      const opts = String(exp).split("|").map(normMi);
+      const ok = val === "" ? opts.includes("") : opts.includes(val);
       if (!markCell(el, ok, paint)) allOk = false;
     });
     return allOk;
@@ -2310,7 +2311,21 @@
       const colsOk = variants.some(cols => cols.every((spec, c) => chkBasicCol(tbl, c, spec, false)));
       if (!colsOk) {
         allOk = false;
-        if (paint) q.expectedCols.forEach((spec, c) => chkBasicCol(tbl, c, spec, true));
+        if (paint) {
+          let bestCols = q.expectedCols;
+          if (variants.length > 1) {
+            let bestPass = -1;
+            variants.forEach(cols => {
+              let pass = 0;
+              cols.forEach((spec, c) => {
+                if (chkNum(tbl.querySelector(`.orig-inp[data-col="${c}"]`), spec.origin, false)) pass += 2;
+                if (spec.js !== undefined && chkNum(tbl.querySelector(`.js-inp[data-col="${c}"]`), spec.js, false)) pass++;
+              });
+              if (pass > bestPass) { bestPass = pass; bestCols = cols; }
+            });
+          }
+          bestCols.forEach((spec, c) => chkBasicCol(tbl, c, spec, true));
+        }
       }
     } else {
       const lastCol = q.cols - 1;
