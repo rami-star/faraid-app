@@ -1361,10 +1361,13 @@
       <h1>لوحة إدارة تطبيق الفرائض</h1>
       <p>الدخول مخصص للإدارة والمشرفين فقط</p>
       <form id="loginForm">
-        <label for="email">البريد الإلكتروني</label>
-        <input id="email" type="email" required placeholder="admin@example.com" />
+        <label for="email">البريد الإلكتروني (أو رقم الجوال للمدير العام)</label>
+        <input id="email" type="text" required autocomplete="username" dir="ltr" style="text-align:right;" placeholder="admin@example.com أو 05xxxxxxxx" />
         <label for="password">كلمة المرور</label>
-        <input id="password" type="password" required placeholder="••••••••" />
+        <div class="pw-input-wrap">
+          <input id="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+          <button type="button" class="pw-toggle-btn" onclick="togglePwVis('password', this)" title="إظهار / إخفاء">👁️</button>
+        </div>
         <button id="loginBtn" type="submit" class="btn-primary" style="width:100%; padding:11px;">تسجيل الدخول</button>
       </form>
       <div class="login-divider">أو</div>
@@ -1405,6 +1408,7 @@
       <div class="user-info">
         <span id="currentUserName" style="font-weight:700;"></span>
         <span id="currentUserRole" class="badge"></span>
+        <button id="myEmailBtn" class="btn-header hidden">✉️ بريدي</button>
         <button id="bioToggleBtn" class="btn-header hidden">🔒 تفعيل البصمة</button>
         <button id="refreshBtn" class="btn-header">↻ تحديث</button>
         <button id="logoutBtn" class="btn-header-danger">خروج</button>
@@ -1761,6 +1765,41 @@
     </div>
   </div>
 
+  <!-- نافذة: تعديل البريد الإلكتروني للمدير العام -->
+  <div id="myEmailModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>تعديل البريد الإلكتروني</h3>
+          <div id="myEmailSubtitle" class="modal-subtitle">إدارة بيانات الدخول لحسابك</div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModal('myEmailModal')">&times;</button>
+      </div>
+      <div class="modal-section" style="padding-bottom:12px;">
+        <div class="modal-section-title">📌 بيانات الدخول الحالية</div>
+        <div style="font-size:13.5px; color:#334155; line-height:1.9;">
+          <div>البريد الحالي: <strong id="myCurrentEmail" dir="ltr" style="color:var(--primary);">—</strong></div>
+          <div>رقم الجوال المسجّل: <strong id="myCurrentPhone" dir="ltr" style="color:#0f172a;">—</strong></div>
+        </div>
+      </div>
+      <form id="myEmailForm">
+        <label for="myNewEmail">البريد الإلكتروني الجديد</label>
+        <input id="myNewEmail" type="email" required dir="ltr" style="text-align:right;" placeholder="new-admin@example.com" />
+
+        <label for="myConfirmEmail">تأكيد البريد الإلكتروني الجديد</label>
+        <input id="myConfirmEmail" type="email" required dir="ltr" style="text-align:right;" placeholder="new-admin@example.com" />
+
+        <div class="modal-hint">سيُرسل رابط تأكيد إلى البريد الإلكتروني الجديد، وبمجرد الضغط عليه يتم اعتماد البريد الجديد فوراً.</div>
+        <div id="myEmailError" class="error-msg"></div>
+        <div id="myEmailSuccess" style="color:var(--success); font-size:13px; text-align:center; margin:4px 0 8px; font-weight:700;"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModal('myEmailModal')">إغلاق</button>
+          <button id="myEmailSubmitBtn" type="submit" class="btn-primary">حفظ البريد الجديد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- نافذة: التأكيد والإدخال الموحّدة (بديل confirm و prompt) -->
   <div id="dialogModal" class="modal-overlay hidden">
     <div class="modal-box" style="max-width:420px;">
@@ -2030,6 +2069,7 @@
     }
 
     let currentProfile = null;
+    let currentAuthEmail = "";
     let profilesList = [];
     let allProfilesMap = {};
     let progressMap = {};
@@ -2323,6 +2363,10 @@
       if (oauthErr && errBox) {
         errBox.textContent = "تعذّر إتمام الدخول بحساب جوجل: " + decodeURIComponent(oauthErr.replace(/\+/g, " "));
       }
+      const confirmMsg = searchParams.get("message") || hashParams.get("message");
+      if (confirmMsg && /confirm|email/i.test(confirmMsg)) {
+        setTimeout(() => showToast("✓ تم استلام تأكيد البريد الإلكتروني بنجاح."), 450);
+      }
 
       const { data: { session } } = await window.sb.auth.getSession();
       if (session) {
@@ -2341,9 +2385,13 @@
         return;
       }
 
-      // التقاط عودة تسجيل الدخول بحساب جوجل (PKCE أو Implicit)
+      // التقاط عودة تسجيل الدخول بحساب جوجل أو تأكيد تعديل البريد
       if (window.sb?.auth?.onAuthStateChange) {
         window.sb.auth.onAuthStateChange(async (event, newSession) => {
+          if (event === "USER_UPDATED" && newSession?.user?.email) {
+            currentAuthEmail = newSession.user.email;
+            showToast("✓ تم تأكيد وتحديث البريد الإلكتروني بنجاح.");
+          }
           if (event === "SIGNED_IN" && newSession?.user && !currentProfile && !isVerifyingLogin) {
             isVerifyingLogin = true;
             try {
@@ -2390,10 +2438,28 @@
       isVerifyingLogin = true;
 
       try {
-        const email = document.getElementById("email").value.trim();
+        const rawIdentifier = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value;
+        let loginEmail = rawIdentifier;
 
-        const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
+        // إذا لم يحتوِ الإدخال على @ نعامله كرقم جوال مخصّص لدخول المدير العام
+        if (!rawIdentifier.includes("@")) {
+          const cleanPhone = rawIdentifier
+            .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+            .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+            .trim();
+          const { data: resolvedEmail, error: rpcErr } = await window.sb.rpc(
+            "get_super_admin_login_email",
+            { p_phone: cleanPhone }
+          );
+          if (rpcErr || !resolvedEmail) {
+            errBox.textContent = "بيانات الدخول غير صحيحة.";
+            return;
+          }
+          loginEmail = String(resolvedEmail).trim();
+        }
+
+        const { data, error } = await window.sb.auth.signInWithPassword({ email: loginEmail, password });
         if (error) {
           errBox.textContent = "بيانات الدخول غير صحيحة.";
           return;
@@ -2542,6 +2608,10 @@
       }
 
       currentProfile = profile;
+      try {
+        const { data: sessData } = await window.sb.auth.getSession();
+        currentAuthEmail = sessData?.session?.user?.email || "";
+      } catch (_) {}
 
       const nameEl = document.getElementById("currentUserName");
       const roleEl = document.getElementById("currentUserRole");
@@ -2559,6 +2629,7 @@
       const canManage = ["owner", "super_admin"].includes(profile.role);
       const isMod = profile.role === "moderator";
 
+      document.getElementById("myEmailBtn").classList.toggle("hidden", !canManage);
       document.getElementById("openAddUserBtn").classList.toggle("hidden", !(canManage || isMod));
       document.getElementById("staffTabBtn").classList.toggle("hidden", !canManage);
       document.getElementById("trashTabBtn").classList.toggle("hidden", !canManage);
@@ -3791,6 +3862,89 @@
       localStorage.removeItem("miras_cached_profile");
       await window.sb.auth.signOut();
       location.reload();
+    });
+
+    // فتح نافذة تعديل البريد الإلكتروني للمدير العام / المالك
+    document.getElementById("myEmailBtn").addEventListener("click", async () => {
+      if (!currentProfile || !isFullAdmin()) return;
+      try {
+        const { data: uData } = await window.sb.auth.getUser();
+        if (uData?.user?.email) currentAuthEmail = uData.user.email;
+      } catch (_) {}
+
+      document.getElementById("myEmailForm").reset();
+      document.getElementById("myEmailError").textContent = "";
+      document.getElementById("myEmailSuccess").textContent = "";
+      document.getElementById("myCurrentEmail").textContent = currentAuthEmail || "—";
+      document.getElementById("myCurrentPhone").textContent = currentProfile.phone || "غير مسجّل";
+      document.getElementById("myEmailSubtitle").textContent =
+        `${currentProfile.full_name || "الإدارة"} — ${ROLE_LABELS[currentProfile.role] || "المالك"}`;
+      document.getElementById("myEmailModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("myNewEmail").focus(), 60);
+    });
+
+    document.getElementById("myEmailForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentProfile || !isFullAdmin()) return;
+
+      const errBox = document.getElementById("myEmailError");
+      const okBox = document.getElementById("myEmailSuccess");
+      const btn = document.getElementById("myEmailSubmitBtn");
+      const newEmail = document.getElementById("myNewEmail").value.trim().toLowerCase();
+      const confirmEmail = document.getElementById("myConfirmEmail").value.trim().toLowerCase();
+
+      errBox.textContent = "";
+      okBox.textContent = "";
+
+      if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+        errBox.textContent = "يرجى إدخال بريد إلكتروني صحيح.";
+        return;
+      }
+      if (newEmail !== confirmEmail) {
+        errBox.textContent = "البريدان الإلكترونيان غير متطابقين، يرجى التأكد.";
+        return;
+      }
+      if (currentAuthEmail && newEmail === currentAuthEmail.toLowerCase()) {
+        errBox.textContent = "البريد الجديد مطابق لبريدك الإلكتروني الحالي.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "جارٍ التحديث...";
+
+      try {
+        const redirectUrl = window.location.href.split("#")[0].split("?")[0];
+        const { data, error } = await window.sb.auth.updateUser(
+          { email: newEmail },
+          { emailRedirectTo: redirectUrl }
+        );
+        if (error) {
+          const msg = String(error.message || "").toLowerCase();
+          if (msg.includes("already") || msg.includes("exists") || msg.includes("registered")) {
+            errBox.textContent = "هذا البريد الإلكتروني مستخدم بالفعل لحساب آخر.";
+          } else if (msg.includes("rate limit") || msg.includes("too many") || msg.includes("security purposes")) {
+            errBox.textContent = "تم إرسال عدة محاولات مؤخراً، يرجى الانتظار قليلاً ثم المحاولة مجدداً.";
+          } else {
+            errBox.textContent = "تعذّر تحديث البريد الإلكتروني: " + error.message;
+          }
+          return;
+        }
+
+        if (data?.user?.email && data.user.email.toLowerCase() === newEmail) {
+          currentAuthEmail = data.user.email;
+          document.getElementById("myCurrentEmail").textContent = currentAuthEmail;
+          closeModal("myEmailModal");
+          showToast("✓ تم تحديث البريد الإلكتروني بنجاح.");
+        } else {
+          okBox.textContent = "✓ تم إرسال رابط التأكيد إلى بريدك الجديد. افتح البريد الجديد واضغط على رابط التفعيل لإتمام التغيير.";
+          showToast("✓ تم إرسال رابط تأكيد البريد الجديد.");
+        }
+      } catch (err) {
+        errBox.textContent = "حدث خطأ غير متوقع: " + (err?.message || "");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "حفظ البريد الجديد";
+      }
     });
 
     init();

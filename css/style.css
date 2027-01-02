@@ -135,15 +135,6 @@ html.book-ready .pg {
   box-sizing: border-box;
   transform-origin: top center;
   flex-shrink: 0;
-  cursor: zoom-in;
-}
-
-.pg.book-pg.zoom-anim {
-  transition: transform 0.18s ease;
-}
-
-.pg.book-pg.is-zoomed {
-  cursor: zoom-out;
 }
 
 .pg.book-pg .bx.tk-ex,

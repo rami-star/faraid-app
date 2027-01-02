@@ -259,15 +259,7 @@ const bookPageFit = (function () {
         stage.appendChild(pg);
       }
 
-      pg.addEventListener("dblclick", e => {
-        if (e.target.closest("a, button, input")) return;
-        zoomMode = (zoomMode === "fit" && zoomFactor === 1) ? "width" : "fit";
-        zoomFactor = 1;
-        pg.classList.add("zoom-anim");
-        updateCtrlUI();
-        applyScale();
-        setTimeout(() => pg.classList.remove("zoom-anim"), 220);
-      });
+
     });
   }
 
@@ -396,6 +388,9 @@ let _tanzeelOrderCache = null;
 function invalidateKpOrderCache() {
   _orderCache = new WeakMap();
   _tanzeelOrderCache = null;
+  if (typeof window.invalidateExamOrderCache === "function") {
+    window.invalidateExamOrderCache();
+  }
 }
 
 const isMergeableInput = el =>
@@ -780,10 +775,64 @@ function updateMergeButtons(el) {
   _kpUnmergeBtn.disabled = !allow;
 }
 
+function clearKpViewportStyle(el) {
+  if (!el) return;
+  ["top", "bottom", "left", "right", "width", "max-width", "transform", "transform-origin"].forEach(p => {
+    el.style.removeProperty(p);
+  });
+}
+
+function anchorBarToVisualViewport(el, maxW = 560) {
+  if (!el || el.hidden) return;
+  const vv = window.visualViewport;
+  if (!vv) {
+    clearKpViewportStyle(el);
+    return;
+  }
+  const scale = vv.scale || 1;
+  const zoomed = scale > 1.02 || Math.abs(vv.offsetLeft) > 1 || Math.abs(vv.offsetTop) > 1;
+  if (!zoomed) {
+    clearKpViewportStyle(el);
+    return;
+  }
+  const inv = 1 / scale;
+  const screenW = Math.round(vv.width * scale);
+  const barW = Math.min(screenW, maxW);
+  el.style.setProperty("top", "0px", "important");
+  el.style.setProperty("bottom", "auto", "important");
+  el.style.setProperty("left", "0px", "important");
+  el.style.setProperty("right", "auto", "important");
+  el.style.setProperty("width", barW + "px", "important");
+  el.style.setProperty("max-width", "none", "important");
+  el.style.setProperty("transform-origin", "0 0", "important");
+  const barH = el.offsetHeight || 220;
+  const x = vv.offsetLeft + Math.max(0, (vv.width - barW * inv) / 2);
+  const y = vv.offsetTop + vv.height - barH * inv;
+  el.style.setProperty("transform", `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${inv.toFixed(5)})`, "important");
+}
+
+window.anchorBarToVisualViewport = anchorBarToVisualViewport;
+window.clearKpViewportStyle = clearKpViewportStyle;
+
+let _kpSyncRaf = 0;
+function syncKpViewport() {
+  if (!kp || kp.hidden) return;
+  cancelAnimationFrame(_kpSyncRaf);
+  _kpSyncRaf = requestAnimationFrame(() => anchorBarToVisualViewport(kp, 560));
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncKpViewport);
+  window.visualViewport.addEventListener("scroll", syncKpViewport);
+}
+window.addEventListener("scroll", syncKpViewport, { passive: true });
+
 const closeKp = () => {
   if (!kp || kp.hidden) return;
   cancelAnimationFrame(_showCardRaf);
+  cancelAnimationFrame(_kpSyncRaf);
   kp.hidden = true;
+  clearKpViewportStyle(kp);
   if (ki && document.activeElement === ki) ki.blur();
   ki = null;
   kpMode = null;
@@ -795,17 +844,22 @@ const showCard = el => {
   cancelAnimationFrame(_showCardRaf);
   _showCardRaf = requestAnimationFrame(() => {
     if (!kp || kp.hidden || !el) return;
+    anchorBarToVisualViewport(kp, 560);
     if (!_kpHByMode[kpMode]) {
       _kpHByMode[kpMode] = kp.offsetHeight || 220;
     }
-    const kpH = _kpHByMode[kpMode];
+    const kpH = kp.offsetHeight || _kpHByMode[kpMode];
     _lastKpH = kpH;
+    const vv = window.visualViewport;
+    const scale = (vv && vv.scale) ? vv.scale : 1;
+    const visTop = vv ? vv.offsetTop : 0;
+    const visH = (vv ? vv.height : innerHeight) - (kpH / scale);
+    const visBottom = visTop + visH;
     const r = el.getBoundingClientRect();
-    const vh = (window.visualViewport ? visualViewport.height : innerHeight) - kpH;
-    const padTop = 24;
-    const padBottom = 64;
-    if (r.top < padTop || r.bottom > vh - padBottom) {
-      const targetY = Math.max(padTop, (vh - r.height) * 0.4);
+    const padTop = 24 / scale;
+    const padBottom = 56 / scale;
+    if (r.top < visTop + padTop || r.bottom > visBottom - padBottom) {
+      const targetY = visTop + Math.max(padTop, (visH - r.height) * 0.4);
       scrollBy({ top: r.top - targetY, behavior: "auto" });
     }
   });
@@ -814,7 +868,10 @@ const showCard = el => {
 const openKpFor = (el, forcedMode = null) => {
   if (!kp || !el) return;
   const mode = forcedMode || (el.classList.contains("mi") ? "frac" : "num");
-  if (ki === el && kpMode === mode && !kp.hidden) return;
+  if (ki === el && kpMode === mode && !kp.hidden) {
+    anchorBarToVisualViewport(kp, 560);
+    return;
+  }
 
   const wasHidden = kp.hidden;
   const modeChanged = kpMode !== mode;
@@ -828,6 +885,7 @@ const openKpFor = (el, forcedMode = null) => {
     document.body.style.paddingBottom = "340px";
   }
   updateMergeButtons(el);
+  anchorBarToVisualViewport(kp, 560);
   showCard(el);
 };
 
@@ -1266,14 +1324,18 @@ document.addEventListener("click", e => {
   }
 });
 
-/* إخفاء اللوحة تلقائياً عند التمرير بعيداً عن التدريب */
+/* إخفاء اللوحة تلقائياً عند التمرير بعيداً عن التدريب (مع مراعاة التكبير بالإصبعين) */
 window.addEventListener("scroll", () => {
   if (!kp || kp.hidden || !ki) return;
   if (Date.now() - kpOpenedAt < 650) return;
+  const vv = window.visualViewport;
+  const scale = (vv && vv.scale) ? vv.scale : 1;
+  if (scale > 1.05) return;
   const box = ki.closest(".ec") || ki;
   const r = box.getBoundingClientRect();
-  const visibleBottom = window.innerHeight - (_lastKpH || kp.offsetHeight);
-  if (r.bottom < 0 || r.top > visibleBottom) {
+  const visibleTop = vv ? vv.offsetTop : 0;
+  const visibleBottom = (vv ? (vv.offsetTop + vv.height) : window.innerHeight) - ((_lastKpH || kp.offsetHeight) / scale);
+  if (r.bottom < visibleTop || r.top > visibleBottom) {
     closeKp();
   }
 }, { passive: true });
@@ -1864,38 +1926,48 @@ document.addEventListener("click", e => {
   window.addEventListener("miras:auth-changed", syncBab1Banner);
 })();
 
-/* ===== الحفظ والاستعادة التلقائية لخانات الجداول (حفظ تزايدي سريع بلا تقطّع) ===== */
+/* ===== الحفظ والاستعادة التلقائية الدائمة لخانات الجداول (حفظ فوري على الجهاز بلا حذف) ===== */
 (function () {
-  const pageKey = (location.pathname.split("/").pop() || "bab").replace(/\.html?$/i, "");
+  const rawPageKey = (location.pathname.split("/").pop() || "bab").replace(/\.html?$/i, "");
+  let pageKey = rawPageKey;
+  try { pageKey = decodeURIComponent(rawPageKey); } catch (_) {}
   const draftKey = "miras_draft_" + pageKey;
-  let chDraftTimer = null;
+  const legacyDraftKey = (rawPageKey !== pageKey) ? ("miras_draft_" + rawPageKey) : null;
   let draftData = null;
-  let draftDirty = false;
 
   function fieldKey(el) {
     return el.dataset.g + "|" + el.dataset.i + "|" + el.dataset.k;
   }
 
-  function loadDraft() {
-    try { return JSON.parse(localStorage.getItem(draftKey)) || {}; } catch (e) { return {}; }
+  function loadDraftFromStorage() {
+    let merged = {};
+    if (legacyDraftKey) {
+      try {
+        const leg = JSON.parse(localStorage.getItem(legacyDraftKey) || "{}");
+        if (leg && typeof leg === "object") Object.assign(merged, leg);
+      } catch (_) {}
+    }
+    try {
+      const cur = JSON.parse(localStorage.getItem(draftKey) || "{}");
+      if (cur && typeof cur === "object") Object.assign(merged, cur);
+    } catch (_) {}
+    if (legacyDraftKey && Object.keys(merged).length) {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(merged));
+        localStorage.removeItem(legacyDraftKey);
+      } catch (_) {}
+    }
+    return merged;
   }
 
   function ensureDraft() {
-    if (!draftData) draftData = loadDraft();
+    if (!draftData) draftData = loadDraftFromStorage();
     return draftData;
   }
 
-  function flushDraft() {
-    clearTimeout(chDraftTimer);
-    if (!draftDirty || !draftData) return;
-    draftDirty = false;
-    try { localStorage.setItem(draftKey, JSON.stringify(draftData)); } catch (e) {}
-  }
-
-  function scheduleFlush() {
-    draftDirty = true;
-    clearTimeout(chDraftTimer);
-    chDraftTimer = setTimeout(flushDraft, 1200);
+  function persistNow() {
+    if (!draftData) return;
+    try { localStorage.setItem(draftKey, JSON.stringify(draftData)); } catch (_) {}
   }
 
   function updateSingleField(el) {
@@ -1907,7 +1979,7 @@ document.addEventListener("click", e => {
       : String(el.value || "").trim();
     if (val !== "") data[k] = val;
     else delete data[k];
-    scheduleFlush();
+    persistNow();
   }
 
   function fullSaveDraft() {
@@ -1933,71 +2005,85 @@ document.addEventListener("click", e => {
       }
     });
     draftData = data;
-    draftDirty = false;
-    try { localStorage.setItem(draftKey, JSON.stringify(data)); } catch (e) {}
+    persistNow();
   }
 
-  function restoreDraft() {
+  function restoreDraft(fromStorage = false) {
+    if (fromStorage) draftData = loadDraftFromStorage();
     const data = ensureDraft();
     if (!Object.keys(data).length) return;
 
-    /* ١. استعادة دمج خانات الفروض والسهام أولاً */
+    /* ١. استعادة دمج خانات الفروض والسهام أولاً (فقط للخانات غير المدمجة بعد) */
     document.querySelectorAll(".mi[data-g][data-i][data-k]").forEach(el => {
       const span = data["__m|" + fieldKey(el)];
-      if (span > 1 && typeof mergeDown === "function") {
+      const td = el.closest("td");
+      if (span > 1 && td && td.style.display !== "none" && (td.rowSpan || 1) === 1 && typeof mergeDown === "function") {
         for (let k = 1; k < span; k++) mergeDown(el);
       }
     });
     document.querySelectorAll("input[data-g][data-i][data-k]").forEach(el => {
       const span = data["__s|" + fieldKey(el)];
-      if (span > 1 && typeof mergeDownS === "function") {
+      const td = el.closest("td");
+      if (span > 1 && td && td.style.display !== "none" && (td.rowSpan || 1) === 1 && typeof mergeDownS === "function") {
         for (let k = 1; k < span; k++) mergeDownS(el);
       }
     });
 
-    /* ٢. استعادة الأرقام والفروض */
+    /* ٢. استعادة الأرقام والفروض (دون استبدال ما كتبه الطالب حالياً) */
     document.querySelectorAll("input[data-g][data-i][data-k]").forEach(el => {
       const val = data[fieldKey(el)];
-      if (val !== undefined) el.value = ar(val);
+      if (val !== undefined && (!fromStorage || String(el.value || "").trim() === "")) {
+        el.value = ar(val);
+      }
     });
     document.querySelectorAll(".mi[data-g][data-i][data-k]").forEach(el => {
       const val = data[fieldKey(el)];
-      if (val !== undefined) {
+      if (val !== undefined && (!fromStorage || !(el.dataset.v || ""))) {
         el.dataset.v = val;
         el.innerHTML = (typeof MKV !== "undefined" && MKV[val]) ? MKV[val] : val;
       }
     });
   }
 
-  /* حفظ فوري تزايدي للخانة المعدّلة فقط */
+  window.MirasDraft = { save: fullSaveDraft, restore: () => restoreDraft(true) };
+
+  /* حفظ فوري عند الكتابة أو التعديل */
   document.addEventListener("input", (e) => {
     const t = e.target;
     if (t && t.tagName === "INPUT" && t.dataset.g) updateSingleField(t);
   });
 
-  /* حفظ عند الاختيار أو الدمج أو الفك من الكيبورد */
+  /* حفظ فوري عند الضغط على أزرار اللوحة أو الدمج أو الفك أو التصحيح */
   document.addEventListener("pointerdown", (e) => {
     const btn = e.target && e.target.closest("#kp button, .kp button, #kp-s button");
-    if (!btn || btn.dataset.a === "next" || btn.dataset.a === "x") return;
-    if (btn.dataset.a === "merge" || btn.dataset.a === "unmerge") {
-      clearTimeout(chDraftTimer);
-      chDraftTimer = setTimeout(fullSaveDraft, 400);
+    if (!btn || btn.dataset.a === "next") return;
+    if (btn.dataset.a === "merge" || btn.dataset.a === "unmerge" || btn.dataset.a === "x") {
+      setTimeout(fullSaveDraft, 20);
     } else if (ki && ki.classList && ki.classList.contains("mi")) {
-      setTimeout(() => updateSingleField(ki), 0);
+      const targetMi = ki;
+      setTimeout(() => updateSingleField(targetMi), 0);
     }
   });
 
-  window.addEventListener("pagehide", flushDraft);
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("[data-chk]")) {
+      fullSaveDraft();
+    }
+  }, true);
+
+  window.addEventListener("pagehide", fullSaveDraft);
+  window.addEventListener("beforeunload", fullSaveDraft);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") flushDraft();
+    if (document.visibilityState === "hidden") fullSaveDraft();
   });
 
-  /* استعادة الإجابات والدمج تلقائياً عند فتح الباب */
+  /* استعادة تلقائية عند فتح الباب وبعد مزامنة السحابة */
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", restoreDraft);
+    document.addEventListener("DOMContentLoaded", () => restoreDraft(false));
   } else {
-    restoreDraft();
+    restoreDraft(false);
   }
+  window.addEventListener("miras:auth-changed", () => restoreDraft(true));
 })();
 
 document.addEventListener("input", e => {

@@ -159,6 +159,8 @@
     if (lang === "id") return { dir: "ltr", ch: "Bab", home: "Beranda", examTag: "Akhir", examName: "Ujian Sertifikat" };
     if (lang === "fa") return { dir: "rtl", ch: "باب", home: "خانه", examTag: "پایانی", examName: "آزمون گواهینامه" };
     if (lang === "ur") return { dir: "rtl", ch: "باب", home: "ہوم", examTag: "اختتام", examName: "حتمی امتحان" };
+    if (lang === "ps") return { dir: "rtl", ch: "باب", home: "کور", examTag: "پای", examName: "وروستۍ ازموینه" };
+    if (lang === "ha") return { dir: "ltr", ch: "Babi", home: "Gida", examTag: "Ƙarshe", examName: "Jarabawar Ƙarshe" };
     return { dir: "rtl", ch: "الباب", home: "الرئيسية", examTag: "الختام", examName: "الاختبار النهائي" };
   }
 

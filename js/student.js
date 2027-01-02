@@ -185,13 +185,28 @@
       examDraftClearedAt = Number(localStorage.getItem(EXAM_CLEARED_PREFIX + currentUser.id) || 0);
     }
 
+    const drafts = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("miras_draft_")) {
+        let dk = k;
+        try { dk = "miras_draft_" + decodeURIComponent(k.slice(12)); } catch (_) {}
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+          if (parsed && typeof parsed === "object" && Object.keys(parsed).length) {
+            drafts[dk] = Object.assign({}, drafts[dk] || {}, parsed);
+          }
+        } catch (_) {}
+      }
+    }
+
     let bab1Quiz = null;
     try {
       const rawBab1 = localStorage.getItem("miras_quiz_bab1_v1");
       if (rawBab1) bab1Quiz = JSON.parse(rawBab1);
     } catch (_) {}
 
-    return { doneChapters, groups, examDraft, examDraftClearedAt, bab1Quiz };
+    return { doneChapters, groups, drafts, examDraft, examDraftClearedAt, bab1Quiz };
   }
 
   function applyCloudProgress(progressData) {
@@ -232,6 +247,21 @@
       });
     }
 
+    if (progressData.drafts && typeof progressData.drafts === "object") {
+      Object.entries(progressData.drafts).forEach(([k, cloudObj]) => {
+        if (!k.startsWith("miras_draft_") || !cloudObj || typeof cloudObj !== "object") return;
+        let dk = k;
+        try { dk = "miras_draft_" + decodeURIComponent(k.slice(12)); } catch (_) {}
+        try {
+          const existing = JSON.parse(localStorage.getItem(dk) || "{}");
+          const merged = Object.assign({}, cloudObj, existing);
+          if (Object.keys(merged).length) {
+            localStorage.setItem(dk, JSON.stringify(merged));
+          }
+        } catch (_) {}
+      });
+    }
+
     if (currentUser && currentUser.id) {
       const draftKey = EXAM_DRAFT_PREFIX + currentUser.id;
       const clearedKey = EXAM_CLEARED_PREFIX + currentUser.id;
@@ -256,8 +286,9 @@
     if (progressData.bab1Quiz && typeof progressData.bab1Quiz === "object") {
       try {
         const localBab1 = JSON.parse(localStorage.getItem("miras_quiz_bab1_v1") || "{}");
-        if (Object.keys(progressData.bab1Quiz).length > Object.keys(localBab1).length) {
-          localStorage.setItem("miras_quiz_bab1_v1", JSON.stringify(progressData.bab1Quiz));
+        const mergedBab1 = Object.assign({}, progressData.bab1Quiz, localBab1);
+        if (Object.keys(mergedBab1).length) {
+          localStorage.setItem("miras_quiz_bab1_v1", JSON.stringify(mergedBab1));
         }
       } catch (_) {}
     }
@@ -267,8 +298,54 @@
     }
   }
 
-  // مسح التقدم المحلي فقط عند الخروج أو تبديل الحساب (دون المساس ببصمة لوحة الإدارة)
-  function clearLocalProgress(includeExamDrafts = false) {
+  /* حفظ احتياطي محلي لإجابات التدريبات لكل مستخدم على الجهاز حتى لا تُحذف أبداً */
+  function stashUserDrafts(uid) {
+    if (!uid) return;
+    const bundle = { drafts: {}, bab1Quiz: null };
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("miras_draft_")) {
+        let dk = k;
+        try { dk = "miras_draft_" + decodeURIComponent(k.slice(12)); } catch (_) {}
+        try {
+          const obj = JSON.parse(localStorage.getItem(k) || "{}");
+          if (obj && typeof obj === "object" && Object.keys(obj).length) {
+            bundle.drafts[dk] = Object.assign({}, bundle.drafts[dk] || {}, obj);
+          }
+        } catch (_) {}
+      }
+    }
+    try {
+      const rawB1 = localStorage.getItem("miras_quiz_bab1_v1");
+      if (rawB1) bundle.bab1Quiz = JSON.parse(rawB1);
+    } catch (_) {}
+    if (Object.keys(bundle.drafts).length || bundle.bab1Quiz) {
+      try { localStorage.setItem("miras_u_drafts_" + uid, JSON.stringify(bundle)); } catch (_) {}
+    }
+  }
+
+  function restoreUserDrafts(uid) {
+    if (!uid) return;
+    try {
+      const raw = localStorage.getItem("miras_u_drafts_" + uid);
+      if (!raw) return;
+      const bundle = JSON.parse(raw);
+      if (bundle && bundle.drafts) {
+        Object.entries(bundle.drafts).forEach(([dk, obj]) => {
+          if (!dk.startsWith("miras_draft_") || !obj || typeof obj !== "object") return;
+          const existing = JSON.parse(localStorage.getItem(dk) || "{}");
+          localStorage.setItem(dk, JSON.stringify(Object.assign({}, obj, existing)));
+        });
+      }
+      if (bundle && bundle.bab1Quiz && typeof bundle.bab1Quiz === "object") {
+        const existingB1 = JSON.parse(localStorage.getItem("miras_quiz_bab1_v1") || "{}");
+        localStorage.setItem("miras_quiz_bab1_v1", JSON.stringify(Object.assign({}, bundle.bab1Quiz, existingB1)));
+      }
+    } catch (_) {}
+  }
+
+  // مسح التقدم المحلي مع الإبقاء على إجابات التدريبات محفوظة محلياً (إلا عند الحذف النهائي للحساب)
+  function clearLocalProgress(includeAllDrafts = false) {
     const toRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -276,13 +353,18 @@
       if (
         k.startsWith("miras_done_") ||
         k.startsWith("miras_prog_") ||
-        k.startsWith("miras_draft_") ||
         k.startsWith("faraid_ch_done_") ||
         k.startsWith("ch_done_") ||
         k === "miras_book_completed" ||
-        k === "miras_quiz_bab1_v1" ||
         k === "faraid_user" ||
-        (includeExamDrafts && (k.startsWith("miras_cert_exam_") || k.startsWith("miras_daily_xp_") || k.startsWith("miras_pending_xp_")))
+        (includeAllDrafts && (
+          k.startsWith("miras_draft_") ||
+          k === "miras_quiz_bab1_v1" ||
+          k.startsWith("miras_u_drafts_") ||
+          k.startsWith("miras_cert_exam_") ||
+          k.startsWith("miras_daily_xp_") ||
+          k.startsWith("miras_pending_xp_")
+        ))
       ) {
         toRemove.push(k);
       }
@@ -598,13 +680,22 @@
     currentProfile = profile;
     saveCachedProfile(profile, currentUser?.email || "");
 
-    // عزل التقدم المحلي عند تبديل الحساب على نفس الجهاز
+    // عزل التقدم المحلي عند تبديل الحساب مع حفظ إجابات كل طالب محلياً على الجهاز
     const lastUid = localStorage.getItem("miras_last_uid");
     if (lastUid && lastUid !== currentUser.id) {
-      clearLocalProgress();
+      stashUserDrafts(lastUid);
+      clearLocalProgress(false);
+      // إزالة الخانات النشطة للحساب السابق فقط بعد حفظها في النسخة الاحتياطية الخاصة به
+      const activeDraftKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("miras_draft_") || k === "miras_quiz_bab1_v1")) activeDraftKeys.push(k);
+      }
+      activeDraftKeys.forEach(k => localStorage.removeItem(k));
       bestExamScore = null;
       bestTrainingPercent = 0;
     }
+    restoreUserDrafts(currentUser.id);
     localStorage.setItem("miras_last_uid", currentUser.id);
 
     // جلب التقدم المحفوظ في السحابة ودمجه محلياً
@@ -2516,7 +2607,8 @@
         try { await window.sb.auth.signOut({ scope: "local" }); } catch (_) {}
       }
     }
-    clearLocalProgress();
+    if (currentUser && currentUser.id) stashUserDrafts(currentUser.id);
+    clearLocalProgress(false);
     saveCachedProfile(null);
     localStorage.removeItem("miras_last_uid");
     currentUser = null;

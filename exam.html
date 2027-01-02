@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>اختبار الشهادة — علم الفرائض</title>
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -249,6 +249,30 @@
     @media (min-width: 560px) {
       .kpr-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     }
+    /* شريط دمج وفك خانتي التنزيل (س٣٨، س٤٢، س٦٥) */
+    #kp-tz {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 9997;
+      background: linear-gradient(#eef4fd, #dce7f7);
+      border-top: 2px solid #17375e;
+      box-shadow: 0 -4px 16px rgba(23,55,94,.18);
+      border-radius: 14px 14px 0 0;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      max-width: 520px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-family: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+    }
+    #kp-tz[hidden] { display: none !important; }
+    #kp-tz .kpt-lbl { font-size: 12.5px; font-weight: 800; color: #17375e; white-space: nowrap; }
+    #kp-tz .kpt-btns { display: flex; gap: 6px; flex-wrap: nowrap; }
+    #kp-tz button {
+      border: 1px solid #2f5597; background: #fff; color: #17375e;
+      border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: inherit; touch-action: manipulation;
+    }
+    #kp-tz button[data-tz-act="merge"] { background: #e8f0fe; }
+    #kp-tz button[data-tz-act="unmerge"] { background: #fdecea; color: #8b1e1e; border-color: #c0504d; }
+    #kp-tz button[data-tz-act="next"] { background: #1d56d8; color: #fff; border-color: #1d56d8; }
+    #kp-tz button[data-tz-act="close"] { background: #f1f5f9; color: #475569; border-color: #cbd5e1; padding: 6px 9px; }
     table.mun-tbl td.mun-empty  { background: #fff; }
     table.mun-tbl th.mun-pct-h,
     table.mun-tbl td.mun-pct-total,
@@ -311,6 +335,43 @@
       margin-top: 12px; padding: 10px 22px; border: none; border-radius: 10px;
       background: #17375e; color: #fff; font-size: 14px; font-weight: 700;
       cursor: pointer; font-family: inherit;
+    }
+    .exam-wrong-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #fff8eb;
+      border: 1.5px solid #f5c26b;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .exam-wrong-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 8px;
+    }
+    .exam-wrong-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .exam-wrong-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .exam-wrong-pill:hover {
+      background: #fee2e2;
     }
     .exam-toast {
       position: fixed; bottom: 24px; left: 50%;
@@ -741,10 +802,11 @@
 <div class="exam-toast" id="exam-toast"></div>
 <div id="kp" hidden></div>
 <div id="kp-rel" hidden></div>
+<div id="kp-tz" hidden></div>
 
 <script src="js/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=12"></script>
-<script src="js/student.js?v=21"></script>
+<script src="js/student.js?v=22"></script>
 <script src="js/qr-svg.js?v=1"></script>
 <script src="js/exam-data.js?v=14"></script>
 <script>
@@ -2401,6 +2463,7 @@
     const W = Object.assign({ theory: 0.5, basic: 1, special: 1.25, munasakhat: 2 }, DATA.weights || {});
     let earned = 0;
     const secOk = [0, 0, 0, 0];
+    const wrongQuestions = [];
     const totalPoints =
       DATA.theory.length * W.theory +
       DATA.basic.length * W.basic +
@@ -2408,7 +2471,7 @@
       DATA.munasakhat.length * W.munasakhat;
 
     /* ١. النظري (٠٫٥ درجة للسؤال) */
-    DATA.theory.forEach(q => {
+    DATA.theory.forEach((q, idx) => {
       const answered = !!document.querySelector(`input[name="${q.id}"]:checked`);
       let ok = false;
       if (q.type === "multi") {
@@ -2420,17 +2483,18 @@
         ok = !!chk && Number(toEn(chk.value)) === q.ans;
       }
       if (ok) { earned += W.theory; secOk[0]++; }
+      else { wrongQuestions.push({ num: idx + 1, id: q.id, secIdx: 0 }); }
       if (EXAM_DEBUG_MODE) setDebugCardBadge(q.id, !answered ? "skip" : (ok ? "ok" : "no"));
     });
 
     /* ٢، ٣، ٤: أقسام الشبابيك */
     const shabakGroups = [
-      { list: DATA.basic,      w: W.basic,      idx: 1 },
-      { list: DATA.special,    w: W.special,    idx: 2 },
-      { list: DATA.munasakhat, w: W.munasakhat, idx: 3 }
+      { list: DATA.basic,      w: W.basic,      idx: 1, startNum: nBasicStart },
+      { list: DATA.special,    w: W.special,    idx: 2, startNum: nSpecStart },
+      { list: DATA.munasakhat, w: W.munasakhat, idx: 3, startNum: nMunStart }
     ];
     shabakGroups.forEach(grp => {
-      grp.list.forEach(q => {
+      grp.list.forEach((q, i) => {
         const answered = isShabakAnswered(q);
         if (EXAM_DEBUG_MODE && !answered) {
           const tbl = document.querySelector(`table.shabak[data-qid="${q.id}"]`);
@@ -2440,6 +2504,7 @@
         }
         const ok = gradeShabakQuestion(q, EXAM_DEBUG_MODE);
         if (ok) { earned += grp.w; secOk[grp.idx]++; }
+        else { wrongQuestions.push({ num: grp.startNum + i, id: q.id, secIdx: grp.idx }); }
         if (EXAM_DEBUG_MODE) setDebugCardBadge(q.id, ok ? "ok" : "no");
       });
     });
@@ -2514,11 +2579,32 @@
         }
       }
 
+      let wrongNumsHtml = "";
+      if (rawPct >= 90 && rawPct < 100 && wrongQuestions.length > 0) {
+        const pills = wrongQuestions
+          .map(w => `<button type="button" class="exam-wrong-pill" data-jump-sec="${w.secIdx}" data-jump-id="${w.id}">س${arNum(w.num)}</button>`)
+          .join("");
+        wrongNumsHtml = `
+          <div class="exam-wrong-box">
+            <div class="exam-wrong-title">📌 أرقام الأسئلة التي أخطأت فيها (${arNum(wrongQuestions.length)}):</div>
+            <div class="exam-wrong-pills">${pills}</div>
+          </div>
+        `;
+      }
+
       sum.className = "sum-pass";
       sum.innerHTML = `
         <h2 style="margin:0 0 6px;color:#2e7d32">درجتك: ${arScore(rawPct)}٪ (${arScore(earned)} من ${arScore(totalPoints)})</h2>
         <p style="margin:0;font-weight:700;color:#2e7d32">${statusMsg}</p>
+        ${wrongNumsHtml}
       `;
+      sum.querySelectorAll(".exam-wrong-pill").forEach(btn => {
+        btn.onclick = () => {
+          switchSection(Number(btn.dataset.jumpSec), false);
+          const card = document.getElementById("card-" + btn.dataset.jumpId);
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        };
+      });
     } else {
       if (certSec) certSec.style.display = "none";
       sum.className = "sum-fail";
@@ -2568,6 +2654,7 @@
   function invalidateOrderCache() {
     _orderedCache = new WeakMap();
   }
+  window.invalidateExamOrderCache = invalidateOrderCache;
 
   function getExamTableInputs(tbl) {
     if (!tbl) return [];
@@ -2578,23 +2665,59 @@
 
     if (type === "basic") {
       const cols = tbl.querySelectorAll(".orig-inp").length;
-      for (let c = 0; c < cols; c++) {
-        const raddBase = tbl.querySelector(`.radd-base-inp[data-radd-col="${c}"]`);
-        const orig = tbl.querySelector(`.orig-inp[data-col="${c}"]`);
-        const shares = tbl.querySelectorAll(`.share-inp[data-col="${c}"]`);
-        const js = tbl.querySelector(`.js-inp[data-col="${c}"]`);
+      const hasRaddCol1 = !!tbl.querySelector('.radd-base-inp[data-radd-col="1"]');
+      const hasExtraCol = !!tbl.querySelector(".extra-total-inp");
 
-        if (raddBase) {
-          /* في الرد: الأصل قبل الرد ← السهام ← المردود إليه ← جزء السهم */
-          pushVis(list, raddBase);
-          shares.forEach(el => pushVis(list, el));
-          pushVis(list, orig);
-          pushVis(list, js);
-        } else {
-          /* العادي/الانكسار: الأصل أو الجامعة ← السهام ← جزء السهم */
-          pushVis(list, orig);
-          shares.forEach(el => pushVis(list, el));
-          pushVis(list, js);
+      if (hasRaddCol1 && cols >= 3) {
+        /* الرد مع أحد الزوجين (مثل س٣٦، س٤٣، س٥٩، س٦٢):
+           ١) مسألة الزوجية (أصل + سهام) ← ٢) مسألة أهل الرد (الأصل قبل الرد + السهام + المردود إليه)
+           ← ٣) جزآ السهم (فوق أهل الرد ثم فوق الزوجية) ← ٤) الجامعة ثم التصحيح إن وجد */
+        pushVis(list, tbl.querySelector('.orig-inp[data-col="0"]'));
+        tbl.querySelectorAll('.share-inp[data-col="0"]').forEach(el => pushVis(list, el));
+
+        pushVis(list, tbl.querySelector('.radd-base-inp[data-radd-col="1"]'));
+        tbl.querySelectorAll('.share-inp[data-col="1"]').forEach(el => pushVis(list, el));
+        pushVis(list, tbl.querySelector('.orig-inp[data-col="1"]'));
+
+        pushVis(list, tbl.querySelector('.js-inp[data-col="1"]'));
+        pushVis(list, tbl.querySelector('.js-inp[data-col="0"]'));
+
+        for (let c = 2; c < cols; c++) {
+          pushVis(list, tbl.querySelector(`.orig-inp[data-col="${c}"]`));
+          tbl.querySelectorAll(`.share-inp[data-col="${c}"]`).forEach(el => pushVis(list, el));
+          pushVis(list, tbl.querySelector(`.js-inp[data-col="${c}"]`));
+        }
+      } else if (cols === 3 && hasExtraCol && !hasRaddCol1) {
+        /* مسألة الوصية والورثة والجامعة والتركة (س٨٩):
+           الوصية ← الورثة ← جزآ السهم ← الجامعة ← قيمة السهم ← التركة */
+        pushVis(list, tbl.querySelector('.orig-inp[data-col="0"]'));
+        tbl.querySelectorAll('.share-inp[data-col="0"]').forEach(el => pushVis(list, el));
+        pushVis(list, tbl.querySelector('.orig-inp[data-col="1"]'));
+        tbl.querySelectorAll('.share-inp[data-col="1"]').forEach(el => pushVis(list, el));
+        pushVis(list, tbl.querySelector('.js-inp[data-col="0"]'));
+        pushVis(list, tbl.querySelector('.js-inp[data-col="1"]'));
+        pushVis(list, tbl.querySelector('.orig-inp[data-col="2"]'));
+        tbl.querySelectorAll('.share-inp[data-col="2"]').forEach(el => pushVis(list, el));
+        pushVis(list, tbl.querySelector('.js-inp[data-col="2"]'));
+      } else {
+        for (let c = 0; c < cols; c++) {
+          const raddBase = tbl.querySelector(`.radd-base-inp[data-radd-col="${c}"]`);
+          const orig = tbl.querySelector(`.orig-inp[data-col="${c}"]`);
+          const shares = tbl.querySelectorAll(`.share-inp[data-col="${c}"]`);
+          const js = tbl.querySelector(`.js-inp[data-col="${c}"]`);
+
+          if (raddBase) {
+            /* في الرد بدون زوجين: الأصل قبل الرد ← السهام ← المردود إليه ← جزء السهم */
+            pushVis(list, raddBase);
+            shares.forEach(el => pushVis(list, el));
+            pushVis(list, orig);
+            pushVis(list, js);
+          } else {
+            /* العادي/الانكسار: الأصل أو الجامعة ← السهام ← جزء السهم */
+            pushVis(list, orig);
+            shares.forEach(el => pushVis(list, el));
+            pushVis(list, js);
+          }
         }
       }
       /* عمود التركات الإضافي إن وجد */
@@ -2905,7 +3028,14 @@
     }
   });
   document.addEventListener("click", e => {
-    if (e.target && e.target.closest('.tab-btn, #btn-next, #btn-prev, #kp button[data-a="merge"], #kp button[data-a="unmerge"], #kp-s')) {
+    if (e.target && e.target.closest('.tab-btn, #btn-next, #btn-prev, #kp button[data-a="merge"], #kp button[data-a="unmerge"], #kp-tz button, #kp-s')) {
+      invalidateOrderCache();
+      scheduleApply();
+    }
+  });
+  document.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest('#kp button[data-a="merge"], #kp button[data-a="unmerge"], #kp-tz button')) {
+      invalidateOrderCache();
       scheduleApply();
     }
   });
@@ -2945,30 +3075,47 @@
     let _relPtrTimer = null;
     const pageWrap = document.querySelector(".wrap");
 
+    function syncRelViewport() {
+      if (kpRel.hidden) return;
+      if (typeof window.anchorBarToVisualViewport === "function") {
+        window.anchorBarToVisualViewport(kpRel, 680);
+      }
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncRelViewport);
+      window.visualViewport.addEventListener("scroll", syncRelViewport);
+    }
+    window.addEventListener("scroll", syncRelViewport, { passive: true });
+
     function closePicker() {
       if (activeInp) activeInp.classList.remove("rel-active");
       activeInp = null;
       kpRel.hidden = true;
+      if (typeof window.clearKpViewportStyle === "function") window.clearKpViewportStyle(kpRel);
       if (pageWrap) pageWrap.style.paddingBottom = "";
     }
 
     function openPicker(inp) {
       const kp = document.getElementById("kp");
       if (kp) kp.hidden = true;
-      if (activeInp === inp && !kpRel.hidden) return;
+      if (activeInp === inp && !kpRel.hidden) { syncRelViewport(); return; }
       if (activeInp) activeInp.classList.remove("rel-active");
       activeInp = inp;
       activeInp.classList.add("rel-active");
       kpRel.hidden = false;
       requestAnimationFrame(() => {
+        syncRelViewport();
         const h = kpRel.offsetHeight || 260;
         if (pageWrap) pageWrap.style.paddingBottom = (h + 120) + "px";
+        const vv = window.visualViewport;
+        const sc = (vv && vv.scale) ? vv.scale : 1;
+        const visTop = vv ? vv.offsetTop : 0;
+        const visH = (vv ? vv.height : innerHeight) - (h / sc);
         const r = inp.getBoundingClientRect();
-        const vh = (window.visualViewport ? visualViewport.height : innerHeight) - h;
-        const padTop = 24;
-        const padBottom = 64;
-        if (r.top < padTop || r.bottom > vh - padBottom) {
-          const targetY = Math.max(padTop, (vh - r.height) * 0.4);
+        const padTop = 24 / sc;
+        const padBottom = 56 / sc;
+        if (r.top < visTop + padTop || r.bottom > visTop + visH - padBottom) {
+          const targetY = visTop + Math.max(padTop, (visH - r.height) * 0.4);
           window.scrollBy({ top: r.top - targetY, behavior: "auto" });
         }
       });
@@ -3052,6 +3199,92 @@
     });
   })();
 </script>
-<script src="js/script.js?v=19"></script>
+<script>
+  /* ===== شريط دمج وفك خانات التنزيل (س٣٨، س٤٢، س٦٥) ===== */
+  (function initTanzilMergeBar() {
+    "use strict";
+    const kpTz = document.getElementById("kp-tz");
+    if (!kpTz) return;
+
+    kpTz.innerHTML = `
+      <span class="kpt-lbl">خانة التنزيل</span>
+      <div class="kpt-btns">
+        <button type="button" data-tz-act="merge">دمج ↕</button>
+        <button type="button" data-tz-act="unmerge">فك ⤢</button>
+        <button type="button" data-tz-act="next">التالي ◄</button>
+        <button type="button" data-tz-act="close" aria-label="إغلاق">✕</button>
+      </div>
+    `;
+
+    let activeTz = null;
+
+    function syncTzViewport() {
+      if (kpTz.hidden) return;
+      if (typeof window.anchorBarToVisualViewport === "function") {
+        window.anchorBarToVisualViewport(kpTz, 520);
+      }
+    }
+
+    function openTzBar(inp) {
+      activeTz = inp;
+      kpTz.hidden = false;
+      requestAnimationFrame(syncTzViewport);
+    }
+
+    function closeTzBar() {
+      activeTz = null;
+      kpTz.hidden = true;
+      if (typeof window.clearKpViewportStyle === "function") window.clearKpViewportStyle(kpTz);
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncTzViewport);
+      window.visualViewport.addEventListener("scroll", syncTzViewport);
+    }
+    window.addEventListener("scroll", syncTzViewport, { passive: true });
+
+    kpTz.addEventListener("pointerdown", e => {
+      const btn = e.target.closest && e.target.closest("button");
+      if (!btn) return;
+      e.preventDefault();
+      const act = btn.dataset.tzAct;
+      if (act === "close") { closeTzBar(); return; }
+      if (!activeTz) return;
+
+      if (act === "merge" && typeof mergeDownS === "function") {
+        mergeDownS(activeTz);
+        if (typeof window.invalidateExamOrderCache === "function") window.invalidateExamOrderCache();
+        activeTz.dispatchEvent(new Event("input", { bubbles: true }));
+      } else if (act === "unmerge" && typeof unmergeCellS === "function") {
+        unmergeCellS(activeTz);
+        if (typeof window.invalidateExamOrderCache === "function") window.invalidateExamOrderCache();
+        activeTz.dispatchEvent(new Event("input", { bubbles: true }));
+      } else if (act === "next") {
+        const tbl = activeTz.closest("table.shabak");
+        const ordered = (tbl && typeof window.getExamTableInputs === "function") ? window.getExamTableInputs(tbl) : [];
+        const idx = ordered.indexOf(activeTz);
+        const nextInp = idx !== -1 ? ordered[idx + 1] : null;
+        if (nextInp) {
+          if (!nextInp.classList.contains("tz-inp")) closeTzBar();
+          nextInp.focus();
+          try { nextInp.select(); } catch (_) {}
+        } else {
+          closeTzBar();
+          activeTz.blur();
+        }
+      }
+    });
+
+    document.addEventListener("focusin", e => {
+      const t = e.target;
+      if (t && t.tagName === "INPUT" && t.classList.contains("tz-inp") && t.dataset.mergeCol) {
+        openTzBar(t);
+      } else if (!kpTz.hidden && (!t || !t.closest || !t.closest("#kp-tz"))) {
+        closeTzBar();
+      }
+    });
+  })();
+</script>
+<script src="js/script.js?v=21"></script>
 </body>
 </html>
